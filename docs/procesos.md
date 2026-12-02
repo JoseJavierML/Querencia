@@ -63,7 +63,7 @@ El seed se verifica con `node backend/seedDebate.js` desde la raíz o con `cd ba
 
 ## Despliegue continuo
 
-El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. El refactor no modifica `backend/app.yaml` ni el workflow; la ejecución real del despliegue y la disponibilidad de la URL pública quedan **Por verificar** después de los cambios.
+El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. Desde el Sprint 3, el workflow escribe además `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio. Las fusiones de los Pull Requests #64 y #65 se desplegaron con éxito y la URL pública sirvió la versión nueva de El Archivo.
 
 ## Variables de entorno
 

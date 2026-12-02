@@ -326,3 +326,11 @@ timestamp: 2026-12-02
 **Por qué:** arrancar el servidor desde la raíz del repositorio dejaba sin cargar `backend/.env`, y el error resultante («`LASTFM_API_KEY` no está configurada») llegaba tal cual al navegador, revelando el nombre de una variable interna. Bloquear todas las variantes de `.env` evita subir por error una copia local, y llevar las claves del despliegue a los secretos de GitHub impide que aparezcan en el repositorio o en el historial.
 
 **Estado:** vigente. Desde D-38 la búsqueda no necesita ninguna clave; `LASTFM_API_KEY` solo se usa si el respaldo de Last.fm está habilitado. Los secretos `LASTFM_API_KEY` y `YOUTUBE_API_KEY` todavía no están dados de alta en el repositorio: hasta entonces el despliegue recibe valores vacíos.
+
+## D-40 — Portada de la ficha precargada fuera del DOM y descartada por apertura
+
+**Qué se decidió:** la ficha de El Archivo no asigna la URL de la portada directamente a la imagen visible. La de 600 px se descarga en un `Image` independiente y solo se pinta en `#discoCover` cuando ha cargado; si falla, se prueba una vez la de 300 px. Cada apertura y cada cierre de la ficha vacían `src` y `srcset`, muestran la funda neutra e incrementan un contador, de modo que un `onload` o un `onerror` de una apertura anterior se ignora. Mientras llega la portada grande, la ficha reutiliza la miniatura de 300 px que la galería ya tenía cargada.
+
+**Por qué:** al reutilizar una única imagen y cambiar solo su `src`, el navegador seguía mostrando el *bitmap* del disco anterior hasta decodificar el nuevo, y al cambiar rápido de disco una carga lenta podía terminar después de la siguiente apertura. Precargar fuera del DOM garantiza que solo se pinta una portada completa y del disco correcto; el contador aplica a la imagen la misma protección que `detailRequestId` da a la petición de la ficha. La miniatura de la galería ya está en la caché del navegador, así que se muestra sin esperar a la red.
+
+**Estado:** vigente desde el Pull Request #65. Las pruebas de regresión de [archivoView.test.js](../backend/archivoView.test.js) simulan la carga de la imagen para reproducir el cambio rápido de disco.
