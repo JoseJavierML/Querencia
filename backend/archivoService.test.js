@@ -141,6 +141,9 @@ const buildService = (overrides = {}) => {
         lastFmApiKey: 'clave-lastfm',
         youtubeApiKey: 'clave-youtube',
         youtubeScrapingEnabled: false,
+        // Estas pruebas describen el respaldo de Last.fm; iTunes tiene las suyas.
+        itunesEnabled: false,
+        lastFmEnabled: true,
         cacheTtlDays: 30,
         httpTimeoutMs: 1000,
         now: () => new Date(NOW),
