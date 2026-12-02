@@ -25,6 +25,7 @@ const createTrack = (overrides = {}) => ({
 const createFakes = () => ({
     veloRepository: {
         findByReleaseDate: jest.fn(),
+        findLatestBefore: jest.fn(),
         findById: jest.fn(),
         findAll: jest.fn(),
         create: jest.fn(),
@@ -98,6 +99,42 @@ describe('Servicio del Velo', () => {
             await expect(service.getToday({ email: 'ana@uclm.es' }))
                 .rejects.toBeInstanceOf(VeloUserNotFoundError);
             expect(veloRepository.findByReleaseDate).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('entre entregas', () => {
+        test('busca la última pieza anterior a hoy e indica si el usuario participó', async () => {
+            const lastTrack = createTrack({
+                _id: 'pista-0',
+                releaseDate: new Date(Date.UTC(2026, 10, 3)),
+                reflections: [{ userId: 'usuario-1', text: 'Lo que quedó' }]
+            });
+            userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-1' });
+            veloRepository.findLatestBefore.mockResolvedValue(lastTrack);
+
+            const result = await service.getLastListening({ email: 'ana@uclm.es' });
+
+            expect(veloRepository.findLatestBefore).toHaveBeenCalledWith(TODAY);
+            expect(result).toEqual({ track: lastTrack, participated: true, viewerId: 'usuario-1' });
+        });
+
+        test('marca la última pieza como no escuchada si el usuario no reflexionó', async () => {
+            userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-2' });
+            veloRepository.findLatestBefore.mockResolvedValue(createTrack({
+                reflections: [{ userId: 'usuario-1', text: 'Otra voz' }]
+            }));
+
+            const result = await service.getLastListening({ email: 'eva@uclm.es' });
+
+            expect(result.participated).toBe(false);
+        });
+
+        test('devuelve una pista nula si todavía no hubo entregas', async () => {
+            userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-1' });
+            veloRepository.findLatestBefore.mockResolvedValue(null);
+
+            await expect(service.getLastListening({ email: 'ana@uclm.es' }))
+                .resolves.toEqual({ track: null, participated: false, viewerId: 'usuario-1' });
         });
     });
 

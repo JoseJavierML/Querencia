@@ -176,6 +176,25 @@ describe('Repositorio del Velo', () => {
         expect(findOne).not.toHaveBeenCalled();
     });
 
+    test('busca la última pista anterior a una fecha', async () => {
+        const track = { _id: 'pista-0' };
+        const lean = jest.fn().mockResolvedValue(track);
+        const populate = jest.fn().mockReturnValue({ lean });
+        const sort = jest.fn().mockReturnValue({ populate });
+        const findOne = jest.spyOn(VeloTrack, 'findOne').mockReturnValue({ sort });
+
+        const result = await VeloRepository.findLatestBefore(releaseDate());
+
+        expect(findOne).toHaveBeenCalledWith({ releaseDate: { $lt: releaseDate() } });
+        expect(sort).toHaveBeenCalledWith({ releaseDate: -1 });
+        expect(populate).toHaveBeenCalledWith('vinylId', VINYL_POPULATE_FIELDS);
+        expect(result).toBe(track);
+
+        findOne.mockClear();
+        await expect(VeloRepository.findLatestBefore('fecha')).resolves.toBeNull();
+        expect(findOne).not.toHaveBeenCalled();
+    });
+
     test('lista todas las pistas de la más antigua a la más reciente', async () => {
         const tracks = [{ _id: 'pista-1' }];
         const lean = jest.fn().mockResolvedValue(tracks);
