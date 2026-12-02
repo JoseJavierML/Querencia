@@ -1,5 +1,13 @@
 # Cronología
 
+## 2026-12-02 — Vistas web corregidas en móvil
+
+Issue #67, rama `fix/vistas-movil`. Se revisaron todas las vistas a 390×844 y 360×800, con y sin sesión, abriendo los modales, los formularios y los menús. El Muro desbordaba hasta 619 px: la rejilla de debates usaba `1fr` y el texto sin saltos del vinilo enlazado ensanchaba la columna. En El Velo, los enlaces del menú, centrados y sin ajuste de línea, quedaban cortados por los dos lados. En el acceso, el relleno en línea de la tarjeta dejaba los campos en unos 165 px a 360 px de ancho.
+
+Las correcciones son reglas en `@media (max-width: 480px)` (o en las consultas móviles que ya existían) sin tocar las reglas de escritorio: la rejilla del Muro pasa a `minmax(0, 1fr)`; la navegación de Muro, Diario, El Velo y administración se ajusta de línea sin partir etiquetas; el acceso y el panel de administración recortan el relleno lateral; la tabla de la cola del Velo se desplaza dentro de su tarjeta con un ancho mínimo de 40 rem; el selector de vinilos coloca la etiqueta y la ayuda en dos filas, y los controles pequeños (borrar un eco, «Leer más», «Eliminar», enlaces del menú y «Olvidé mi contraseña») ganan área táctil. El Archivo no necesitó cambios.
+
+Tras los cambios, ninguna vista tiene `scrollWidth` mayor que `clientWidth` a 390 ni a 360 px, y a 1440×900 las medidas de los controles no cambian. La suite pasa con 22 suites y 305 tests (D-41).
+
 ## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
 
 Pull Request #65, rama `fix/archivo-portada-ficha`. Al cerrar la ficha de un disco y abrir otro enseguida, durante unos milisegundos se veía la portada del anterior hasta que terminaba de cargar la nueva: la ficha reutilizaba la misma imagen y solo cambiaba su `src`.

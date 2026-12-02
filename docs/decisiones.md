@@ -334,3 +334,11 @@ timestamp: 2026-12-02
 **Por qué:** al reutilizar una única imagen y cambiar solo su `src`, el navegador seguía mostrando el *bitmap* del disco anterior hasta decodificar el nuevo, y al cambiar rápido de disco una carga lenta podía terminar después de la siguiente apertura. Precargar fuera del DOM garantiza que solo se pinta una portada completa y del disco correcto; el contador aplica a la imagen la misma protección que `detailRequestId` da a la petición de la ficha. La miniatura de la galería ya está en la caché del navegador, así que se muestra sin esperar a la red.
 
 **Estado:** vigente desde el Pull Request #65. Las pruebas de regresión de [archivoView.test.js](../backend/archivoView.test.js) simulan la carga de la imagen para reproducir el cambio rápido de disco.
+
+## D-41 — Ajustes móviles acotados a consultas de 480 px
+
+**Qué se decidió:** los arreglos de maquetación en móvil se aplican solo dentro de consultas `@media (max-width: 480px)`, o en las consultas móviles que cada vista ya tenía, sin modificar las reglas de escritorio. En los menús de navegación, los enlaces se ajustan de línea alineados a la izquierda y con `white-space: nowrap`, para que ninguna etiqueta se parta ni quede fuera de la pantalla. Las rejillas de una columna usan `minmax(0, 1fr)` en lugar de `1fr`, para que un texto sin saltos no ensanche la columna. Las tablas anchas se desplazan dentro de su propia tarjeta con un ancho mínimo, en lugar de comprimir las columnas. Los controles táctiles miden al menos unos 30 px de alto.
+
+**Por qué:** la revisión de la Issue #67 encontró que el Muro desbordaba hasta 619 px por el texto del vinilo enlazado en una rejilla `1fr`, y que El Velo cortaba los enlaces centrados por los dos lados. Limitar cada ajuste a una consulta móvil permite corregirlos sin rehacer las hojas de estilo y comprobar que a 1440×900 las medidas no cambian. Las vistas guardan los estilos en su propio `<style>`, así que cada una repite la misma pauta en lugar de compartir una regla común.
+
+**Estado:** vigente. El Archivo ya seguía esta pauta desde el rediseño del Sprint 3 (#63) y no se ha modificado. En el acceso, el relleno de la tarjeta está en línea en el HTML y la consulta móvil necesita `!important` para recortarlo.
