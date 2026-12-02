@@ -20,8 +20,19 @@ export const isPlayable = (vinyl) => Boolean(vinyl && vinyl.playable && getVideo
 // Last.fm sirve la misma portada en varios tamaños y formatos según la URL.
 // El PNG de 300 px pesa unas seis veces más que el JPEG equivalente, así que
 // la galería pide JPEG y ofrece la versión de 500 px a pantallas densas.
+const ITUNES_COVER_PATTERN = /^(https:\/\/[a-z0-9-]+\.mzstatic\.com\/image\/thumb\/.+)\/\d+x\d+bb\.(?:jpg|png)$/i;
+
 export const coverSources = (url) => {
     if (typeof url !== 'string' || !url.trim()) return null;
+
+    // Las portadas de iTunes admiten cualquier tamaño en el propio nombre del archivo.
+    const itunes = url.trim().match(ITUNES_COVER_PATTERN);
+    if (itunes) {
+        const [, base] = itunes;
+        const small = `${base}/300x300bb.jpg`;
+        const large = `${base}/600x600bb.jpg`;
+        return { src: small, srcset: `${small} 300w, ${large} 600w` };
+    }
 
     const match = url.trim().match(LASTFM_COVER_PATTERN);
     if (!match) {
@@ -37,7 +48,12 @@ export const coverSources = (url) => {
 const toDisc = (raw) => {
     if (!raw || !raw._id) return null;
 
-    const year = Number(raw.year);
+    // El catálogo trae `year`; la respuesta del buscador trae la ficha completa,
+    // con el año dentro de la fecha de publicación.
+    const published = raw.lastFmInfo && typeof raw.lastFmInfo.published === 'string'
+        ? raw.lastFmInfo.published.match(/\b(1[89]\d{2}|20\d{2})\b/)
+        : null;
+    const year = raw.year != null ? Number(raw.year) : Number(published ? published[1] : NaN);
     return {
         ...raw,
         _id: String(raw._id),

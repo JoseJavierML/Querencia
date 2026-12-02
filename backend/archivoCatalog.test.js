@@ -31,6 +31,8 @@ describe('Catálogo de la galería de El Archivo', () => {
         expect(discs.map((disc) => disc._id)).toEqual(['a', 'c', 'b']);
         expect(discs[0]).toMatchObject({ title: 'La leyenda del tiempo', year: 1979 });
         expect(discs[2].year).toBeNull();
+        expect(normalizeCatalog({ discos: [{ _id: 'x', lastFmInfo: { published: '1973' } }] })[0].year).toBe(1973);
+        expect(normalizeCatalog({ discos: [{ _id: 'y', year: 1979, lastFmInfo: { published: '1973' } }] })[0].year).toBe(1979);
         expect(normalizeCatalog({ cajones: [] })).toEqual([]);
         expect(normalizeCatalog(null)).toEqual([]);
     });
@@ -85,6 +87,11 @@ describe('Catálogo de la galería de El Archivo', () => {
         });
         expect(coverSources('https://lastfm.freetls.fastly.net/i/u/8f50dadf4d3d2becb1e9cbc1facc5325.png').src)
             .toBe('https://lastfm.freetls.fastly.net/i/u/300x300/8f50dadf4d3d2becb1e9cbc1facc5325.jpg');
+        const art = 'https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/77/b4/52/77b45294/00602537646227.rgb.jpg';
+        expect(coverSources(`${art}/600x600bb.jpg`)).toEqual({
+            src: `${art}/300x300bb.jpg`,
+            srcset: `${art}/300x300bb.jpg 300w, ${art}/600x600bb.jpg 600w`
+        });
         expect(coverSources('https://example.com/cover.jpg')).toEqual({ src: 'https://example.com/cover.jpg', srcset: '' });
         expect(coverSources('')).toBeNull();
         expect(coverSources(null)).toBeNull();
