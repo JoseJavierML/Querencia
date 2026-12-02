@@ -1,0 +1,101 @@
+// Datos de la galería de El Archivo: normalización, filtros y portadas.
+// Todo es puro para poder probarlo sin navegador.
+
+const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const LASTFM_COVER_PATTERN = /^(https:\/\/lastfm(?:-img)?\.freetls\.fastly\.net\/i\/u\/)(?:[^/]+\/)?([0-9a-f]{32})(?:\.[a-z0-9]+)?$/i;
+
+export const ALL_GENRES = '';
+export const UNCLASSIFIED = 'Sin clasificar';
+
+const collator = new Intl.Collator('es', { sensitivity: 'base' });
+
+export const getVideoId = (vinyl) => {
+    if (!vinyl || typeof vinyl.youtubeVideoId !== 'string') return '';
+    const videoId = vinyl.youtubeVideoId.trim();
+    return YOUTUBE_ID_PATTERN.test(videoId) ? videoId : '';
+};
+
+export const isPlayable = (vinyl) => Boolean(vinyl && vinyl.playable && getVideoId(vinyl));
+
+// Last.fm sirve la misma portada en varios tamaños y formatos según la URL.
+// El PNG de 300 px pesa unas seis veces más que el JPEG equivalente, así que
+// la galería pide JPEG y ofrece la versión de 500 px a pantallas densas.
+export const coverSources = (url) => {
+    if (typeof url !== 'string' || !url.trim()) return null;
+
+    const match = url.trim().match(LASTFM_COVER_PATTERN);
+    if (!match) {
+        return { src: url.trim(), srcset: '' };
+    }
+
+    const [, base, hash] = match;
+    const small = `${base}300x300/${hash}.jpg`;
+    const large = `${base}500x500/${hash}.jpg`;
+    return { src: small, srcset: `${small} 300w, ${large} 500w` };
+};
+
+const toDisc = (raw) => {
+    if (!raw || !raw._id) return null;
+
+    const year = Number(raw.year);
+    return {
+        ...raw,
+        _id: String(raw._id),
+        title: raw.title || 'Disco sin título',
+        artist: raw.artist || 'Artista desconocido',
+        genre: raw.genre || UNCLASSIFIED,
+        year: Number.isInteger(year) && year > 0 ? year : null
+    };
+};
+
+export const compareDiscs = (left, right) => (
+    collator.compare(left.artist, right.artist) || collator.compare(left.title, right.title)
+);
+
+export const normalizeCatalog = (payload) => {
+    const list = Array.isArray(payload && payload.discos) ? payload.discos : [];
+    const seen = new Set();
+    const discs = [];
+
+    list.forEach((raw) => {
+        const disc = toDisc(raw);
+        if (!disc || seen.has(disc._id)) return;
+        seen.add(disc._id);
+        discs.push(disc);
+    });
+
+    return discs.sort(compareDiscs);
+};
+
+export const buildGenreFilters = (discs) => {
+    const totals = new Map();
+    discs.forEach((disc) => {
+        totals.set(disc.genre, (totals.get(disc.genre) || 0) + 1);
+    });
+
+    return Array.from(totals, ([label, total]) => ({ label, total }))
+        .sort((left, right) => right.total - left.total || collator.compare(left.label, right.label));
+};
+
+export const filterCatalog = (discs, { genre = ALL_GENRES } = {}) => (
+    genre ? discs.filter((disc) => disc.genre === genre) : discs.slice()
+);
+
+// Inserta o sustituye un disco (por ejemplo, el resultado del buscador)
+// manteniendo el orden alfabético de la galería.
+export const mergeDisc = (discs, raw) => {
+    const disc = toDisc(raw);
+    if (!disc) return discs.slice();
+
+    const next = discs.filter((candidate) => candidate._id !== disc._id);
+    next.push(disc);
+    return next.sort(compareDiscs);
+};
+
+const plural = (count, singular, pluralForm) => `${new Intl.NumberFormat('es-ES').format(count)} ${count === 1 ? singular : pluralForm}`;
+
+export const describeCatalog = ({ total, visible, genre }) => {
+    if (total === 0) return 'El archivo todavía está vacío.';
+    if (!genre) return `${plural(total, 'disco', 'discos')} en el archivo.`;
+    return `${plural(visible, 'disco', 'discos')} de ${genre}, de ${total} en el archivo.`;
+};
