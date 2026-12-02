@@ -42,17 +42,16 @@ const createArchivoRouter = ({ archivoService, authMiddleware }) => {
 
     router.use(authMiddleware);
 
-    router.get('/cajones', async (req, res) => {
+    router.get('/discos', async (req, res) => {
         try {
-            const result = await archivoService.getDrawers({
-                groupBy: req.query ? req.query.agrupar : undefined,
+            const result = await archivoService.getCatalog({
                 genre: req.query ? req.query.genero : undefined,
                 artist: req.query ? req.query.artista : undefined
             });
 
             return res.status(200).json(result);
         } catch (error) {
-            return respondWithError(res, error, 'No se pudieron obtener los cajones del archivo');
+            return respondWithError(res, error, 'No se pudo obtener el catálogo del archivo');
         }
     });
 

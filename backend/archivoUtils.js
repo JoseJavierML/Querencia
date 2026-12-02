@@ -264,7 +264,19 @@ const extractYouTubeVideoId = (value) => {
     }
 };
 
+// Last.fm entrega la fecha de publicación como texto libre ("12 Mar 2004, 00:00").
+// La galería solo necesita el año, así que se toma el primer año plausible.
+const extractReleaseYear = (published) => {
+    if (typeof published !== 'string') {
+        return null;
+    }
+
+    const match = published.match(/\b(1[89]\d{2}|20\d{2})\b/);
+    return match ? Number(match[1]) : null;
+};
+
 module.exports = {
+    extractReleaseYear,
     asArray,
     normalizeForComparison,
     slugify,

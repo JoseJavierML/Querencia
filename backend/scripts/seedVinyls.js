@@ -259,15 +259,15 @@ const ejecutarSeed = async () => {
         }
     }
 
-    const drawers = await service.getDrawers({ groupBy: 'genero' });
-    const resumenCajones = drawers.cajones
-        .map((cajon) => `${cajon.etiqueta} (${cajon.total})`)
+    const catalog = await service.getCatalog();
+    const resumenGeneros = catalog.generos
+        .map((genero) => `${genero.etiqueta} (${genero.total})`)
         .join(', ');
 
     console.log('\n[seed] Resumen del poblado:');
     console.log(`[seed]   creados: ${created} | reutilizados: ${reused} | fallidos: ${failures.length}`);
-    console.log(`[seed]   vinilos en El Archivo: ${drawers.total}`);
-    console.log(`[seed]   cajones: ${resumenCajones || 'sin vinilos'}`);
+    console.log(`[seed]   vinilos en El Archivo: ${catalog.total}`);
+    console.log(`[seed]   géneros: ${resumenGeneros || 'sin vinilos'}`);
 
     if (failures.length > 0) {
         console.warn('[seed] Algunos discos no se pudieron insertar. Revisa los avisos anteriores.');

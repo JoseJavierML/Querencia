@@ -388,15 +388,16 @@ describe('Servicio de El Archivo', () => {
             .rejects.toBeInstanceOf(ArchivoValidationError);
     });
 
-    test('agrupa los vinilos por género con su recuento y orden estable', async () => {
+    test('devuelve el catálogo plano ordenado por artista con año y recuento de géneros', async () => {
         const repo = createRepo({
             findAll: jest.fn().mockResolvedValue([
                 {
-                    _id: '1',
-                    title: 'La leyenda del tiempo',
-                    artist: 'Camarón de la Isla',
-                    genre: 'Flamenco',
-                    youtubeVideoId: VIDEO_ID
+                    _id: '3',
+                    title: 'Kind of Blue',
+                    artist: 'Miles Davis',
+                    genre: 'Jazz',
+                    youtubeVideoId: VIDEO_ID,
+                    lastFmInfo: { published: '17 Aug 1959, 00:00' }
                 },
                 {
                     _id: '2',
@@ -406,49 +407,52 @@ describe('Servicio de El Archivo', () => {
                     youtubeVideoId: null
                 },
                 {
-                    _id: '3',
-                    title: 'Kind of Blue',
-                    artist: 'Miles Davis',
-                    genre: 'Jazz',
-                    youtubeVideoId: VIDEO_ID
+                    _id: '1',
+                    title: 'La leyenda del tiempo',
+                    artist: 'Camarón de la Isla',
+                    genre: 'Flamenco',
+                    youtubeVideoId: VIDEO_ID,
+                    lastFmInfo: { published: '1979' }
                 }
             ])
         });
         const { service } = buildService({ repo });
 
-        const result = await service.getDrawers({ groupBy: 'genero' });
+        const result = await service.getCatalog();
 
-        expect(result.agrupacion).toBe('genero');
         expect(result.total).toBe(3);
-        expect(result.cajones).toHaveLength(2);
-        expect(result.cajones[0]).toMatchObject({
-            clave: 'flamenco',
-            etiqueta: 'Flamenco',
-            total: 2
+        expect(result).not.toHaveProperty('cajones');
+        expect(result.discos.map((disco) => disco._id)).toEqual(['1', '3', '2']);
+        expect(result.discos[0]).toMatchObject({
+            title: 'La leyenda del tiempo',
+            artist: 'Camarón de la Isla',
+            genre: 'Flamenco',
+            playable: true,
+            year: 1979
         });
-        expect(result.cajones[1]).toMatchObject({
-            clave: 'jazz',
-            etiqueta: 'Jazz',
-            total: 1
-        });
+        expect(result.discos[1].year).toBe(1959);
+        expect(result.discos[2]).toMatchObject({ playable: false, year: null });
+        expect(result.discos[0]).not.toHaveProperty('lastFmInfo');
+        expect(result.generos).toEqual([
+            { etiqueta: 'Flamenco', total: 2 },
+            { etiqueta: 'Jazz', total: 1 }
+        ]);
         expect(repo.findAll).toHaveBeenCalledWith({ genre: '', artist: '' });
     });
 
-    test('agrupa por artista y rechaza agrupaciones desconocidas', async () => {
-        const repo = createRepo({
-            findAll: jest.fn().mockResolvedValue([
-                { _id: '1', title: 'A', artist: 'Camarón de la Isla', genre: 'Flamenco' },
-                { _id: '2', title: 'B', artist: 'Paco de Lucía', genre: 'Flamenco' }
-            ])
-        });
+    test('pasa los filtros normalizados al repositorio y rechaza filtros no válidos', async () => {
+        const repo = createRepo({ findAll: jest.fn().mockResolvedValue([]) });
         const { service } = buildService({ repo });
 
-        const result = await service.getDrawers({ groupBy: 'artista' });
-        expect(result.agrupacion).toBe('artista');
-        expect(result.cajones).toHaveLength(2);
+        const empty = await service.getCatalog({ genre: '  Flamenco ', artist: ' Camarón   de la Isla ' });
+        expect(empty).toEqual({ total: 0, generos: [], discos: [] });
+        expect(repo.findAll).toHaveBeenCalledWith({ genre: 'Flamenco', artist: 'Camarón de la Isla' });
 
-        await expect(service.getDrawers({ groupBy: 'album' }))
+        await expect(service.getCatalog({ genre: 'x'.repeat(81) }))
             .rejects.toBeInstanceOf(ArchivoValidationError);
+        await expect(service.getCatalog({ artist: ['Camarón'] }))
+            .rejects.toBeInstanceOf(ArchivoValidationError);
+        expect(service).not.toHaveProperty('getDrawers');
     });
 
     test('traduce un error HTTP de Last.fm a ArchivoUpstreamError', async () => {
