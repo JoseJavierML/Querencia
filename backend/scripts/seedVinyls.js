@@ -3,7 +3,7 @@
  *
  * Inserta una selección de discos clave del flamenco y la fusión (con especial
  * atención a La Plazuela e Israel Fernández) usando el
- * servicio real de El Archivo: Last.fm para metadatos, carátula y géneros, y
+ * servicio real de El Archivo: iTunes (Apple Music) para metadatos, carátula y géneros, y
  * YouTube Data API v3 (con fallback de scraping) para resolver el audio.
  *
  * Ejecuta desde la raíz del repositorio:
@@ -12,7 +12,7 @@
  * O desde la carpeta backend:
  *   npm run seed:vinilos
  *
- * Requiere MONGO_URI y LASTFM_API_KEY en backend/.env. YOUTUBE_API_KEY es
+ * Requiere MONGO_URI en backend/.env; iTunes no necesita clave. YOUTUBE_API_KEY es
  * recomendable; si falta, el servicio intentará resolver el audio mediante
  * el fallback de búsqueda en YouTube.
  */

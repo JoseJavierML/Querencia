@@ -8,7 +8,8 @@ const {
     UNCLASSIFIED_GENRE,
     LASTFM_API_URL,
     YOUTUBE_API_URL,
-    YOUTUBE_SEARCH_URL
+    YOUTUBE_SEARCH_URL,
+    DEFAULT_ITUNES_COUNTRY
 } = require('./archivoConstants');
 const {
     buildCatalogKey,
@@ -27,6 +28,8 @@ const {
 } = require('./archivoErrors');
 const { createHttpJsonClient } = require('./httpJsonClient');
 const { createLastFmClient } = require('./lastfmClient');
+const { createItunesClient } = require('./itunesClient');
+const { createMetadataProvider } = require('./metadataProvider');
 const { createYouTubeClient } = require('./youtubeClient');
 const { createArchivoCache } = require('./archivoCache');
 const { toVinylResponse } = require('./vinylMapper');
@@ -91,6 +94,9 @@ const createArchivoService = ({
     youtubeApiUrl = process.env.YOUTUBE_API_URL || YOUTUBE_API_URL,
     youtubeSearchUrl = process.env.YOUTUBE_SEARCH_URL || YOUTUBE_SEARCH_URL,
     youtubeScrapingEnabled = process.env.YOUTUBE_SCRAPING_ENABLED,
+    itunesEnabled = process.env.ARCHIVO_ITUNES_ENABLED,
+    lastFmEnabled = process.env.ARCHIVO_LASTFM_ENABLED,
+    itunesCountry = process.env.ARCHIVO_ITUNES_COUNTRY || DEFAULT_ITUNES_COUNTRY,
     cacheTtlDays = process.env.ARCHIVO_CACHE_TTL_DAYS,
     httpTimeoutMs = process.env.ARCHIVO_HTTP_TIMEOUT_MS
 } = {}) => {
@@ -112,12 +118,22 @@ const createArchivoService = ({
     const scrapingEnabled = readBoolean(youtubeScrapingEnabled, true);
 
     const { fetchWithTimeout, requestJson } = createHttpJsonClient({ fetchImpl, timeoutMs });
-    const { findCandidate, normalizeExternalTrack, requestLastFm } = createLastFmClient({
+    const lastFm = createLastFmClient({
         requestJson,
         logger,
         now,
         lastFmApiKey,
         lastFmApiUrl
+    });
+    const itunes = readBoolean(itunesEnabled, true)
+        ? createItunesClient({ requestJson, now, country: itunesCountry })
+        : null;
+    const { findCandidate, refreshCandidate } = createMetadataProvider({
+        itunes,
+        lastFm,
+        lastFmEnabled: readBoolean(lastFmEnabled, false),
+        logger,
+        now
     });
     const { resolveYouTubeVideoId } = createYouTubeClient({
         fetchWithTimeout,
@@ -134,8 +150,7 @@ const createArchivoService = ({
         cacheTtlMs,
         logger,
         resolveYouTubeVideoId,
-        requestLastFm,
-        normalizeExternalTrack,
+        refreshCandidate,
         toVinylResponse
     });
 
@@ -170,7 +185,7 @@ const createArchivoService = ({
         const candidateKey = buildCatalogKey(candidate.artist, candidate.title);
 
         if (!candidateKey) {
-            throw new ArchivoUpstreamError('Last.fm devolvió un vinilo sin artista o título utilizables');
+            throw new ArchivoUpstreamError('El proveedor de metadatos devolvió un vinilo sin artista o título utilizables');
         }
 
         if (candidateKey !== catalogKey) {

@@ -1,4 +1,5 @@
 const express = require('express');
+const defaultLogger = require('./logger');
 const {
     ArchivoValidationError,
     ArchivoNotFoundError,
@@ -7,7 +8,12 @@ const {
     ArchivoConfigurationError
 } = require('./archivoService');
 
-const respondWithError = (res, error, fallbackMessage) => {
+// Un fallo de configuración del servidor (por ejemplo, una clave de proveedor
+// ausente) se registra con su detalle, pero al cliente solo le llega un mensaje
+// genérico: los nombres de variables y la configuración interna no salen de aquí.
+const CONFIGURATION_FAILURE_MESSAGE = 'La búsqueda externa no está disponible en este momento. Inténtalo más tarde.';
+
+const respondWithError = (res, error, fallbackMessage, logger = defaultLogger) => {
     if (error instanceof ArchivoValidationError) {
         return res.status(400).json({ message: error.message });
     }
@@ -15,7 +21,8 @@ const respondWithError = (res, error, fallbackMessage) => {
         return res.status(404).json({ message: error.message });
     }
     if (error instanceof ArchivoConfigurationError) {
-        return res.status(503).json({ message: error.message });
+        logger.error(`El Archivo no está configurado para consultas externas: ${error.message}`);
+        return res.status(503).json({ message: CONFIGURATION_FAILURE_MESSAGE });
     }
     if (error instanceof ArchivoTimeoutError) {
         return res.status(504).json({ message: error.message });
@@ -30,7 +37,7 @@ const respondWithError = (res, error, fallbackMessage) => {
     return res.status(500).json({ message: fallbackMessage });
 };
 
-const createArchivoRouter = ({ archivoService, authMiddleware }) => {
+const createArchivoRouter = ({ archivoService, authMiddleware, logger = defaultLogger }) => {
     if (!archivoService) {
         throw new Error('archivoService es obligatorio');
     }
@@ -51,7 +58,7 @@ const createArchivoRouter = ({ archivoService, authMiddleware }) => {
 
             return res.status(200).json(result);
         } catch (error) {
-            return respondWithError(res, error, 'No se pudo obtener el catálogo del archivo');
+            return respondWithError(res, error, 'No se pudo obtener el catálogo del archivo', logger);
         }
     });
 
@@ -60,7 +67,7 @@ const createArchivoRouter = ({ archivoService, authMiddleware }) => {
             const vinyl = await archivoService.getVinylById(req.params.id);
             return res.status(200).json(vinyl);
         } catch (error) {
-            return respondWithError(res, error, 'No se pudo obtener el disco');
+            return respondWithError(res, error, 'No se pudo obtener el disco', logger);
         }
     });
 
@@ -80,11 +87,11 @@ const createArchivoRouter = ({ archivoService, authMiddleware }) => {
                 stale: result.stale
             });
         } catch (error) {
-            return respondWithError(res, error, 'No se pudo buscar el disco');
+            return respondWithError(res, error, 'No se pudo buscar el disco', logger);
         }
     });
 
     return router;
 };
 
-module.exports = { createArchivoRouter };
+module.exports = { createArchivoRouter, CONFIGURATION_FAILURE_MESSAGE };

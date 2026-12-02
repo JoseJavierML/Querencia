@@ -7,8 +7,7 @@ const createArchivoCache = ({
     cacheTtlMs,
     logger,
     resolveYouTubeVideoId,
-    requestLastFm,
-    normalizeExternalTrack,
+    refreshCandidate,
     toVinylResponse
 }) => {
     const getCacheDate = (vinyl) => (
@@ -72,20 +71,7 @@ const createArchivoCache = ({
 
     const refreshCachedVinyl = async (cached) => {
         try {
-            const data = await requestLastFm('track.getInfo', {
-                artist: cached.artist,
-                track: cached.title
-            });
-            const normalized = normalizeExternalTrack(data && data.track, {
-                artist: cached.artist,
-                title: cached.title,
-                album: cached.album,
-                coverUrl: cached.coverUrl
-            });
-
-            if (!normalized) {
-                throw new ArchivoUpstreamError('Last.fm no devolvió metadatos válidos para refrescar el vinilo');
-            }
+            const normalized = await refreshCandidate(cached);
 
             const youtubeVideoId = cached.youtubeVideoId || await resolveYouTubeVideoId({
                 artist: normalized.artist,

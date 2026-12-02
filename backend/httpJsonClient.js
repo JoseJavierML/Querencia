@@ -23,13 +23,23 @@ const createHttpJsonClient = ({ fetchImpl, timeoutMs }) => {
         }
     };
 
-    const requestJson = async (url, headers, serviceName) => {
+    // readErrorBody permite leer el cuerpo de una respuesta de error cuando el
+    // proveedor explica en él la causa (Last.fm responde 403 con su código de error).
+    const requestJson = async (url, headers, serviceName, { readErrorBody = false } = {}) => {
         const response = await fetchWithTimeout(url, { headers });
 
         if (!response || typeof response.ok !== 'boolean') {
             throw new ArchivoUpstreamError(`${serviceName} no devolvió una respuesta válida`);
         }
         if (!response.ok) {
+            if (readErrorBody && typeof response.json === 'function') {
+                const body = await Promise.resolve()
+                    .then(() => response.json())
+                    .catch(() => null);
+                if (body && typeof body === 'object' && body.error !== undefined) {
+                    return body;
+                }
+            }
             throw new ArchivoUpstreamError(`${serviceName} respondió con estado ${response.status}`);
         }
 

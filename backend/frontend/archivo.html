@@ -799,7 +799,7 @@
             margin-top: 1.3rem;
         }
 
-        .disco-lastfm {
+        .disco-external {
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
@@ -811,11 +811,11 @@
             transition: color 0.3s ease;
         }
 
-        .disco-lastfm:hover {
+        .disco-external:hover {
             color: var(--gold-light);
         }
 
-        .disco-lastfm svg {
+        .disco-external svg {
             width: 13px;
             height: 13px;
         }
@@ -1994,7 +1994,7 @@
                 padding: 0.75rem;
             }
 
-            /* Alto fijo: la ficha no cambia de tamaño cuando llega Last.fm. */
+            /* Alto fijo: la ficha no cambia de tamaño cuando llegan los datos externos. */
             .disco-dialog {
                 padding: 1.5rem;
                 height: min(92vh, 820px);
@@ -2120,7 +2120,7 @@
                     >
                     <button class="primary-btn" id="archiveSearchSubmit" type="submit">Buscar</button>
                 </div>
-                <p class="archive-search-hint" id="archiveSearchHint">Si no está en la colección, El Archivo lo busca en Last.fm y lo añade.</p>
+                <p class="archive-search-hint" id="archiveSearchHint">Si no está en la colección, El Archivo lo busca en los catálogos musicales y lo añade.</p>
             </form>
 
             <div class="archive-search-live" id="archiveSearchLive" aria-live="polite" aria-atomic="true" hidden>
@@ -2267,12 +2267,12 @@
                     <p class="disco-album" id="discoAlbum" hidden></p>
                     <div class="disco-actions">
                         <button class="primary-btn" id="discoPlay" type="button" disabled>Poner en el tocadiscos</button>
-                        <a class="disco-lastfm" id="discoLastFm" href="#" target="_blank" rel="noopener noreferrer" hidden>
-                            Ver en Last.fm
+                        <a class="disco-external" id="discoExternal" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                            Ver en Apple Music
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
                         </a>
                     </div>
-                    <p class="disco-loading" id="discoLoading" role="status">Consultando la ficha de Last.fm...</p>
+                    <p class="disco-loading" id="discoLoading" role="status">Consultando la ficha del disco...</p>
                     <p class="disco-error" id="discoError" role="alert" hidden></p>
                     <button class="disco-retry" id="discoRetry" type="button" hidden>Volver a consultar</button>
                     <p class="disco-summary" id="discoSummary" hidden></p>

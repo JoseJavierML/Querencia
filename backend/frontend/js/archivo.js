@@ -5,6 +5,7 @@ import { handleFocusTrap } from './modal.js';
 import {
     ALL_GENRES,
     buildGenreFilters,
+    coverSources,
     describeCatalog,
     filterCatalog,
     getVideoId,
@@ -72,7 +73,7 @@ const discoSummary = document.getElementById('discoSummary');
 const discoStats = document.getElementById('discoStats');
 const discoTags = document.getElementById('discoTags');
 const discoPlay = document.getElementById('discoPlay');
-const discoLastFm = document.getElementById('discoLastFm');
+const discoExternal = document.getElementById('discoExternal');
 
 const PUT_LABEL = 'Poner en el tocadiscos';
 
@@ -637,7 +638,7 @@ const formatDuration = (rawDuration) => {
     const numeric = Number(rawDuration);
     if (!Number.isFinite(numeric) || numeric <= 0) return '';
 
-    // Last.fm entrega la duración en milisegundos (p. ej. 275000 para 04:35).
+    // La duración llega en milisegundos (p. ej. 275000 para 04:35).
     // Algunos orígenes ya la entregan en segundos; un valor superior a cuatro
     // horas en segundos es imposible para una pista, así que delata milisegundos.
     const seconds = numeric > 14400 ? numeric / 1000 : numeric;
@@ -655,6 +656,8 @@ const formatDuration = (rawDuration) => {
 };
 
 const updateDiscoCover = (coverUrl, title) => {
+    delete discoCover.dataset.retried;
+    discoCover.dataset.coverUrl = coverUrl || '';
     if (coverUrl) {
         discoCover.hidden = false;
         discoCover.src = coverUrl;
@@ -713,10 +716,13 @@ const resetDetailState = () => {
     discoStats.replaceChildren();
     discoTags.hidden = true;
     discoTags.replaceChildren();
-    discoLastFm.hidden = true;
-    discoLastFm.removeAttribute('href');
+    discoExternal.hidden = true;
+    discoExternal.removeAttribute('href');
     discoDialog.setAttribute('aria-busy', 'true');
 };
+
+// El enlace solo se muestra cuando lleva a la ficha del disco en Apple Music.
+const isAppleMusicHost = (hostname) => /(^|\.)(music|itunes)\.apple\.com$/i.test(hostname);
 
 const renderDetail = (disco) => {
     const title = disco.title || 'Disco sin título';
@@ -732,7 +738,7 @@ const renderDetail = (disco) => {
     updateDiscoCover(disco.coverUrl, title);
 
     const summary = cleanSummary(info.summary);
-    discoSummary.textContent = summary || 'Last.fm no ofrece una sinopsis para este disco.';
+    discoSummary.textContent = summary || 'No hay una sinopsis disponible para este disco.';
     discoSummary.hidden = false;
 
     discoStats.replaceChildren();
@@ -772,18 +778,18 @@ const renderDetail = (disco) => {
     });
     discoTags.hidden = tags.length === 0;
 
-    discoLastFm.hidden = true;
-    discoLastFm.removeAttribute('href');
+    discoExternal.hidden = true;
+    discoExternal.removeAttribute('href');
 
     if (typeof info.url === 'string') {
         try {
-            const lastFmUrl = new URL(info.url);
-            if (lastFmUrl.protocol === 'http:' || lastFmUrl.protocol === 'https:') {
-                discoLastFm.href = lastFmUrl.href;
-                discoLastFm.hidden = false;
+            const externalUrl = new URL(info.url);
+            if (externalUrl.protocol === 'https:' && isAppleMusicHost(externalUrl.hostname)) {
+                discoExternal.href = externalUrl.href;
+                discoExternal.hidden = false;
             }
         } catch (error) {
-            discoLastFm.hidden = true;
+            discoExternal.hidden = true;
         }
     }
 
@@ -885,7 +891,7 @@ const SEARCH_FAILURES = {
     },
     502: {
         kicker: 'La búsqueda se detuvo',
-        heading: 'Last.fm no respondió',
+        heading: 'El catálogo musical no respondió',
         fallback: 'El archivo no pudo consultar la ficha. Puedes intentarlo de nuevo.'
     },
     503: {
@@ -896,13 +902,13 @@ const SEARCH_FAILURES = {
     504: {
         kicker: 'La búsqueda se detuvo',
         heading: 'La consulta tardó demasiado',
-        fallback: 'Last.fm no respondió a tiempo. Puedes intentarlo de nuevo.'
+        fallback: 'El catálogo musical no respondió a tiempo. Puedes intentarlo de nuevo.'
     }
 };
 
 const describeSearchOrigin = ({ created, cached, stale }) => {
     if (stale) {
-        return 'Se conserva la ficha guardada: Last.fm no pudo actualizarla.';
+        return 'Se conserva la ficha guardada: el catálogo musical no pudo actualizarla.';
     }
     if (created) {
         return 'El disco entra en el archivo.';
@@ -967,9 +973,15 @@ const showSearchFailure = (error) => {
         ? error.message.trim()
         : '';
     const isNetworkFailure = !status && /failed to fetch|networkerror|load failed/i.test(backendMessage);
-    const message = isNetworkFailure
-        ? 'No se pudo contactar con el archivo. Comprueba la conexión e inténtalo de nuevo.'
-        : (backendMessage && backendMessage !== known.heading ? backendMessage : known.fallback);
+    // Un 503 es un problema de configuración del servidor: su detalle no se
+    // enseña al usuario, que solo necesita saber que puede volver a intentarlo.
+    const hideBackendDetail = status === 503;
+    let message = known.fallback;
+    if (isNetworkFailure) {
+        message = 'No se pudo contactar con el archivo. Comprueba la conexión e inténtalo de nuevo.';
+    } else if (!hideBackendDetail && backendMessage && backendMessage !== known.heading) {
+        message = backendMessage;
+    }
 
     showSearchOutcome({
         kicker: known.kicker,
@@ -1166,6 +1178,14 @@ const initArchivoPage = () => {
     });
 
     discoCover.addEventListener('error', () => {
+        // Antes de rendirse, prueba una vez la versión pequeña de la portada:
+        // los CDN de imágenes fallan a veces solo con el tamaño grande.
+        const small = coverSources(discoCover.dataset.coverUrl || '');
+        if (small && !discoCover.dataset.retried && small.src !== discoCover.getAttribute('src')) {
+            discoCover.dataset.retried = 'true';
+            discoCover.src = small.src;
+            return;
+        }
         discoCover.hidden = true;
         discoCover.removeAttribute('src');
         discoCoverFallback.hidden = false;

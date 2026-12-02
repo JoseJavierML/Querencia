@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-02 — El Archivo: iTunes Search API como proveedor de metadatos
+
+Rama `fix/archivo-busqueda-itunes`. La búsqueda real de El Archivo fallaba: la clave de Last.fm del entorno respondía `error 33` («Pro Required») no solo en `track.search`, sino también en `album.search`, `artist.search`, `album.getinfo`, `track.getInfo` y `artist.getinfo`, y Last.fm ya no permite crear claves nuevas sin suscripción. Una clave inventada devuelve `error 10`, de modo que la clave era válida pero estaba bloqueada para todos los métodos.
+
+El nuevo adaptador [itunesClient.js](../backend/itunesClient.js) consulta la API pública de búsqueda de iTunes, que no necesita clave, y traduce cada álbum o canción al mismo formato que producía Last.fm: el modelo `Vinyl`, la caché y la respuesta `{ disco, cached, created, stale }` no cambian. [metadataProvider.js](../backend/metadataProvider.js) decide el proveedor: iTunes es el principal en las búsquedas y en el refresco de fichas, y Last.fm queda como respaldo desactivado salvo que `ARCHIVO_LASTFM_ENABLED` lo habilite. Si Last.fm responde `error 33`, se deja de consultar durante una hora.
+
+El script [migrarDiscosItunes.js](../backend/scripts/migrarDiscosItunes.js) (`npm run migrar:itunes`) rehízo con iTunes las fichas antiguas de MongoDB. De 29 discos, 28 encontraron una coincidencia exacta de artista y título y recibieron género, año, duración, portada de 600 px y enlace a Apple Music; el restante conserva sus datos con un enlace de búsqueda en Apple Music. La segunda ejecución no modifica nada. La interfaz deja de mostrar cualquier referencia a Last.fm: el enlace de la ficha solo aparece si lleva a Apple Music y los mensajes de error hablan del catálogo musical.
+
+En la misma rama se corrige la configuración: `server.js` carga `backend/.env` con una ruta fija, los fallos de configuración responden `503` con un mensaje genérico, `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, y el workflow inyecta `LASTFM_API_KEY` y `YOUTUBE_API_KEY` desde los secretos del repositorio. La suite pasa con 22 suites y 302 tests.
+
 ## 2026-12-02 — Rediseño de El Archivo: galería de portadas y tocadiscos 33⅓
 
 Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`. Antes de tocar el código se tomó una línea base de El Archivo con capturas a 1440×900 y 390×844 y con Lighthouse: Performance 97 en escritorio y 90 en móvil, CLS de 0,115 y 0,063, LCP móvil de 3,4 s y dos errores `404` del favicon. Para escuchar un disco hacían falta dos clics, o desplazarse y dos toques en móvil, donde el arrastre no funcionaba.

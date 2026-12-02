@@ -78,12 +78,12 @@ El esquema `Vinyl` declara dos campos obligatorios de identidad visible (`title`
 
 | Campo de `lastFmInfo` | Contenido |
 |---|---|
-| `mbid` | Identificador MusicBrainz devuelto por Last.fm. |
-| `url` | URL canónica de la ficha en Last.fm, validada como `http` o `https`. |
+| `mbid` | Identificador del proveedor: `itunes:<colección>` o `itunes:song:<pista>` para iTunes, o el MusicBrainz de Last.fm. |
+| `url` | Enlace a la ficha en Apple Music (o en Last.fm, si la creó el respaldo), validado como `http` o `https`. |
 | `listeners` | Número de oyentes, normalizado a entero no negativo. |
 | `playcount` | Número de reproducciones, normalizado a entero no negativo. |
-| `duration` | Duración en segundos, o `null` si no se conoce. |
-| `published` | Fecha editorial de la ficha de Last.fm. |
+| `duration` | Duración en milisegundos, o `null` si no se conoce. |
+| `published` | Año o fecha de publicación según el proveedor. |
 | `summary` | Resumen biográfico o descriptivo sin HTML. |
 | `tags` | Etiquetas normalizadas y limitadas. |
 | `album` | Álbum de referencia. |
@@ -91,11 +91,15 @@ El esquema `Vinyl` declara dos campos obligatorios de identidad visible (`title`
 
 `catalogKey` se calcula con `buildCatalogKey(artist, title)` en [archivoUtils.js](../backend/archivoUtils.js). La función elimina tildes y signos, convierte a minúsculas, separa palabras con guiones y compone `artista::titulo`. El índice único del campo impide duplicados aunque dos peticiones lleguen simultáneamente. El hook `pre('validate')` recalcula la clave a partir de los campos visibles para que un documento creado directamente con `new Vinyl(...)` tampoco pueda quedar sin clave.
 
-`VinylRepository` encapsula las operaciones de persistencia: `findByCatalogKey`, `findById`, `findAll`, `create`, `upsertByCatalogKey`, `updateById` y `touchById`. El `upsert` usa `findOneAndUpdate` con `$set`, `$setOnInsert`, `upsert: true` y `runValidators: true`. El `updatedAt` se renueva en cada escritura, mientras que `createdAt` solo se fija en la inserción. Las actualizaciones de refresco conservan la clave original del documento para no crear una segunda ficha si Last.fm devuelve una variante tipográfica del título.
+`VinylRepository` encapsula las operaciones de persistencia: `findByCatalogKey`, `findById`, `findAll`, `create`, `upsertByCatalogKey`, `updateById` y `touchById`. El `upsert` usa `findOneAndUpdate` con `$set`, `$setOnInsert`, `upsert: true` y `runValidators: true`. El `updatedAt` se renueva en cada escritura, mientras que `createdAt` solo se fija en la inserción. Las actualizaciones de refresco conservan la clave original del documento para no crear una segunda ficha si el proveedor devuelve una variante tipográfica del título.
 
 ### Servicio externo y adaptadores
 
 `archivoService.js` define un servicio inyectable con `createArchivoService`. La inyección de `fetchImpl`, `now`, `logger`, las claves y los endpoints permite reproducir escenarios de error sin red. El servicio no persiste ni responde HTTP: normaliza, decide, delega y devuelve un resultado de dominio.
+
+[metadataProvider.js](../backend/metadataProvider.js) elige el proveedor de la ficha. iTunes es el principal en las búsquedas y en los refrescos; Last.fm solo interviene si `ARCHIVO_LASTFM_ENABLED` está activo, hay clave y iTunes no ha encontrado el disco. Si Last.fm rechaza la clave, deja de consultarse durante una hora (`LASTFM_RETRY_AFTER_MS`).
+
+El adaptador de iTunes, [itunesClient.js](../backend/itunesClient.js), consulta `https://itunes.apple.com/search` con `media=music`, `entity=album`, un máximo de diez resultados y la tienda de `ARCHIVO_ITUNES_COUNTRY` (España por defecto). No envía ninguna clave. Puntúa cada álbum por coincidencia de artista y título o por cobertura de la consulta, y a igualdad prefiere un álbum completo a un sencillo. Del título se retiran sufijos de edición como «(Remastered)», «(Edición …)» o «- Single». La portada se pide a 600 px, el enlace a Apple Music se limpia de parámetros de seguimiento y la duración se calcula sumando las pistas con `lookup`. Para refrescar una ficha se consulta `lookup` por su identificador; una ficha sin identificador de iTunes solo se sustituye si hay una coincidencia exacta de canción o álbum.
 
 El adaptador de Last.fm construye una URL sobre `LASTFM_API_URL`, añade `method`, `api_key`, `format=json` y los parámetros de cada operación. La búsqueda usa `track.search` con un máximo de cinco candidatos; la selección puntúa coincidencias exactas de artista y título y conserva el orden de relevancia cuando no hay coincidencia exacta. La ficha se completa con `track.getInfo`, que aporta álbum, etiquetas, resumen, duración y portada. Si `track.getInfo` falla pero la búsqueda devolvió un candidato, el servicio continúa con los datos de búsqueda y registra el incidente. Si no hay ningún candidato, devuelve un error de dominio de tipo “no encontrado”.
 
@@ -108,10 +112,10 @@ Los errores del servicio se clasifican para que el router pueda responder con pr
 El flujo se diseña como cache-aside con escritura de refresco:
 
 1. Normalización de la entrada y cálculo de la clave cuando el cliente envía artista y título.
-2. Lectura de MongoDB. Si la ficha está vigente, se devuelve sin consultar Last.fm y se actualiza `lastAccessedAt`. Si falta el audio, se intenta resolver con YouTube como máximo una vez al día para no consumir cuota en cada búsqueda.
-3. Si la ficha está caducada, se llama a `track.getInfo` y, si el audio aún no existe, a YouTube. La actualización se hace por `_id`, no por `catalogKey`, para evitar duplicados si cambia la grafía canónica.
-4. Si el refresco falla, se devuelve la ficha anterior con `stale: true`. La lectura sigue disponible aunque Last.fm esté caído o la cuota esté agotada.
-5. Si no hay ficha, se resuelve el candidato en Last.fm, se completa con `track.getInfo`, se intenta YouTube y se ejecuta `upsertByCatalogKey`.
+2. Lectura de MongoDB. Si la ficha está vigente, se devuelve sin consultar el proveedor de metadatos y se actualiza `lastAccessedAt`. Si falta el audio, se intenta resolver con YouTube como máximo una vez al día para no consumir cuota en cada búsqueda.
+3. Si la ficha está caducada, se refresca con el proveedor (`lookup` de iTunes) y, si el audio aún no existe, a YouTube. La actualización se hace por `_id`, no por `catalogKey`, para evitar duplicados si cambia la grafía canónica.
+4. Si el refresco falla, se devuelve la ficha anterior con `stale: true`. La lectura sigue disponible aunque el proveedor esté caído o limite las consultas.
+5. Si no hay ficha, se resuelve el candidato con el proveedor (iTunes y, si está habilitado, Last.fm), se intenta YouTube y se ejecuta `upsertByCatalogKey`.
 6. Si el `upsert` choca con el índice único porque otra petición ganó la carrera, el servicio vuelve a leer por `catalogKey` y devuelve la ficha existente. La operación es idempotente desde el punto de vista del cliente.
 
 La vigencia se calcula con `lastFmInfo.fetchedAt` y, si falta, con `updatedAt` o `createdAt`. El TTL por defecto es de treinta días. La decisión de usar un TTL largo se justifica porque los metadatos musicales cambian poco y porque el coste de una ficha obsoleta es menor que el de agotar una cuota gratuita. El detalle completo de la justificación económica está en [decisiones.md](decisiones.md).
@@ -152,7 +156,7 @@ En el frontend, [vinylPicker.js](../backend/frontend/js/vinylPicker.js) construy
 
 ### Variables y operación
 
-La configuración vive en `backend/.env` y se documenta en `backend/.env.example`. Las claves `LASTFM_API_KEY` y `YOUTUBE_API_KEY` no se envían al navegador ni se guardan en MongoDB. `ARCHIVO_CACHE_TTL_DAYS` y `ARCHIVO_HTTP_TIMEOUT_MS` permiten ajustar la política sin modificar código. `LASTFM_API_URL`, `YOUTUBE_API_URL` y `YOUTUBE_SEARCH_URL` existen para pruebas controladas y para adaptar el servicio a un proxy o a un entorno de integración. `BACKEND_URL` es obligatoria para construir el enlace de verificación del correo y debe apuntar al origen público o local del backend.
+La configuración vive en `backend/.env`, que `server.js` carga con una ruta fija, y se documenta en `backend/.env.example`. La búsqueda de discos no necesita clave; `ARCHIVO_ITUNES_ENABLED` y `ARCHIVO_ITUNES_COUNTRY` ajustan el proveedor principal y `ARCHIVO_LASTFM_ENABLED` habilita el respaldo de Last.fm. Las claves `LASTFM_API_KEY` y `YOUTUBE_API_KEY` no se envían al navegador ni se guardan en MongoDB, y un fallo de configuración responde `503` con un mensaje genérico. `ARCHIVO_CACHE_TTL_DAYS` y `ARCHIVO_HTTP_TIMEOUT_MS` permiten ajustar la política sin modificar código. `LASTFM_API_URL`, `YOUTUBE_API_URL` y `YOUTUBE_SEARCH_URL` existen para pruebas controladas y para adaptar el servicio a un proxy o a un entorno de integración. `BACKEND_URL` es obligatoria para construir el enlace de verificación del correo y debe apuntar al origen público o local del backend.
 
 ## Refactor del Sprint 3
 

@@ -23,6 +23,14 @@ const UNCLASSIFIED_GENRE = 'Sin clasificar';
 const LASTFM_API_URL = 'https://ws.audioscrobbler.com/2.0/';
 const YOUTUBE_API_URL = 'https://www.googleapis.com/youtube/v3/search';
 const YOUTUBE_SEARCH_URL = 'https://www.youtube.com/results';
+const ITUNES_SEARCH_URL = 'https://itunes.apple.com/search';
+const ITUNES_LOOKUP_URL = 'https://itunes.apple.com/lookup';
+const DEFAULT_ITUNES_COUNTRY = 'ES';
+const ITUNES_SEARCH_LIMIT = 10;
+const ITUNES_ARTWORK_SIZE = 600;
+// Si Last.fm rechaza la clave (por ejemplo, porque exige suscripción Pro), no se
+// le vuelve a preguntar durante una hora: las búsquedas van directas a iTunes.
+const LASTFM_RETRY_AFTER_MS = 60 * 60 * 1000;
 // Candidatos que se piden a YouTube por búsqueda; la cuota de `search` no depende de este valor.
 const YOUTUBE_MAX_CANDIDATES = 5;
 // Un vídeo más largo que esto se trata como disco completo o directo, no como una canción.
@@ -237,6 +245,12 @@ module.exports = {
     DEFAULT_HTTP_TIMEOUT_MS,
     UNCLASSIFIED_GENRE,
     LASTFM_API_URL,
+    ITUNES_SEARCH_URL,
+    ITUNES_LOOKUP_URL,
+    DEFAULT_ITUNES_COUNTRY,
+    ITUNES_SEARCH_LIMIT,
+    ITUNES_ARTWORK_SIZE,
+    LASTFM_RETRY_AFTER_MS,
     YOUTUBE_API_URL,
     YOUTUBE_SEARCH_URL,
     YOUTUBE_MAX_CANDIDATES,

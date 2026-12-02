@@ -71,7 +71,8 @@ const createLastFmClient = ({
                 Accept: 'application/json',
                 'User-Agent': 'Querencia/1.0'
             },
-            'Last.fm'
+            'Last.fm',
+            { readErrorBody: true }
         );
 
         if (data && data.error) {
@@ -81,6 +82,9 @@ const createLastFmClient = ({
             }
             if (code === 10 || code === 26) {
                 throw new ArchivoConfigurationError('Last.fm rechazó la clave de API');
+            }
+            if (code === 33) {
+                throw new ArchivoConfigurationError('Last.fm exige una suscripción Pro para esta clave de API');
             }
             throw new ArchivoUpstreamError(`Last.fm: ${data.message || 'error desconocido'}`);
         }
@@ -245,8 +249,31 @@ const createLastFmClient = ({
         throw new ArchivoNotFoundError('No se encontró ningún vinilo para esa búsqueda');
     };
 
+    // Vuelve a pedir la ficha de un vinilo cacheado. Devuelve los metadatos
+    // normalizados o lanza el error del proveedor; quien llama decide si conserva
+    // la copia anterior.
+    const refreshCandidate = async (cached) => {
+        const data = await requestLastFm('track.getInfo', {
+            artist: cached.artist,
+            track: cached.title
+        });
+        const normalized = normalizeExternalTrack(data && data.track, {
+            artist: cached.artist,
+            title: cached.title,
+            album: cached.album,
+            coverUrl: cached.coverUrl
+        });
+
+        if (!normalized) {
+            throw new ArchivoUpstreamError('Last.fm no devolvió metadatos válidos para refrescar el vinilo');
+        }
+        return normalized;
+    };
+
     return {
+        isConfigured: () => Boolean(lastFmKey),
         findCandidate,
+        refreshCandidate,
         normalizeExternalTrack,
         requestLastFm
     };

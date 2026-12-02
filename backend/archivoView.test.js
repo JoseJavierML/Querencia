@@ -256,13 +256,28 @@ describe('Vista de El Archivo: buscador', () => {
         expect($('#archiveSearchInput').getAttribute('aria-invalid')).toBe('true');
     });
 
-    test('explica el fallo de Last.fm y permite reintentar la misma búsqueda', async () => {
+    test('ante un fallo de configuración del servidor muestra un texto genérico, sin nombres internos', async () => {
         await bootPage();
-        api.buscarArchivo.mockRejectedValueOnce(Object.assign(new Error('Last.fm no respondió'), { status: 502 }));
+        api.buscarArchivo.mockRejectedValueOnce(
+            Object.assign(new Error('LASTFM_API_KEY no está configurada'), { status: 503 })
+        );
 
         await submit('Volver');
 
-        expect($('#archiveSearchHeading').textContent).toBe('Last.fm no respondió');
+        expect($('#archiveSearchHeading').textContent).toBe('El archivo no puede consultar ahora');
+        expect($('#archiveSearchMessage').textContent)
+            .toBe('La búsqueda externa no está disponible. Puedes intentarlo más tarde.');
+        expect($('#archiveSearchLive').textContent).not.toMatch(/LASTFM|API_KEY/);
+        expect($('#archiveSearchRetry').hidden).toBe(false);
+    });
+
+    test('explica el fallo del catálogo musical y permite reintentar la misma búsqueda', async () => {
+        await bootPage();
+        api.buscarArchivo.mockRejectedValueOnce(Object.assign(new Error('El proveedor no respondió'), { status: 502 }));
+
+        await submit('Volver');
+
+        expect($('#archiveSearchHeading').textContent).toBe('El catálogo musical no respondió');
         expect($('#archiveSearchRetry').hidden).toBe(false);
 
         api.buscarArchivo.mockResolvedValueOnce({ disco: CATALOG.discos[1], cached: true });
@@ -339,6 +354,34 @@ describe('Vista de El Archivo: tocadiscos', () => {
         expect(youtube.players[0].loadVideoById).toHaveBeenCalledWith(VIDEO_B);
         expect($('#turntableTitle').textContent).toBe('Kind of Blue');
         expect(document.activeElement).toBe($('#playToggle'));
+    });
+
+    test('la ficha enlaza a Apple Music y oculta cualquier enlace a otros servicios', async () => {
+        await bootPage();
+        api.obtenerDiscoArchivo.mockResolvedValueOnce({
+            ...CATALOG.discos[0],
+            lastFmInfo: { url: 'https://music.apple.com/es/album/la-leyenda-del-tiempo/1444047398', tags: ['Flamenco'] }
+        });
+
+        card('v1').querySelector('.sleeve').click();
+        await flush();
+
+        expect($('#discoExternal').hidden).toBe(false);
+        expect($('#discoExternal').getAttribute('href')).toBe('https://music.apple.com/es/album/la-leyenda-del-tiempo/1444047398');
+        expect($('#discoExternal').textContent.trim()).toBe('Ver en Apple Music');
+        expect($('#discoSummary').textContent).toBe('No hay una sinopsis disponible para este disco.');
+
+        $('#discoClose').click();
+        api.obtenerDiscoArchivo.mockResolvedValueOnce({
+            ...CATALOG.discos[1],
+            lastFmInfo: { url: 'https://www.last.fm/music/Miles+Davis/Kind+of+Blue', summary: 'Un clásico.' }
+        });
+        card('v2').querySelector('.sleeve').click();
+        await flush();
+
+        expect($('#discoExternal').hidden).toBe(true);
+        expect($('#discoExternal').hasAttribute('href')).toBe(false);
+        expect(document.body.textContent).not.toMatch(/last\.fm/i);
     });
 
     test('arrastrar una portada resalta el plato y soltarla la reproduce', async () => {

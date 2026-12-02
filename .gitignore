@@ -1,0 +1,4 @@
+# Variables de entorno: nunca se versionan. Solo la plantilla sin valores.
+.env
+.env.*
+!.env.example

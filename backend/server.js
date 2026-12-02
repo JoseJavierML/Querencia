@@ -1,5 +1,8 @@
-require('dotenv').config();
 const path = require('path');
+// Se carga siempre backend/.env, aunque el servidor se arranque desde otra carpeta
+// (por ejemplo, `node backend/server.js` desde la raíz del repositorio). En App Engine
+// no hay archivo .env y las variables llegan desde app.yaml.
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 const morgan = require('morgan');
 const logger = require('./logger');
 const express = require('express');
