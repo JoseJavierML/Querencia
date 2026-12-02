@@ -13,7 +13,9 @@ El Sprint 3 tiene dos partes. La primera (T1–T5) es un refactor interno del MV
 
 La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`) rediseña El Archivo. Los cajones apilados se sustituyen por una galería de portadas servida por `GET /api/archivo/discos`, que reemplaza a `GET /api/archivo/cajones`, y el tocadiscos se rehace con un plato que gira a 33⅓ RPM con inercia, un brazo sincronizado con la reproducción y luz ambiental tomada de la portada. El buscador (#58), la ficha del álbum y la reproducción por YouTube (#55) conservan su comportamiento.
 
-La suite automatizada queda en **20 suites y 277 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine no se ha vuelto a probar.
+Por último, T9 (rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos de El Archivo a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos.
+
+La suite automatizada queda en **22 suites y 302 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine no se ha vuelto a probar.
 
 ## Objetivo
 
@@ -31,6 +33,7 @@ Y, sobre esa base, hacer de El Archivo una discoteca que se recorra de un vistaz
 - Un tocadiscos que se comporte como uno real: arranque y frenada con inercia, y un brazo que sigue la canción y vuelve a su soporte.
 - Menos saltos de maquetación y mejor tiempo de carga en móvil, medidos con Lighthouse antes y después.
 - Pruebas automatizadas del frontend de El Archivo, que hasta ahora solo se verificaba a mano.
+- Una búsqueda de discos que no dependa de una clave externa con restricciones y que clasifique el catálogo por género, año y portada.
 
 ## Tareas
 
@@ -177,8 +180,8 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 - Se añaden `jest-environment-jsdom` y `@babel/plugin-transform-modules-commonjs` como dependencias de desarrollo, con [babel.config.js](../backend/babel.config.js), para que Jest pueda importar los módulos ES del frontend.
 - Las pruebas del frontend viven en `backend/` y no en `backend/frontend/`, que se sirve como contenido estático público.
-- [archivoView.test.js](../backend/archivoView.test.js) carga el HTML de El Archivo en jsdom con la API y YouTube simulados y recorre la vista completa: galería sin cajones, filtros, estados vacío y de error con reintento, buscador (resultado, validación y fallo de Last.fm), ficha del disco, botón «Poner en el tocadiscos», arrastrar y soltar, y pausa.
-- Se midió El Archivo con Lighthouse en escritorio y móvil antes y después del rediseño, tanto en la carga de la página como en el flujo «abrir ficha → reproducir». Los saltos de maquetación detectados se corrigieron así: reservando el espacio de la cabecera de sesión, los filtros, las fundas de espera y el texto del tocadiscos; colocando los botones de la ficha antes del contenido variable de Last.fm, y estabilizando la barra de desplazamiento.
+- [archivoView.test.js](../backend/archivoView.test.js) carga el HTML de El Archivo en jsdom con la API y YouTube simulados y recorre la vista completa: galería sin cajones, filtros, estados vacío y de error con reintento, buscador (resultado, validación y fallo del catálogo musical), ficha del disco, botón «Poner en el tocadiscos», arrastrar y soltar, y pausa.
+- Se midió El Archivo con Lighthouse en escritorio y móvil antes y después del rediseño, tanto en la carga de la página como en el flujo «abrir ficha → reproducir». Los saltos de maquetación detectados se corrigieron así: reservando el espacio de la cabecera de sesión, los filtros, las fundas de espera y el texto del tocadiscos; colocando los botones de la ficha antes del contenido variable del proveedor, y estabilizando la barra de desplazamiento.
 
 **Criterios de aceptación:**
 
@@ -186,7 +189,36 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - Accesibilidad 100 en Lighthouse y CLS inferior a 0,1 en escritorio y móvil.
 - Sin errores propios en la consola.
 
-**Evidencia:** la tabla de métricas de este documento y `cd backend && npm test`, con 20 suites y 277 tests.
+**Evidencia:** la tabla de métricas de este documento y `cd backend && npm test`, con 20 suites y 277 tests al cerrar T8.
+
+### T9 — iTunes Search API como proveedor de metadatos y configuración segura
+
+**Qué se hizo:**
+
+- Se diagnosticó la clave de Last.fm del entorno: `track.search`, `album.search`, `artist.search`, `album.getinfo`, `track.getInfo` y `artist.getinfo` respondían `error 33` («Pro Required»). Una clave inventada devuelve `error 10`, así que el bloqueo afectaba a toda la clave y no a un método concreto.
+- [itunesClient.js](../backend/itunesClient.js) busca álbumes en la API pública de iTunes sin clave y los traduce al formato que ya usaba el servicio. Limpia los sufijos de edición del título, pide la portada a 600 px, suma la duración de las pistas, toma el año de `releaseDate` y el género de `primaryGenreName`. Para las fichas antiguas, `findExactMatch` exige que coincidan artista y título, ignorando añadidos como «(Cap.1: Augurio)» o «(feat. …) [Bulería]».
+- [metadataProvider.js](../backend/metadataProvider.js) usa iTunes como proveedor principal en búsquedas y refrescos. Last.fm queda como respaldo desactivado por defecto (`ARCHIVO_LASTFM_ENABLED`); si rechaza la clave, se aparta durante una hora. [archivoCache.js](../backend/archivoCache.js) refresca las fichas a través del proveedor y no de Last.fm directamente.
+- [migrarDiscosItunes.js](../backend/scripts/migrarDiscosItunes.js) (`npm run migrar:itunes`, con `--dry-run` para simular) rehace con iTunes las fichas guardadas que venían de Last.fm. Es idempotente y espacia las consultas para respetar el límite de iTunes.
+- El frontend pide las portadas de iTunes a 300 px con `srcset` de 600 px, muestra el año del disco recién buscado, reintenta la portada pequeña si falla la grande y elimina cualquier referencia visible a Last.fm: el enlace de la ficha solo aparece si lleva a Apple Music.
+- `server.js` carga `backend/.env` con una ruta fija; el router responde `503` con un mensaje genérico y deja el detalle en el log; `.gitignore` bloquea `.env` y `.env.*`; el workflow inyecta `LASTFM_API_KEY` y `YOUTUBE_API_KEY` desde los secretos del repositorio.
+
+**Criterios de aceptación:**
+
+- La búsqueda devuelve discos con portada, género y año sin ninguna clave configurada.
+- El formato JSON de `POST /api/archivo/buscar` y del catálogo no cambia.
+- Ninguna respuesta ni pantalla muestra nombres de variables internas ni referencias a Last.fm.
+- La migración se puede repetir sin cambiar el resultado.
+
+**Evidencia:** [itunesClient.test.js](../backend/itunesClient.test.js) cubre la búsqueda, la elección del álbum, el refresco por colección y por pista, la migración de fichas antiguas, el respaldo de Last.fm con su bloqueo de una hora y que la clave nunca viaja a iTunes. [migrarDiscosItunes.test.js](../backend/scripts/migrarDiscosItunes.test.js) cubre el plan de migración y su idempotencia. [archivoRouter.test.js](../backend/archivoRouter.test.js) y [archivoView.test.js](../backend/archivoView.test.js) cubren el `503` genérico y el enlace a Apple Music. `cd backend && npm test`: 22 suites y 302 tests.
+
+**Resultado de la migración:**
+
+| Fichas | Discos |
+|---|---|
+| Migradas con coincidencia exacta (género, año, duración, portada y enlace a Apple Music) | 28 |
+| Sin coincidencia exacta (datos conservados y enlace de búsqueda en Apple Music) | 1 |
+| Ya creadas con iTunes | 1 |
+| Con portada / con año / «Sin clasificar» entre las 29 fichas antiguas, antes → después | 14 / 0 / 29 → 28 / 28 / 1 |
 
 ## Métricas antes y después del rediseño
 
@@ -205,13 +237,14 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites, 277 tests y 0 fallos tras el rediseño de El Archivo. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites, 302 tests y 0 fallos tras el cambio a iTunes. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
 | Despliegue en App Engine | No se ha vuelto a probar; `backend/app.yaml` no se modificó. |
 | El Archivo en navegador | Comprobado a 1440×900 y 390×844: vista inicial, vinilo que asoma al pasar el ratón, carga por botón y por arrastre, giro, frenada, posición del brazo, mini tocadiscos y ausencia de desbordamiento horizontal en móvil. |
 | Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
+| Búsqueda real con iTunes | Comprobada en local con sesión: los discos buscados entran con portada, género, año y duración y suenan en el tocadiscos, sin errores en consola a 1440×900 ni a 390×844. Tras la migración, las 29 portadas de la galería cargan y ninguna pantalla menciona Last.fm. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
 
 ## Riesgos y limitaciones
@@ -219,10 +252,10 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - **Sesión en memoria.** `authMiddleware.js` sigue usando un `Map` del proceso. Es la opción más conservadora para no invalidar sesiones existentes ni alterar el despliegue actual, pero las sesiones se pierden al reiniciar o al cambiar de instancia. La migración a JWT stateless queda como debate abierto en el Pull Request y en [decisiones.md](decisiones.md).
 - **Pruebas de navegador limitadas.** Desde T8, Jest cubre el DOM de El Archivo con jsdom, pero no el resto de vistas ni el arrastre real del navegador. La extracción de `diario.js` y el cambio de MIME siguen requiriendo una pasada manual.
 - **App Engine sin revalidar.** El refactor no toca `app.yaml` ni el workflow, pero el despliegue real no se ha ejecutado después de los cambios.
-- **Dependencias externas.** Last.fm y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. Durante T8, la clave de Last.fm del entorno local respondió `error 33` («Pro Required») a `track.search`, de modo que la búsqueda real devolvió `502`; el buscador se verificó con respuestas simuladas.
+- **Dependencias externas.** iTunes y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. iTunes limita las consultas por minuto, aunque la caché de treinta días hace que cada disco se consulte muy pocas veces. Last.fm, cuya clave responde `error 33` («Pro Required»), queda desactivado por defecto desde T9.
 - **ColorThief desde un CDN.** La luz ambiental depende de `cdn.jsdelivr.net`. Si no responde, el plato usa el color latón y el resto de la vista no se ve afectado.
 - **INP del flujo de la ficha.** El nuevo tocadiscos anima más elementos: el INP del flujo «abrir ficha → reproducir» pasa de 210 a unos 300 ms en escritorio y de 170 a unos 330 ms en móvil. El flujo directo de un clic se mantiene entre 80 y 220 ms.
-- **Catálogo incompleto.** De los 29 discos de la base de datos local, 15 no tienen portada y todos aparecen como «Sin clasificar», por lo que los filtros por género solo muestran una etiqueta hasta que se completen los géneros.
+- **Géneros del proveedor.** Tras la migración, solo «El primer rayo de luz (Tangos)» sigue sin portada ni género. Los géneros son los de la tienda de Apple Music y no siempre coinciden con la etiqueta esperada: varias pistas de flamenco aparecen como «Pop» o «Músicas del mundo», y una como «Iberia».
 
 ## Retrospectiva
 
@@ -244,8 +277,8 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 ## Trabajo abierto
 
 - Verificar manualmente en navegador el dock global, los modales y el Diario extraído.
-- Probar la búsqueda real de El Archivo con una clave de Last.fm válida para `track.search`.
-- Completar los géneros y las portadas del catálogo para que los filtros de la galería sean útiles.
+- Dar de alta los secretos `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en el repositorio para que el despliegue resuelva el audio con YouTube Data API.
+- Revisar a mano los géneros que asigna Apple Music y completar la portada del disco sin coincidencia.
 - Reejecutar el despliegue en App Engine y comprobar la URL pública.
 - Decidir si se migra la sesión a JWT stateless o se mantiene la sesión en memoria con una configuración de una sola instancia.
 - Completar las verificaciones heredadas del Sprint 1 y del Sprint 2: correo real, primer administrador, endpoint de usuario activo y Pull requests de GitHub.
