@@ -1,5 +1,13 @@
 # Cronología
 
+## 2026-12-02 — El Archivo: estante de escucha bajo el tocadiscos
+
+Rama `feat/estante-cola-tocadiscos`. Bajo el tocadiscos aparece un estante de madera oscura con canto de latón donde esperan turno los discos que se quieren escuchar después. Cada funda muestra su orden (`1.º`, `2.º`…), su título y tres controles: adelantar, retirar y retrasar. Vacío, el estante indica cómo llenarlo.
+
+Un disco llega al estante arrastrando su portada desde la galería, con el botón «+» de la funda o con «Añadir al estante» en la ficha. Si ya está en espera, no se duplica: la funda existente parpadea y un aviso lo indica. Las fundas se reordenan arrastrándolas dentro del estante, con una línea de latón que marca el hueco de destino, o con las flechas. Pulsar una funda o arrastrarla al plato la pone a sonar y la saca del estante, y cuando termina el disco que suena sube el primero de la cola. La cola se guarda en `localStorage` con la clave `querencia_estante`.
+
+El modelo de la cola vive en [listeningShelf.js](../backend/frontend/js/listeningShelf.js) y no depende del DOM. En escritorio, la columna del tocadiscos ya era `sticky`; ahora `archivo.js` ajusta su `top` para que el tocadiscos y el estante quepan juntos en la ventana. Se añaden [listeningShelf.test.js](../backend/listeningShelf.test.js) y diez casos en [archivoView.test.js](../backend/archivoView.test.js); la suite pasa con 23 suites y 323 tests (D-42).
+
 ## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
 
 Pull Request #65, rama `fix/archivo-portada-ficha`. Al cerrar la ficha de un disco y abrir otro enseguida, durante unos milisegundos se veía la portada del anterior hasta que terminaba de cargar la nueva: la ficha reutilizaba la misma imagen y solo cambiaba su `src`.
