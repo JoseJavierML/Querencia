@@ -57,10 +57,10 @@ const jsonHeaders = (token) => ({
 });
 
 const createService = (overrides = {}) => ({
-    getDrawers: jest.fn().mockResolvedValue({
-        agrupacion: 'genero',
+    getCatalog: jest.fn().mockResolvedValue({
         total: 0,
-        cajones: []
+        generos: [],
+        discos: []
     }),
     getVinylById: jest.fn(),
     searchVinyl: jest.fn(),
@@ -89,7 +89,7 @@ describe('Rutas de El Archivo', () => {
         const service = createService();
         server = await startServer(service);
 
-        expect((await request('/api/archivo/cajones')).status).toBe(401);
+        expect((await request('/api/archivo/discos')).status).toBe(401);
         expect((await request('/api/archivo/disco/507f1f77bcf86cd799439011')).status).toBe(401);
         expect((await request('/api/archivo/buscar', {
             method: 'POST',
@@ -97,39 +97,56 @@ describe('Rutas de El Archivo', () => {
             body: JSON.stringify({ query: 'La leyenda del tiempo' })
         })).status).toBe(401);
 
-        expect(service.getDrawers).not.toHaveBeenCalled();
+        expect(service.getCatalog).not.toHaveBeenCalled();
         expect(service.getVinylById).not.toHaveBeenCalled();
         expect(service.searchVinyl).not.toHaveBeenCalled();
     });
 
-    test('GET /cajones devuelve los cajones y traduce los parámetros de agrupación', async () => {
-        const drawers = {
-            agrupacion: 'artista',
+    test('GET /discos devuelve el catálogo plano y traduce los filtros', async () => {
+        const catalog = {
             total: 1,
-            cajones: [
-                {
-                    clave: 'camaron-de-la-isla',
-                    etiqueta: 'Camarón de la Isla',
-                    total: 1,
-                    vinilos: [createVinyl()]
-                }
-            ]
+            generos: [{ etiqueta: 'Flamenco', total: 1 }],
+            discos: [{ ...createVinyl(), year: 1979 }]
         };
-        const getDrawers = jest.fn().mockResolvedValue(drawers);
-        server = await startServer(createService({ getDrawers }));
+        const getCatalog = jest.fn().mockResolvedValue(catalog);
+        server = await startServer(createService({ getCatalog }));
 
         const { status, body } = await request(
-            '/api/archivo/cajones?agrupar=artista&genero=Flamenco&artista=Camar%C3%B3n%20de%20la%20Isla',
+            '/api/archivo/discos?genero=Flamenco&artista=Camar%C3%B3n%20de%20la%20Isla',
             { headers: jsonHeaders(USER_TOKEN) }
         );
 
         expect(status).toBe(200);
-        expect(body).toEqual(drawers);
-        expect(getDrawers).toHaveBeenCalledWith({
-            groupBy: 'artista',
+        expect(body).toEqual(catalog);
+        expect(getCatalog).toHaveBeenCalledWith({
             genre: 'Flamenco',
             artist: 'Camarón de la Isla'
         });
+    });
+
+    test('GET /discos traduce una validación fallida a 400 y un fallo inesperado a 500', async () => {
+        const getCatalog = jest.fn()
+            .mockRejectedValueOnce(new ArchivoValidationError('El género no puede superar los 80 caracteres'))
+            .mockRejectedValueOnce(new Error('Mongo caído'));
+        server = await startServer(createService({ getCatalog }));
+
+        const invalid = await request('/api/archivo/discos?genero=x', { headers: jsonHeaders(USER_TOKEN) });
+        expect(invalid.status).toBe(400);
+        expect(invalid.body.message).toBe('El género no puede superar los 80 caracteres');
+
+        const broken = await request('/api/archivo/discos', { headers: jsonHeaders(USER_TOKEN) });
+        expect(broken.status).toBe(500);
+        expect(broken.body.message).toBe('No se pudo obtener el catálogo del archivo');
+    });
+
+    test('la ruta antigua de cajones ya no existe', async () => {
+        server = await startServer(createService());
+
+        const { port } = server.address();
+        const response = await fetch(`http://127.0.0.1:${port}/api/archivo/cajones`, {
+            headers: jsonHeaders(USER_TOKEN)
+        });
+        expect(response.status).toBe(404);
     });
 
     test('GET /disco/:id devuelve el detalle completo', async () => {

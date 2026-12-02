@@ -1,17 +1,19 @@
 ---
 type: Sprint
 title: Sprint 3
-description: Refactor interno del MVP para reducir duplicación, separar responsabilidades y endurecer la API sin añadir funcionalidades nuevas.
-timestamp: 2026-11-22
+description: Refactor interno del MVP y rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM.
+timestamp: 2026-12-02
 ---
 
 # Sprint 3
 
 ## Estado general
 
-El Sprint 3 es un refactor interno del MVP. No añade funcionalidades nuevas ni cambia los contratos HTTP existentes: reorganiza el código para reducir duplicación, aislar las integraciones externas, endurecer el tratamiento de errores y facilitar el mantenimiento. El alcance se ejecutó en una única rama, `refactor/sprint-3`, y se entrega en un único Pull Request hacia `main`.
+El Sprint 3 tiene dos partes. La primera (T1–T5) es un refactor interno del MVP: no añade funcionalidades ni cambia los contratos HTTP, sino que reorganiza el código para reducir duplicación, aislar las integraciones externas, endurecer el tratamiento de errores y facilitar el mantenimiento. Se ejecutó en la rama `refactor/sprint-3` y se entregó en un único Pull Request hacia `main`. Después se integraron el buscador de El Archivo (#58) y la corrección de la búsqueda de audio en YouTube (#55).
 
-La suite automatizada queda en **16 suites y 222 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. La verificación manual en navegador del arrastre, los modales y el módulo extraído del Diario sigue pendiente, y el despliegue en Google App Engine no se ha vuelto a probar en esta iteración.
+La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`) rediseña El Archivo. Los cajones apilados se sustituyen por una galería de portadas servida por `GET /api/archivo/discos`, que reemplaza a `GET /api/archivo/cajones`, y el tocadiscos se rehace con un plato que gira a 33⅓ RPM con inercia, un brazo sincronizado con la reproducción y luz ambiental tomada de la portada. El buscador (#58), la ficha del álbum y la reproducción por YouTube (#55) conservan su comportamiento.
+
+La suite automatizada queda en **20 suites y 277 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine no se ha vuelto a probar.
 
 ## Objetivo
 
@@ -22,6 +24,13 @@ Consolidar la base del MVP antes de seguir añadiendo historias:
 - Una API con errores codificados, proyecciones públicas seguras y respuestas JSON homogéneas.
 - Un frontend sin cargadores de YouTube duplicados, con constantes compartidas y renderizado seguro del DOM.
 - Documentación actualizada y una verificación reproducible de la suite.
+
+Y, sobre esa base, hacer de El Archivo una discoteca que se recorra de un vistazo:
+
+- Una galería de portadas en lugar de cajones apilados, con cada disco a un solo clic o toque del plato.
+- Un tocadiscos que se comporte como uno real: arranque y frenada con inercia, y un brazo que sigue la canción y vuelve a su soporte.
+- Menos saltos de maquetación y mejor tiempo de carga en móvil, medidos con Lighthouse antes y después.
+- Pruebas automatizadas del frontend de El Archivo, que hasta ahora solo se verificaba a mano.
 
 ## Tareas
 
@@ -121,23 +130,99 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - La limitación de la sesión en memoria y la alternativa JWT quedan explícitas.
 - El README permite configurar y ejecutar el proyecto en local sin depender de valores hardcodeados.
 
+### T6 — Galería de portadas en El Archivo (Issue #62, PR #63)
+
+**Qué se hizo:**
+
+- [archivoService.js](../backend/archivoService.js) sustituye `getDrawers` por `getCatalog`, y [archivoRouter.js](../backend/archivoRouter.js) expone `GET /api/archivo/discos` con filtros opcionales `genero` y `artista`. La respuesta es `{ total, generos, discos }`: los discos se ordenan por artista y título con el orden alfabético español, cada uno incluye el año extraído de `lastFmInfo.published` y `generos` devuelve el recuento por etiqueta. `GET /api/archivo/cajones` se retira y responde `404`.
+- [archivoUtils.js](../backend/archivoUtils.js) añade `extractReleaseYear`; [archivoConstants.js](../backend/archivoConstants.js) pierde las agrupaciones que solo usaban los cajones.
+- [api.js](../backend/frontend/js/api.js) sustituye `listarCajonesArchivo` y `listarVinilosArchivo` por `listarCatalogoArchivo`. El selector compartido [vinylPicker.js](../backend/frontend/js/vinylPicker.js) del Muro, el Diario y El Velo, y el script [seedVinyls.js](../backend/scripts/seedVinyls.js), leen el nuevo catálogo.
+- [archivoCatalog.js](../backend/frontend/js/archivoCatalog.js) reúne la lógica pura de la vista: normalización, filtros por género, fusión del resultado del buscador y fuentes de portada. Las portadas de Last.fm se piden en JPEG de 300 px con `srcset` de 500 px para pantallas densas, en lugar del PNG original (31 KB frente a 202 KB en una portada de ejemplo).
+- [archivoGallery.js](../backend/frontend/js/archivoGallery.js) pinta cada funda con `createElement` y `textContent`: portada con `loading="lazy"`, título, artista, género y año. Sin portada, la funda se imprime como un cartón con título y artista; si el tamaño grande falla, se vuelve al de 300 px. Al pasar el ratón, el vinilo asoma de la funda.
+- [archivo.js](../backend/frontend/js/archivo.js) y [archivo.html](../backend/frontend/archivo.html) conectan la galería con filtros por género (`aria-pressed`) y con los estados de carga (fundas de espera), archivo vacío, filtro sin resultados y error con reintento. Cada tarjeta tiene el botón «Poner en el tocadiscos», y también la ficha del disco, que se abre al pulsar la portada. El disco devuelto por el buscador se incorpora a la galería en su sitio, se resalta y recibe el foco.
+- En móvil, un mini tocadiscos fijo en el borde inferior muestra el disco que suena y permite pausarlo cuando el plato queda fuera de la pantalla.
+
+**Criterios de aceptación:**
+
+- Un disco se reproduce con un solo clic o toque desde la galería, o arrastrándolo al plato.
+- El buscador, la ficha del álbum y la reproducción por YouTube conservan su comportamiento.
+- La galería no desborda horizontalmente a 390 px.
+- Ningún dato externo se interpola como HTML.
+
+**Evidencia:** [archivoRouter.test.js](../backend/archivoRouter.test.js) y [archivoService.test.js](../backend/archivoService.test.js) cubren el catálogo, los filtros, la traducción de errores y el `404` de la ruta antigua. [archivoCatalog.test.js](../backend/archivoCatalog.test.js) cubre la normalización, los filtros, la fusión del buscador, las portadas y el año.
+
+### T7 — Tocadiscos a 33⅓ RPM con luz ambiental
+
+**Qué se hizo:**
+
+- El tocadiscos de [archivo.html](../backend/frontend/archivo.html) se rehace con plinto de madera, plato con puntos estroboscópicos, vinilo con surcos, galleta central con la portada del disco cargado, eje metálico y brazo con contrapeso y cápsula. Las medidas usan unidades de contenedor (`cqw`) para que el conjunto escale sin deformarse.
+- [turntableMotion.js](../backend/frontend/js/turntableMotion.js) modela el giro: 33⅓ RPM (1,8 s por vuelta), aceleración hasta la velocidad nominal en 1,2 s y frenada inercial en 1,9 s. Al pausar, el disco se detiene en el ángulo que haya alcanzado, sin volver al origen. Un fotograma muy largo se acota a 100 ms para que el disco no salte.
+- El brazo descansa en su soporte (0°), entra en los surcos exteriores al sonar (26°) y avanza hasta la galleta (46°) según el progreso que devuelve el reproductor de YouTube. Al pausar o terminar vuelve al soporte.
+- [turntableDeck.js](../backend/frontend/js/turntableDeck.js) aplica la rotación con `requestAnimationFrame` y `transform`, sin bibliotecas de animación, y la detiene cuando el disco está parado. Con `prefers-reduced-motion`, el plato no gira.
+- [ambientColor.js](../backend/frontend/js/ambientColor.js) carga ColorThief bajo demanda y extrae el color dominante de la portada para teñir el halo del plato. El color se acota en saturación y luminosidad para que el halo no se apague ni deslumbre. Si la portada no admite lectura de color, el CDN falla o no hay portada, se usa el latón de Querencia. El cálculo se aplaza hasta que el navegador queda libre para no competir con la carga del reproductor.
+- El plato es la zona de destino del arrastre y se resalta mientras se arrastra una portada.
+
+**Criterios de aceptación:**
+
+- El plato gira a 33⅓ RPM, acelera y frena de forma progresiva y se detiene en su ángulo.
+- El brazo sigue la reproducción y vuelve al soporte al pausar.
+- La luz ambiental nunca deja el plato sin color, aunque falle la lectura de la portada.
+- Se respeta `prefers-reduced-motion`.
+
+**Evidencia:** [turntableMotion.test.js](../backend/turntableMotion.test.js) cubre la velocidad nominal, la aceleración, la frenada, la parada en el ángulo alcanzado, el acotado de fotogramas, el recorrido del brazo y la luz ambiental con su color por defecto. La elección de la galleta central frente a un *picture disc* se justifica en D-34.
+
+### T8 — Pruebas del frontend y medición antes y después
+
+**Qué se hizo:**
+
+- Se añaden `jest-environment-jsdom` y `@babel/plugin-transform-modules-commonjs` como dependencias de desarrollo, con [babel.config.js](../backend/babel.config.js), para que Jest pueda importar los módulos ES del frontend.
+- Las pruebas del frontend viven en `backend/` y no en `backend/frontend/`, que se sirve como contenido estático público.
+- [archivoView.test.js](../backend/archivoView.test.js) carga el HTML de El Archivo en jsdom con la API y YouTube simulados y recorre la vista completa: galería sin cajones, filtros, estados vacío y de error con reintento, buscador (resultado, validación y fallo de Last.fm), ficha del disco, botón «Poner en el tocadiscos», arrastrar y soltar, y pausa.
+- Se midió El Archivo con Lighthouse en escritorio y móvil antes y después del rediseño, tanto en la carga de la página como en el flujo «abrir ficha → reproducir». Los saltos de maquetación detectados se corrigieron así: reservando el espacio de la cabecera de sesión, los filtros, las fundas de espera y el texto del tocadiscos; colocando los botones de la ficha antes del contenido variable de Last.fm, y estabilizando la barra de desplazamiento.
+
+**Criterios de aceptación:**
+
+- La suite completa pasa en verde.
+- Accesibilidad 100 en Lighthouse y CLS inferior a 0,1 en escritorio y móvil.
+- Sin errores propios en la consola.
+
+**Evidencia:** la tabla de métricas de este documento y `cd backend && npm test`, con 20 suites y 277 tests.
+
+## Métricas antes y después del rediseño
+
+| Métrica | Antes (cajones) | Después (galería y tocadiscos) |
+|---|---|---|
+| Lighthouse Performance escritorio / móvil | 97 / 90 | 100 / 98 |
+| Lighthouse Accesibilidad escritorio / móvil | 100 / 100 | 100 / 100 |
+| CLS escritorio / móvil | 0,115 / 0,063 | 0,005 / 0,028 |
+| CLS del flujo ficha → reproducir en móvil | 0,208 | 0,002 |
+| LCP móvil | 3,4 s | 1,8 s |
+| Errores en consola | 2 × `404` del favicon | Ninguno propio |
+| Pasos para escuchar un disco | 2 clics o 1 arrastre; en móvil, desplazamiento y 2 toques, sin arrastre táctil | 1 clic o 1 arrastre; en móvil, desplazamiento y 1 toque |
+| Suite automatizada (`npm test`) | 16 suites / 222 tests | 20 suites / 277 tests |
+
 ## Verificación
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites, 222 tests, 0 fallos. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites, 277 tests y 0 fallos tras el rediseño de El Archivo. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
-| Arranque con `npm start` | No se ha levantado el servidor en esta sesión; el entrypoint no cambia. |
+| Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
 | Despliegue en App Engine | No se ha vuelto a probar; `backend/app.yaml` no se modificó. |
-| Verificación manual en navegador | Pendiente: arrastre, modales y Diario extraído. |
+| El Archivo en navegador | Comprobado a 1440×900 y 390×844: vista inicial, vinilo que asoma al pasar el ratón, carga por botón y por arrastre, giro, frenada, posición del brazo, mini tocadiscos y ausencia de desbordamiento horizontal en móvil. |
+| Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
+| Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
 
 ## Riesgos y limitaciones
 
 - **Sesión en memoria.** `authMiddleware.js` sigue usando un `Map` del proceso. Es la opción más conservadora para no invalidar sesiones existentes ni alterar el despliegue actual, pero las sesiones se pierden al reiniciar o al cambiar de instancia. La migración a JWT stateless queda como debate abierto en el Pull Request y en [decisiones.md](decisiones.md).
-- **Sin pruebas de navegador.** Jest cubre modelos, servicios, routers y utilidades, pero no el DOM ni los eventos nativos de arrastre. La extracción de `diario.js` y el cambio de MIME requieren una pasada manual.
+- **Pruebas de navegador limitadas.** Desde T8, Jest cubre el DOM de El Archivo con jsdom, pero no el resto de vistas ni el arrastre real del navegador. La extracción de `diario.js` y el cambio de MIME siguen requiriendo una pasada manual.
 - **App Engine sin revalidar.** El refactor no toca `app.yaml` ni el workflow, pero el despliegue real no se ha ejecutado después de los cambios.
-- **Dependencias externas.** Last.fm y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan.
+- **Dependencias externas.** Last.fm y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. Durante T8, la clave de Last.fm del entorno local respondió `error 33` («Pro Required») a `track.search`, de modo que la búsqueda real devolvió `502`; el buscador se verificó con respuestas simuladas.
+- **ColorThief desde un CDN.** La luz ambiental depende de `cdn.jsdelivr.net`. Si no responde, el plato usa el color latón y el resto de la vista no se ve afectado.
+- **INP del flujo de la ficha.** El nuevo tocadiscos anima más elementos: el INP del flujo «abrir ficha → reproducir» pasa de 210 a unos 300 ms en escritorio y de 170 a unos 330 ms en móvil. El flujo directo de un clic se mantiene entre 80 y 220 ms.
+- **Catálogo incompleto.** De los 29 discos de la base de datos local, 15 no tienen portada y todos aparecen como «Sin clasificar», por lo que los filtros por género solo muestran una etiqueta hasta que se completen los géneros.
 
 ## Retrospectiva
 
@@ -146,16 +231,21 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - La suite existente actuó como red de seguridad: las tareas se pudieron aplicar sin cambiar los contratos HTTP.
 - La inyección de dependencias de El Archivo permitió dividir el servicio sin reescribir las pruebas desde cero.
 - La separación `app`/`start` facilita comprobaciones de importación y futuras pruebas de integración.
+- Medir con Lighthouse antes de tocar El Archivo dio una línea base objetiva y permitió localizar cada salto de maquetación por su elemento.
+- Separar la lógica pura de la vista (`archivoCatalog.js`, `turntableMotion.js` y `ambientColor.js`) permitió probarla sin navegador.
 
 ### Qué cambiaría
 
 - Habría sido útil disponer de una prueba de humo de navegador para el arrastre y el Diario antes de extraer módulos.
 - La documentación de variables de entorno debería haber acompañado antes al cambio de `mailer.js`.
 - El debate JWT debería cerrarse con una prueba de despliegue multiinstancia, no solo con una decisión teórica.
+- Las mediciones de CLS en flujos con interacción varían entre pasadas; conviene repetir cada medición al menos dos veces antes de darla por buena.
 
 ## Trabajo abierto
 
-- Verificar manualmente en navegador el arrastre de El Archivo, el dock global, los modales y el Diario extraído.
+- Verificar manualmente en navegador el dock global, los modales y el Diario extraído.
+- Probar la búsqueda real de El Archivo con una clave de Last.fm válida para `track.search`.
+- Completar los géneros y las portadas del catálogo para que los filtros de la galería sean útiles.
 - Reejecutar el despliegue en App Engine y comprobar la URL pública.
 - Decidir si se migra la sesión a JWT stateless o se mantiene la sesión en memoria con una configuración de una sola instancia.
 - Completar las verificaciones heredadas del Sprint 1 y del Sprint 2: correo real, primer administrador, endpoint de usuario activo y Pull requests de GitHub.

@@ -2,17 +2,30 @@ import { api } from './api.js';
 import { loadYouTubeApi } from './youtubeApi.js';
 import { VINYL_MIME } from './constants.js';
 import { handleFocusTrap } from './modal.js';
+import {
+    ALL_GENRES,
+    buildGenreFilters,
+    describeCatalog,
+    filterCatalog,
+    getVideoId,
+    isPlayable,
+    mergeDisc,
+    normalizeCatalog
+} from './archivoCatalog.js';
+import { renderGallery, renderSkeleton } from './archivoGallery.js';
+import { createTurntableDeck } from './turntableDeck.js';
 
-const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
-
-const cajonesGrid = document.getElementById('cajonesGrid');
-const loadingState = document.getElementById('loadingState');
+const galleryList = document.getElementById('archiveGallery');
+const genreFilters = document.getElementById('genreFilters');
+const archiveSummary = document.getElementById('archiveSummary');
 const emptyState = document.getElementById('emptyState');
+const filterEmptyState = document.getElementById('filterEmptyState');
+const filterEmptyMessage = document.getElementById('filterEmptyMessage');
+const showAllBtn = document.getElementById('showAllBtn');
 const errorState = document.getElementById('errorState');
 const loadError = document.getElementById('loadError');
 const retryBtn = document.getElementById('retryBtn');
-const archiveSummary = document.getElementById('archiveSummary');
-const groupingButtons = Array.from(document.querySelectorAll('[data-grouping]'));
+
 const archiveSearchForm = document.getElementById('archiveSearchForm');
 const archiveSearchInput = document.getElementById('archiveSearchInput');
 const archiveSearchSubmit = document.getElementById('archiveSearchSubmit');
@@ -22,12 +35,12 @@ const archiveSearchOutcome = document.getElementById('archiveSearchOutcome');
 const archiveSearchKicker = document.getElementById('archiveSearchKicker');
 const archiveSearchHeading = document.getElementById('archiveSearchHeading');
 const archiveSearchMessage = document.getElementById('archiveSearchMessage');
-const archiveSearchStage = document.getElementById('archiveSearchStage');
 const archiveSearchNote = document.getElementById('archiveSearchNote');
 const archiveSearchRetry = document.getElementById('archiveSearchRetry');
 
 const turntableDock = document.getElementById('turntableDock');
 const turntable = document.getElementById('turntable');
+const tonearm = document.getElementById('tonearm');
 const record = document.getElementById('record');
 const recordCover = document.getElementById('recordCover');
 const turntableTrack = document.getElementById('turntableTrack');
@@ -35,8 +48,13 @@ const turntableTitle = document.getElementById('turntableTitle');
 const turntableArtist = document.getElementById('turntableArtist');
 const turntableStatus = document.getElementById('turntableStatus');
 const playToggle = document.getElementById('playToggle');
-const playIcon = document.getElementById('playIcon');
-const pauseIcon = document.getElementById('pauseIcon');
+
+const miniDeck = document.getElementById('miniDeck');
+const miniLabel = document.getElementById('miniLabel');
+const miniCover = document.getElementById('miniCover');
+const miniTitle = document.getElementById('miniTitle');
+const miniArtist = document.getElementById('miniArtist');
+const miniToggle = document.getElementById('miniToggle');
 
 const discoModal = document.getElementById('discoModal');
 const discoDialog = document.getElementById('discoDialog');
@@ -56,18 +74,30 @@ const discoTags = document.getElementById('discoTags');
 const discoPlay = document.getElementById('discoPlay');
 const discoLastFm = document.getElementById('discoLastFm');
 
+const PUT_LABEL = 'Poner en el tocadiscos';
+
+const deck = createTurntableDeck({
+    deck: turntableDock,
+    plinth: turntable,
+    arm: tonearm,
+    spinners: [record, miniLabel],
+    covers: [recordCover, miniCover]
+});
+
 const state = {
-    grouping: 'genero',
-    cajones: [],
+    discs: [],
     vinyls: new Map(),
-    searchVinyl: null,
+    genre: ALL_GENRES,
+    highlightId: null,
+    loaded: false,
     dragging: false,
     suppressClickUntil: 0,
     modalOpener: null,
     modalVinylId: null,
     modalVinyl: null,
     detailRequestId: 0,
-    previousScrollY: 0
+    previousScrollY: 0,
+    deckInView: true
 };
 
 let loadRequestId = 0;
@@ -81,6 +111,15 @@ let currentVinyl = null;
 let currentVideoId = '';
 let playbackRequestId = 0;
 let autoplayHintTimer = null;
+let progressTimer = null;
+
+const matches = (query) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+
+const idleMessage = () => (
+    matches('(pointer: coarse)')
+        ? `Pulsa «${PUT_LABEL}» en cualquier portada.`
+        : `Arrastra una portada hasta el plato o pulsa «${PUT_LABEL}».`
+);
 
 const formatNumber = (value) => {
     const number = Number(value);
@@ -88,250 +127,143 @@ const formatNumber = (value) => {
     return new Intl.NumberFormat('es-ES').format(number);
 };
 
-const pluralize = (count, singular, plural) => {
-    const number = Number(count) || 0;
-    return `${formatNumber(number)} ${number === 1 ? singular : plural}`;
+/* ---------- Galería ---------- */
+
+const rememberDiscs = () => {
+    state.vinyls.clear();
+    state.discs.forEach((disc) => state.vinyls.set(disc._id, disc));
 };
 
-const getVideoId = (vinyl) => {
-    if (!vinyl || typeof vinyl.youtubeVideoId !== 'string') return '';
-    const videoId = vinyl.youtubeVideoId.trim();
-    return YOUTUBE_ID_PATTERN.test(videoId) ? videoId : '';
-};
+const renderFilters = () => {
+    const options = [{ label: 'Todo', value: ALL_GENRES, total: state.discs.length }]
+        .concat(buildGenreFilters(state.discs).map(({ label, total }) => ({ label, value: label, total })));
 
-const setGroupButtonsDisabled = (disabled) => {
-    groupingButtons.forEach((button) => {
-        button.disabled = disabled;
-    });
-};
-
-const showLoadingView = () => {
-    loadingState.hidden = false;
-    emptyState.hidden = true;
-    errorState.hidden = true;
-    cajonesGrid.hidden = true;
-};
-
-const showEmptyView = () => {
-    loadingState.hidden = true;
-    emptyState.hidden = false;
-    errorState.hidden = true;
-    cajonesGrid.hidden = true;
-};
-
-const showErrorView = (message) => {
-    loadingState.hidden = true;
-    emptyState.hidden = true;
-    errorState.hidden = false;
-    cajonesGrid.hidden = true;
-    loadError.textContent = message;
-};
-
-const showContentView = () => {
-    loadingState.hidden = true;
-    emptyState.hidden = true;
-    errorState.hidden = true;
-    cajonesGrid.hidden = false;
-};
-
-const createVinylCard = (vinyl, index, options = {}) => {
-    const title = vinyl.title || 'Disco sin título';
-    const artist = vinyl.artist || 'Artista desconocido';
-    const playable = Boolean(vinyl.playable && getVideoId(vinyl));
-
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = options.prominent ? 'vinyl-card vinyl-card--result' : 'vinyl-card';
-    card.draggable = true;
-    card.dataset.vinylId = vinyl._id || '';
-    card.dataset.playable = playable ? 'true' : 'false';
-    card.style.setProperty('--stack', String(Math.min(index, 50)));
-    card.style.setProperty('--tilt', `${(((index * 13) % 5) - 2) * 0.65}deg`);
-    card.setAttribute('aria-label', `Abrir la ficha de ${title} de ${artist}${playable ? '' : '. Sin audio disponible'}`);
-    card.setAttribute('aria-haspopup', 'dialog');
-    card.title = `${title} · ${artist}`;
-
-    const sleeve = document.createElement('span');
-    sleeve.className = 'vinyl-sleeve';
-
-    const fallback = document.createElement('span');
-    fallback.className = 'vinyl-fallback';
-    fallback.textContent = (title.charAt(0) || 'Q').toUpperCase();
-    fallback.setAttribute('aria-hidden', 'true');
-    sleeve.appendChild(fallback);
-
-    if (vinyl.coverUrl) {
-        const image = document.createElement('img');
-        image.src = vinyl.coverUrl;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.draggable = false;
-        image.addEventListener('load', () => {
-            fallback.hidden = true;
-        });
-        image.addEventListener('error', () => {
-            image.hidden = true;
-            image.removeAttribute('src');
-            fallback.hidden = false;
-        });
-        sleeve.appendChild(image);
-    }
-
-    const caption = document.createElement('span');
-    caption.className = 'vinyl-caption';
-    caption.setAttribute('aria-hidden', 'true');
-
-    const captionTitle = document.createElement('strong');
-    captionTitle.textContent = title;
-
-    const captionArtist = document.createElement('span');
-    captionArtist.textContent = artist;
-
-    caption.appendChild(captionTitle);
-    caption.appendChild(captionArtist);
-
-    if (!playable) {
-        const noAudio = document.createElement('span');
-        noAudio.className = 'vinyl-no-audio';
-        noAudio.textContent = 'Sin audio';
-        caption.appendChild(noAudio);
-    }
-
-    card.appendChild(sleeve);
-    card.appendChild(caption);
-
-    return card;
-};
-
-const renderDrawers = () => {
     const fragment = document.createDocumentFragment();
+    options.forEach(({ label, value, total }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'genre-chip';
+        button.dataset.genre = value;
+        button.setAttribute('aria-pressed', String(value === state.genre));
 
-    state.cajones.forEach((cajon, drawerIndex) => {
-        const vinyls = Array.isArray(cajon.vinilos) ? cajon.vinilos : [];
-        const label = cajon.etiqueta || 'Sin clasificar';
-
-        const drawer = document.createElement('article');
-        drawer.className = 'drawer';
-        drawer.style.setProperty('--drawer-delay', `${Math.min(drawerIndex * 70, 420)}ms`);
-
-        const head = document.createElement('header');
-        head.className = 'drawer-head';
-
-        const heading = document.createElement('div');
-        const kicker = document.createElement('p');
-        kicker.className = 'drawer-kicker';
-        kicker.textContent = `Cajón ${String(drawerIndex + 1).padStart(2, '0')}`;
-        const title = document.createElement('h2');
-        title.className = 'drawer-title';
-        title.textContent = label;
-        heading.appendChild(kicker);
-        heading.appendChild(title);
-
+        const name = document.createElement('span');
+        name.textContent = label;
         const count = document.createElement('span');
-        count.className = 'drawer-count';
-        count.textContent = pluralize(vinyls.length, 'disco', 'discos');
+        count.className = 'genre-count';
+        count.textContent = formatNumber(total);
 
-        head.appendChild(heading);
-        head.appendChild(count);
-
-        const stage = document.createElement('div');
-        stage.className = 'drawer-stage';
-
-        const sleeves = document.createElement('div');
-        sleeves.className = 'drawer-sleeves';
-        sleeves.setAttribute('role', 'group');
-        sleeves.setAttribute('aria-label', `Vinilos del cajón ${label}`);
-
-        vinyls.forEach((vinyl, vinylIndex) => {
-            sleeves.appendChild(createVinylCard(vinyl, vinylIndex));
-        });
-
-        const front = document.createElement('div');
-        front.className = 'drawer-front';
-        front.setAttribute('aria-hidden', 'true');
-
-        stage.appendChild(sleeves);
-        stage.appendChild(front);
-
-        drawer.appendChild(head);
-        drawer.appendChild(stage);
-        fragment.appendChild(drawer);
+        button.appendChild(name);
+        button.appendChild(count);
+        fragment.appendChild(button);
     });
 
-    cajonesGrid.replaceChildren(fragment);
+    genreFilters.replaceChildren(fragment);
+    genreFilters.hidden = state.discs.length === 0 && state.loaded;
 };
 
-const rememberSearchVinyl = () => {
-    const vinyl = state.searchVinyl;
-    if (vinyl && vinyl._id) {
-        state.vinyls.set(vinyl._id, vinyl);
+const showGalleryState = (view) => {
+    emptyState.hidden = view !== 'empty';
+    errorState.hidden = view !== 'error';
+    filterEmptyState.hidden = view !== 'filter-empty';
+    galleryList.hidden = view === 'empty' || view === 'error' || view === 'filter-empty';
+};
+
+const renderCatalog = () => {
+    const visible = filterCatalog(state.discs, { genre: state.genre });
+
+    archiveSummary.textContent = describeCatalog({
+        total: state.discs.length,
+        visible: visible.length,
+        genre: state.genre
+    });
+
+    if (state.discs.length === 0) {
+        galleryList.replaceChildren();
+        showGalleryState('empty');
+        renderFilters();
+        return;
     }
+
+    renderFilters();
+
+    if (visible.length === 0) {
+        galleryList.replaceChildren();
+        filterEmptyMessage.textContent = `No hay discos de ${state.genre} en el archivo.`;
+        showGalleryState('filter-empty');
+        return;
+    }
+
+    renderGallery(galleryList, visible, { highlightId: state.highlightId });
+    showGalleryState('list');
 };
 
-const loadDrawers = async ({ silent = false } = {}) => {
+const setGenre = (genre) => {
+    state.genre = genre || ALL_GENRES;
+    renderCatalog();
+};
+
+const loadCatalog = async () => {
     const requestId = ++loadRequestId;
 
-    setGroupButtonsDisabled(true);
-    cajonesGrid.setAttribute('aria-busy', 'true');
-    if (!silent) {
-        showLoadingView();
-        archiveSummary.textContent = 'Abriendo los cajones del archivo...';
-    }
+    showGalleryState('list');
+    renderSkeleton(galleryList, 6);
+    galleryList.setAttribute('aria-busy', 'true');
+    archiveSummary.textContent = 'Abriendo el archivo...';
 
     try {
-        const data = await api.listarCajonesArchivo(state.grouping);
+        const data = await api.listarCatalogoArchivo();
         if (requestId !== loadRequestId) return;
 
-        const cajones = Array.isArray(data && data.cajones) ? data.cajones : [];
-        state.cajones = cajones;
-        state.vinyls.clear();
-
-        cajones.forEach((cajon) => {
-            const vinyls = Array.isArray(cajon.vinilos) ? cajon.vinilos : [];
-            vinyls.forEach((vinyl) => {
-                if (vinyl && vinyl._id) {
-                    state.vinyls.set(vinyl._id, vinyl);
-                }
-            });
-        });
-
-        rememberSearchVinyl();
-
-        if (cajones.length === 0) {
-            showEmptyView();
-            archiveSummary.textContent = 'El archivo todavía está vacío.';
-            return;
-        }
-
-        renderDrawers();
-        showContentView();
-
-        const total = Number.isFinite(Number(data.total))
-            ? Number(data.total)
-            : state.vinyls.size;
-
-        archiveSummary.textContent = `El archivo reúne ${pluralize(total, 'disco', 'discos')} en ${pluralize(cajones.length, 'cajón', 'cajones')}.`;
+        state.discs = normalizeCatalog(data);
+        rememberDiscs();
+        state.loaded = true;
+        renderCatalog();
     } catch (error) {
         if (requestId !== loadRequestId) return;
-        if (silent) return;
-        showErrorView(error.message || 'No se pudieron abrir los cajones del archivo.');
+        galleryList.replaceChildren();
+        loadError.textContent = error.message || 'No se pudo consultar el archivo.';
+        showGalleryState('error');
+        genreFilters.hidden = true;
         archiveSummary.textContent = 'No se pudo abrir el archivo.';
     } finally {
         if (requestId === loadRequestId) {
-            cajonesGrid.setAttribute('aria-busy', 'false');
-            setGroupButtonsDisabled(false);
+            galleryList.setAttribute('aria-busy', 'false');
         }
     }
 };
+
+const findCardVinyl = (target) => {
+    if (!(target instanceof Element)) return { item: null, vinyl: null };
+    const item = target.closest('.sleeve-item[data-vinyl-id]');
+    return { item, vinyl: item ? state.vinyls.get(item.dataset.vinylId) : null };
+};
+
+const handleGalleryClick = (event) => {
+    if (Date.now() < state.suppressClickUntil) return;
+
+    const action = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+    if (!action) return;
+
+    const { vinyl } = findCardVinyl(action);
+    if (!vinyl) return;
+
+    if (action.dataset.action === 'put') {
+        playVinyl(vinyl);
+        return;
+    }
+
+    openDetail(vinyl, action);
+};
+
+/* ---------- Arrastre ---------- */
 
 const resetDragState = (suppressClick = false) => {
     state.dragging = false;
     document.body.classList.remove('dragging-vinyl');
-    turntableDock.classList.remove('is-drag-over');
+    deck.setDragOver(false);
 
-    document.querySelectorAll('.vinyl-card.is-dragging').forEach((card) => {
-        card.classList.remove('is-dragging');
+    document.querySelectorAll('.sleeve-item.is-dragging').forEach((item) => {
+        item.classList.remove('is-dragging');
     });
 
     if (suppressClick) {
@@ -339,26 +271,9 @@ const resetDragState = (suppressClick = false) => {
     }
 };
 
-const handleVinylClick = (root) => (event) => {
-    if (Date.now() < state.suppressClickUntil) return;
-    if (!(event.target instanceof Element)) return;
-
-    const card = event.target.closest('.vinyl-card');
-    if (!card || !root.contains(card)) return;
-
-    const vinyl = state.vinyls.get(card.dataset.vinylId);
-    if (vinyl) {
-        openDetail(vinyl, card);
-    }
-};
-
 const handleDragStart = (event) => {
-    if (!(event.target instanceof Element)) return;
-
-    const card = event.target.closest('.vinyl-card');
-    if (!card) return;
-
-    const vinyl = state.vinyls.get(card.dataset.vinylId);
+    const { item, vinyl } = findCardVinyl(event.target);
+    if (!item) return;
     if (!vinyl) {
         event.preventDefault();
         return;
@@ -366,11 +281,15 @@ const handleDragStart = (event) => {
 
     state.dragging = true;
     state.suppressClickUntil = Date.now() + 400;
-    card.classList.add('is-dragging');
+    item.classList.add('is-dragging');
     document.body.classList.add('dragging-vinyl');
 
     if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = 'copy';
+        const jacket = item.querySelector('.sleeve-jacket');
+        if (jacket && typeof event.dataTransfer.setDragImage === 'function') {
+            event.dataTransfer.setDragImage(jacket, jacket.offsetWidth / 2, jacket.offsetHeight / 2);
+        }
         try {
             event.dataTransfer.setData('text/plain', vinyl._id);
             event.dataTransfer.setData(VINYL_MIME, JSON.stringify({
@@ -394,19 +313,19 @@ const handleTurntableDragOver = (event) => {
     if (event.dataTransfer) {
         event.dataTransfer.dropEffect = 'copy';
     }
-    turntableDock.classList.add('is-drag-over');
+    deck.setDragOver(true);
 };
 
 const handleTurntableDragLeave = (event) => {
     if (event.relatedTarget instanceof Node && turntableDock.contains(event.relatedTarget)) {
         return;
     }
-    turntableDock.classList.remove('is-drag-over');
+    deck.setDragOver(false);
 };
 
 const handleTurntableDrop = (event) => {
     event.preventDefault();
-    turntableDock.classList.remove('is-drag-over');
+    deck.setDragOver(false);
 
     let vinylId = '';
 
@@ -438,6 +357,8 @@ const handleTurntableDrop = (event) => {
     playVinyl(vinyl);
 };
 
+/* ---------- Tocadiscos ---------- */
+
 const setTurntableMessage = (message, tone = 'idle') => {
     turntableStatus.textContent = message;
     turntableStatus.classList.remove('is-alert', 'is-ok');
@@ -448,28 +369,58 @@ const setTurntableMessage = (message, tone = 'idle') => {
     }
 };
 
+const updateMiniDeck = () => {
+    const wanted = Boolean(currentVinyl) && !state.deckInView && matches('(max-width: 900px)');
+    miniDeck.classList.toggle('is-visible', wanted);
+    miniDeck.setAttribute('aria-hidden', String(!wanted));
+    miniToggle.tabIndex = wanted ? 0 : -1;
+};
+
+const stopProgressPolling = () => {
+    clearInterval(progressTimer);
+    progressTimer = null;
+};
+
+const readProgress = () => {
+    if (!youtubePlayer || typeof youtubePlayer.getDuration !== 'function') return;
+    const duration = Number(youtubePlayer.getDuration());
+    const current = Number(youtubePlayer.getCurrentTime());
+    if (duration > 0 && Number.isFinite(current)) {
+        deck.setProgress(current / duration);
+    }
+};
+
+const startProgressPolling = () => {
+    stopProgressPolling();
+    readProgress();
+    progressTimer = window.setInterval(readProgress, 1000);
+};
+
 const setPlaybackState = (mode) => {
     const playing = mode === 'playing';
-    const spinning = playing || mode === 'paused';
     const canPlay = Boolean(getVideoId(currentVinyl));
 
-    record.classList.toggle('is-spinning', spinning);
-    record.classList.toggle('is-paused', mode === 'paused');
+    deck.setMode(mode);
     turntable.classList.toggle('is-playing', playing);
-    playToggle.classList.toggle('is-playing', playing);
-
-    // Los SVG no reflejan la propiedad .hidden como los elementos HTML.
-    // Hay que alternar el atributo para que el CSS [hidden] los oculte.
-    playIcon.toggleAttribute('hidden', playing);
-    pauseIcon.toggleAttribute('hidden', !playing);
+    miniDeck.dataset.state = mode;
 
     playToggle.dataset.state = mode;
+    miniToggle.dataset.state = mode;
     playToggle.setAttribute('aria-pressed', String(playing));
     playToggle.disabled = !canPlay;
+    miniToggle.disabled = !canPlay;
 
     const label = playing ? 'Pausar el vinilo' : 'Reproducir el vinilo';
-    playToggle.setAttribute('aria-label', label);
-    playToggle.title = label;
+    [playToggle, miniToggle].forEach((button) => {
+        button.setAttribute('aria-label', label);
+        button.title = label;
+    });
+
+    if (playing) {
+        startProgressPolling();
+    } else {
+        stopProgressPolling();
+    }
 };
 
 const updateTurntableRecord = (vinyl) => {
@@ -479,18 +430,10 @@ const updateTurntableRecord = (vinyl) => {
     turntableTrack.hidden = false;
     turntableTitle.textContent = title;
     turntableArtist.textContent = artist;
-    turntable.classList.add('has-record');
-    record.classList.add('has-vinyl');
-
-    if (vinyl.coverUrl) {
-        recordCover.hidden = false;
-        recordCover.src = vinyl.coverUrl;
-        record.classList.add('has-cover');
-    } else {
-        recordCover.hidden = true;
-        recordCover.removeAttribute('src');
-        record.classList.remove('has-cover');
-    }
+    miniTitle.textContent = title;
+    miniArtist.textContent = artist;
+    deck.setRecord(vinyl);
+    updateMiniDeck();
 };
 
 const ensureYouTubePlayer = () => {
@@ -649,13 +592,7 @@ const playVinyl = (vinyl) => {
     });
 };
 
-recordCover.addEventListener('error', () => {
-    recordCover.hidden = true;
-    recordCover.removeAttribute('src');
-    record.classList.remove('has-cover');
-});
-
-playToggle.addEventListener('click', () => {
+const togglePlayback = () => {
     if (!currentVinyl) return;
 
     const videoId = getVideoId(currentVinyl);
@@ -683,7 +620,9 @@ playToggle.addEventListener('click', () => {
 
     setTurntableMessage('Reanudando la escucha...', 'idle');
     youtubePlayer.playVideo();
-});
+};
+
+/* ---------- Ficha del disco ---------- */
 
 const cleanSummary = (summary) => {
     if (typeof summary !== 'string') return '';
@@ -744,11 +683,15 @@ const createStat = (label, value) => {
     return wrapper;
 };
 
+const setDiscoPlay = (canPlay) => {
+    discoPlay.disabled = !canPlay;
+    discoPlay.textContent = canPlay ? PUT_LABEL : 'Sin audio disponible';
+};
+
 const fillQuickDetail = (vinyl) => {
     const title = vinyl.title || 'Disco sin título';
     const artist = vinyl.artist || 'Artista desconocido';
     const album = vinyl.album || '';
-    const canPlay = Boolean(getVideoId(vinyl));
 
     discoModalTitle.textContent = title;
     discoArtist.textContent = artist;
@@ -756,9 +699,7 @@ const fillQuickDetail = (vinyl) => {
     discoAlbum.textContent = album;
     discoAlbum.hidden = !album;
     updateDiscoCover(vinyl.coverUrl, title);
-
-    discoPlay.disabled = !canPlay;
-    discoPlay.textContent = canPlay ? 'Escuchar en el tocadiscos' : 'Sin audio disponible';
+    setDiscoPlay(Boolean(getVideoId(vinyl)));
 };
 
 const resetDetailState = () => {
@@ -846,9 +787,7 @@ const renderDetail = (disco) => {
         }
     }
 
-    const canPlay = Boolean(disco.playable && getVideoId(disco));
-    discoPlay.disabled = !canPlay;
-    discoPlay.textContent = canPlay ? 'Escuchar en el tocadiscos' : 'Sin audio disponible';
+    setDiscoPlay(isPlayable(disco));
 
     discoLoading.hidden = true;
     discoError.hidden = true;
@@ -910,7 +849,8 @@ const closeDetail = ({ focusPlay = false } = {}) => {
     state.modalVinyl = null;
 
     if (focusPlay) {
-        playToggle.focus({ preventScroll: true });
+        const target = state.deckInView || !miniDeck.classList.contains('is-visible') ? playToggle : miniToggle;
+        target.focus({ preventScroll: true });
     } else if (opener && typeof opener.focus === 'function' && opener.isConnected) {
         opener.focus({ preventScroll: true });
     }
@@ -927,6 +867,8 @@ const handleModalKeydown = (event) => {
 
     handleFocusTrap(event, discoDialog);
 };
+
+/* ---------- Buscador ---------- */
 
 const MAX_SEARCH_LENGTH = 200;
 
@@ -963,7 +905,7 @@ const describeSearchOrigin = ({ created, cached, stale }) => {
         return 'Se conserva la ficha guardada: Last.fm no pudo actualizarla.';
     }
     if (created) {
-        return 'El disco entra en el archivo y queda en los cajones.';
+        return 'El disco entra en el archivo.';
     }
     if (cached) {
         return 'Este vinilo ya formaba parte del archivo.';
@@ -981,8 +923,6 @@ const showSearchLoading = () => {
     archiveSearchLive.hidden = false;
     archiveSearchLoading.hidden = false;
     archiveSearchOutcome.hidden = true;
-    archiveSearchStage.hidden = true;
-    archiveSearchStage.replaceChildren();
     archiveSearchNote.hidden = true;
     archiveSearchRetry.hidden = true;
     setSearchBusy(true);
@@ -993,7 +933,6 @@ const showSearchOutcome = ({
     heading,
     message,
     note = '',
-    vinyl = null,
     showRetry = false,
     tone = 'idle'
 }) => {
@@ -1015,17 +954,6 @@ const showSearchOutcome = ({
     }
 
     archiveSearchRetry.hidden = !showRetry;
-
-    if (!vinyl) {
-        archiveSearchStage.replaceChildren();
-        archiveSearchStage.hidden = true;
-        return null;
-    }
-
-    const card = createVinylCard(vinyl, 0, { prominent: true });
-    archiveSearchStage.replaceChildren(card);
-    archiveSearchStage.hidden = false;
-    return card;
 };
 
 const showSearchFailure = (error) => {
@@ -1051,6 +979,27 @@ const showSearchFailure = (error) => {
         tone: 'alert'
     });
     archiveSearchRetry.focus();
+};
+
+// El disco encontrado se incorpora a la galería en su sitio alfabético y se
+// resalta; si el filtro activo lo ocultaría, se vuelve a mostrar todo.
+const revealInGallery = (disc) => {
+    state.discs = mergeDisc(state.discs, disc);
+    rememberDiscs();
+    state.highlightId = disc._id;
+    if (state.genre && state.genre !== (disc.genre || 'Sin clasificar')) {
+        state.genre = ALL_GENRES;
+    }
+    renderCatalog();
+
+    const card = Array.from(galleryList.children).find((item) => item.dataset.vinylId === disc._id);
+    if (!card) return null;
+
+    card.scrollIntoView({
+        block: 'center',
+        behavior: matches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth'
+    });
+    return card;
 };
 
 const runSearch = async (rawQuery) => {
@@ -1102,23 +1051,18 @@ const runSearch = async (rawQuery) => {
         }
 
         disco._id = String(disco._id);
-        state.searchVinyl = disco;
-        state.vinyls.set(disco._id, disco);
 
-        const card = showSearchOutcome({
+        showSearchOutcome({
             kicker: 'Resultado de la búsqueda',
             heading: disco.title || 'Disco sin título',
             message: disco.artist || 'Artista desconocido',
-            note: `${describeSearchOrigin(data)} Un clic abre la ficha; arrástralo hasta el plato para escucharlo.`,
-            vinyl: disco
+            note: `${describeSearchOrigin(data)} Lo tienes resaltado en la galería.`
         });
 
-        if (card) {
-            card.focus();
-        }
-
-        if (data.created || data.cached) {
-            loadDrawers({ silent: true });
+        const card = revealInGallery(disco);
+        const sleeve = card && card.querySelector('.sleeve');
+        if (sleeve) {
+            sleeve.focus({ preventScroll: true });
         }
     } catch (error) {
         if (requestId !== searchRequestId) return;
@@ -1130,26 +1074,30 @@ const runSearch = async (rawQuery) => {
     }
 };
 
+/* ---------- Arranque ---------- */
+
+const observeDeck = () => {
+    if (typeof window.IntersectionObserver !== 'function') return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+        state.deckInView = entry.isIntersecting;
+        updateMiniDeck();
+    }, { threshold: 0.25 });
+    observer.observe(turntable);
+    window.addEventListener('resize', updateMiniDeck, { passive: true });
+};
+
 const initArchivoPage = () => {
     window.ejecutarLogout = () => api.logout();
 
-    groupingButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-            const grouping = button.dataset.grouping;
-            if (!grouping || grouping === state.grouping) return;
-
-            state.grouping = grouping;
-            groupingButtons.forEach((candidate) => {
-                const isActive = candidate === button;
-                candidate.classList.toggle('is-active', isActive);
-                candidate.setAttribute('aria-pressed', String(isActive));
-            });
-
-            loadDrawers();
-        });
+    genreFilters.addEventListener('click', (event) => {
+        const chip = event.target instanceof Element ? event.target.closest('.genre-chip') : null;
+        if (!chip || chip.dataset.genre === state.genre) return;
+        setGenre(chip.dataset.genre);
     });
 
-    retryBtn.addEventListener('click', () => loadDrawers());
+    showAllBtn.addEventListener('click', () => setGenre(ALL_GENRES));
+    retryBtn.addEventListener('click', () => loadCatalog());
 
     archiveSearchForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -1171,16 +1119,17 @@ const initArchivoPage = () => {
         }
     });
 
-    cajonesGrid.addEventListener('click', handleVinylClick(cajonesGrid));
-    cajonesGrid.addEventListener('dragstart', handleDragStart);
-    archiveSearchStage.addEventListener('click', handleVinylClick(archiveSearchStage));
-    archiveSearchStage.addEventListener('dragstart', handleDragStart);
+    galleryList.addEventListener('click', handleGalleryClick);
+    galleryList.addEventListener('dragstart', handleDragStart);
     document.addEventListener('dragend', handleDragEnd);
 
     turntableDock.addEventListener('dragenter', handleTurntableDragOver);
     turntableDock.addEventListener('dragover', handleTurntableDragOver);
     turntableDock.addEventListener('dragleave', handleTurntableDragLeave);
     turntableDock.addEventListener('drop', handleTurntableDrop);
+
+    playToggle.addEventListener('click', togglePlayback);
+    miniToggle.addEventListener('click', togglePlayback);
 
     discoClose.addEventListener('click', () => closeDetail());
     discoModal.addEventListener('click', (event) => {
@@ -1224,9 +1173,11 @@ const initArchivoPage = () => {
 
     document.addEventListener('keydown', handleModalKeydown);
     setPlaybackState('idle');
-    setTurntableMessage('Arrastra un vinilo hasta el plato.', 'idle');
+    setTurntableMessage(idleMessage(), 'idle');
+    observeDeck();
+    updateMiniDeck();
 
-    loadDrawers();
+    loadCatalog();
 };
 
 if (document.readyState === 'loading') {

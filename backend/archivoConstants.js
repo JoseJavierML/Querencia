@@ -17,7 +17,6 @@ const OBJECT_ID_PATTERN = /^[a-fA-F0-9]{24}$/;
 
 const DEFAULT_CACHE_TTL_DAYS = 30;
 const DEFAULT_HTTP_TIMEOUT_MS = 8000;
-const DEFAULT_GROUPING = 'genero';
 
 const UNCLASSIFIED_GENRE = 'Sin clasificar';
 
@@ -37,13 +36,6 @@ const YOUTUBE_FULL_ALBUM_MARKERS = Object.freeze([
     'ep completo'
 ]);
 const LASTFM_PLACEHOLDER_IMAGE_HASH = '2a96cbd8b46e442fc41c2b86b821562f';
-
-const GROUPING_ALIASES = Object.freeze({
-    genero: 'genero',
-    genre: 'genero',
-    artista: 'artista',
-    artist: 'artista'
-});
 
 const GENRE_DEFINITIONS = Object.freeze([
     Object.freeze({
@@ -243,7 +235,6 @@ module.exports = {
     OBJECT_ID_PATTERN,
     DEFAULT_CACHE_TTL_DAYS,
     DEFAULT_HTTP_TIMEOUT_MS,
-    DEFAULT_GROUPING,
     UNCLASSIFIED_GENRE,
     LASTFM_API_URL,
     YOUTUBE_API_URL,
@@ -252,7 +243,6 @@ module.exports = {
     YOUTUBE_MAX_TRACK_SECONDS,
     YOUTUBE_FULL_ALBUM_MARKERS,
     LASTFM_PLACEHOLDER_IMAGE_HASH,
-    GROUPING_ALIASES,
     GENRE_DEFINITIONS,
     IGNORED_TAGS
 };

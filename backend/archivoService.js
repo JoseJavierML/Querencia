@@ -5,17 +5,14 @@ const {
     MAX_GENRE_LENGTH,
     DEFAULT_CACHE_TTL_DAYS,
     DEFAULT_HTTP_TIMEOUT_MS,
-    DEFAULT_GROUPING,
     UNCLASSIFIED_GENRE,
     LASTFM_API_URL,
     YOUTUBE_API_URL,
-    YOUTUBE_SEARCH_URL,
-    GROUPING_ALIASES
+    YOUTUBE_SEARCH_URL
 } = require('./archivoConstants');
 const {
     buildCatalogKey,
-    normalizeForComparison,
-    slugify
+    extractReleaseYear
 } = require('./archivoUtils');
 const defaultLogger = require('./logger');
 const { toVinylSummary } = require('./vinylResponse');
@@ -81,23 +78,6 @@ const normalizeOptionalText = (value, field, maxLength) => {
     }
 
     return normalized;
-};
-
-const normalizeGrouping = (value) => {
-    if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
-        return DEFAULT_GROUPING;
-    }
-    if (typeof value !== 'string') {
-        throw new ArchivoValidationError('La agrupación debe ser "genero" o "artista"');
-    }
-
-    const normalized = normalizeForComparison(value);
-    const grouping = GROUPING_ALIASES[normalized];
-    if (!grouping) {
-        throw new ArchivoValidationError('La agrupación debe ser "genero" o "artista"');
-    }
-
-    return grouping;
 };
 
 const createArchivoService = ({
@@ -251,8 +231,14 @@ const createArchivoService = ({
         return toVinylResponse(vinyl);
     };
 
-    const getDrawers = async ({ groupBy, genre, artist } = {}) => {
-        const grouping = normalizeGrouping(groupBy);
+    const compareText = (left, right) => left.localeCompare(right, 'es', { sensitivity: 'base' });
+
+    const toCatalogEntry = (vinyl) => ({
+        ...toVinylSummary(vinyl),
+        year: extractReleaseYear(vinyl && vinyl.lastFmInfo ? vinyl.lastFmInfo.published : null)
+    });
+
+    const getCatalog = async ({ genre, artist } = {}) => {
         const normalizedGenre = normalizeOptionalText(genre, 'El género', MAX_GENRE_LENGTH);
         const normalizedArtist = normalizeOptionalText(artist, 'El artista', MAX_ARTIST_LENGTH);
         const vinyls = await vinylRepository.findAll({
@@ -260,51 +246,33 @@ const createArchivoService = ({
             artist: normalizedArtist
         });
 
-        const groups = new Map();
+        const discos = vinyls
+            .map(toCatalogEntry)
+            .sort((left, right) => compareText(
+                `${left.artist} ${left.title}`,
+                `${right.artist} ${right.title}`
+            ));
 
-        for (const vinyl of vinyls) {
-            const label = grouping === 'artista'
-                ? (vinyl.artist || 'Artista desconocido')
-                : (vinyl.genre || UNCLASSIFIED_GENRE);
-            const key = slugify(label);
-
-            if (!groups.has(key)) {
-                groups.set(key, {
-                    key,
-                    label,
-                    vinyls: []
-                });
-            }
-
-            groups.get(key).vinyls.push(vinyl);
+        const genreTotals = new Map();
+        for (const disco of discos) {
+            const label = disco.genre || UNCLASSIFIED_GENRE;
+            genreTotals.set(label, (genreTotals.get(label) || 0) + 1);
         }
 
-        const cajones = Array.from(groups.values())
-            .map((group) => ({
-                clave: group.key,
-                etiqueta: group.label,
-                total: group.vinyls.length,
-                vinilos: group.vinyls
-                    .slice()
-                    .sort((left, right) => (
-                        `${left.artist || ''} ${left.title || ''}`
-                            .localeCompare(`${right.artist || ''} ${right.title || ''}`, 'es', { sensitivity: 'base' })
-                    ))
-                    .map(toVinylSummary)
-            }))
-            .sort((left, right) => left.etiqueta.localeCompare(right.etiqueta, 'es', { sensitivity: 'base' }));
+        const generos = Array.from(genreTotals, ([etiqueta, total]) => ({ etiqueta, total }))
+            .sort((left, right) => right.total - left.total || compareText(left.etiqueta, right.etiqueta));
 
         return {
-            agrupacion: grouping,
-            total: vinyls.length,
-            cajones
+            total: discos.length,
+            generos,
+            discos
         };
     };
 
     return {
         searchVinyl,
         getVinylById,
-        getDrawers
+        getCatalog
     };
 };
 

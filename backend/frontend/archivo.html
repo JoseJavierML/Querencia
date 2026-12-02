@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>El Archivo | Querencia</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23d4af37'/%3E%3Ccircle cx='16' cy='16' r='1.4' fill='%23111'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -65,6 +66,7 @@
         html {
             color-scheme: dark;
             scroll-behavior: smooth;
+            scrollbar-gutter: stable;
         }
 
         body {
@@ -167,6 +169,15 @@
             display: flex;
             gap: 1.25rem;
             align-items: center;
+            justify-content: flex-end;
+            min-height: 2.45rem;
+        }
+
+        @media (min-width: 761px) {
+            /* Hueco de la cabecera de sesión: auth.js la rellena tras la carga. */
+            .nav-actions {
+                min-width: 21.5rem;
+            }
         }
 
         .logout-btn {
@@ -200,14 +211,6 @@
             text-align: center;
         }
 
-        .eyebrow {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.7rem;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: var(--gold-dark);
-            margin-bottom: 1rem;
-        }
 
         .page-header h1 {
             font-family: 'Playfair Display', serif;
@@ -229,15 +232,6 @@
             max-width: 650px;
         }
 
-        .archive-instructions {
-            margin-top: 1.25rem;
-            font-family: 'Lora', serif;
-            font-size: 0.82rem;
-            font-style: italic;
-            color: var(--gold-dark);
-            letter-spacing: 0.3px;
-            line-height: 1.6;
-        }
 
         .glass {
             background:
@@ -266,16 +260,6 @@
             background: linear-gradient(90deg, transparent, rgba(240, 226, 182, 0.7), transparent);
             opacity: 0.45;
             pointer-events: none;
-        }
-
-        .archive-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1.5rem;
-            padding: 0.9rem 1.15rem;
-            margin-bottom: 2rem;
-            border-radius: 999px;
         }
 
         .archive-search {
@@ -385,17 +369,6 @@
             color: var(--danger);
         }
 
-        .search-result-layout {
-            display: flex;
-            align-items: center;
-            gap: 1.15rem;
-            margin-top: 0.35rem;
-        }
-
-        .search-result-copy {
-            min-width: 0;
-        }
-
         .search-result-note {
             margin-top: 0.75rem;
             font-size: 0.84rem;
@@ -404,59 +377,6 @@
 
         .archive-search-outcome .disco-retry {
             margin-top: 0.85rem;
-        }
-
-        .archive-summary {
-            font-family: 'Lora', serif;
-            font-size: 0.86rem;
-            font-style: italic;
-            color: var(--text-muted);
-            line-height: 1.4;
-        }
-
-        .group-toggle {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            padding: 0.25rem;
-            border: 1px solid rgba(212, 175, 55, 0.16);
-            border-radius: 999px;
-            background: rgba(5, 5, 8, 0.48);
-            flex: 0 0 auto;
-        }
-
-        .group-btn {
-            border: 0;
-            border-radius: 999px;
-            padding: 0.48rem 1rem;
-            background: transparent;
-            color: var(--text-muted);
-            font-family: 'Lora', serif;
-            font-size: 0.82rem;
-            letter-spacing: 0.2px;
-            cursor: pointer;
-            transition: background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-            white-space: nowrap;
-        }
-
-        .group-btn:hover:not(:disabled) {
-            color: var(--gold-light);
-        }
-
-        .group-btn.is-active {
-            color: var(--gold-light);
-            background: rgba(212, 175, 55, 0.14);
-            box-shadow: inset 0 0 0 1px rgba(240, 226, 182, 0.18), 0 0 18px rgba(212, 175, 55, 0.08);
-        }
-
-        .group-btn:focus-visible {
-            outline: 1px solid var(--gold-light);
-            outline-offset: 2px;
-        }
-
-        .group-btn:disabled {
-            opacity: 0.5;
-            cursor: wait;
         }
 
         .state-panel {
@@ -548,779 +468,6 @@
             cursor: not-allowed;
         }
 
-        .drawers-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1.6rem;
-        }
-
-        .drawer {
-            position: relative;
-            overflow: hidden;
-            border-radius: 22px;
-            border: 1px solid rgba(212, 175, 55, 0.18);
-            border-top-color: rgba(240, 226, 182, 0.3);
-            background:
-                repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 9px),
-                radial-gradient(130% 80% at 50% -12%, rgba(240, 226, 182, 0.09), transparent 58%),
-                linear-gradient(165deg, rgba(37, 27, 18, 0.94), rgba(12, 10, 9, 0.9) 42%, rgba(18, 12, 8, 0.97));
-            box-shadow:
-                0 34px 78px rgba(0, 0, 0, 0.6),
-                0 2px 8px rgba(0, 0, 0, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.07),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.65);
-            backdrop-filter: blur(20px) saturate(125%);
-            -webkit-backdrop-filter: blur(20px) saturate(125%);
-            isolation: isolate;
-            animation: drawer-in 0.8s cubic-bezier(0.22, 0.8, 0.28, 1) both;
-            animation-delay: var(--drawer-delay, 0ms);
-            transition: border-color 0.45s ease, box-shadow 0.45s ease;
-        }
-
-        .drawer:hover {
-            border-color: rgba(240, 226, 182, 0.24);
-            box-shadow:
-                0 38px 88px rgba(0, 0, 0, 0.64),
-                0 2px 8px rgba(0, 0, 0, 0.35),
-                0 0 42px rgba(212, 175, 55, 0.08),
-                inset 0 1px 0 rgba(255, 255, 255, 0.09),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.65);
-        }
-
-        .drawer::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            z-index: 65;
-            background:
-                linear-gradient(112deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 16%, transparent 36%, transparent 64%, rgba(255, 255, 255, 0.03) 76%, transparent 88%),
-                linear-gradient(180deg, rgba(240, 226, 182, 0.055), transparent 13%);
-            pointer-events: none;
-        }
-
-        .drawer-head {
-            position: relative;
-            z-index: 66;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 1rem;
-            margin: 0 1.55rem 0.35rem;
-            padding: 1.4rem 0 0.65rem;
-            border-bottom: 1px solid rgba(240, 226, 182, 0.08);
-        }
-
-        .drawer-kicker {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.62rem;
-            letter-spacing: 2.3px;
-            text-transform: uppercase;
-            color: var(--gold-dark);
-            margin-bottom: 0.35rem;
-        }
-
-        .drawer-title {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.55rem;
-            font-weight: 400;
-            line-height: 1.1;
-            letter-spacing: 0.2px;
-            color: var(--gold-light);
-        }
-
-        .drawer-count {
-            flex: 0 0 auto;
-            font-family: 'Lora', serif;
-            font-size: 0.76rem;
-            font-style: italic;
-            color: var(--text-subtle);
-            padding-bottom: 0.15rem;
-            white-space: nowrap;
-        }
-
-        .drawer-stage {
-            position: relative;
-            z-index: 1;
-            margin: 0.35rem 1rem 1.05rem;
-            padding: 0 0.55rem 0.55rem;
-            border-radius: 14px;
-            border: 1px solid rgba(240, 226, 182, 0.07);
-            background:
-                linear-gradient(180deg, rgba(3, 3, 5, 0.62), rgba(8, 7, 7, 0.25) 34%, rgba(0, 0, 0, 0.58)),
-                radial-gradient(110% 100% at 50% 0%, rgba(240, 226, 182, 0.055), transparent 62%);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.045),
-                inset 0 22px 44px rgba(0, 0, 0, 0.42),
-                0 1px 0 rgba(240, 226, 182, 0.055);
-            overflow: hidden;
-        }
-
-        .drawer-sleeves {
-            display: flex;
-            align-items: flex-end;
-            overflow-x: auto;
-            overflow-y: hidden;
-            padding: 2.35rem 0.3rem 2.9rem;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(184, 147, 69, 0.35) transparent;
-            scroll-behavior: smooth;
-        }
-
-        .drawer-stage::after {
-            content: '';
-            position: absolute;
-            left: 0.85rem;
-            right: 0.85rem;
-            bottom: 48px;
-            height: 9px;
-            z-index: 59;
-            border-radius: 4px;
-            background: linear-gradient(180deg, rgba(86, 60, 37, 0.9), rgba(25, 17, 11, 0.96));
-            box-shadow:
-                0 10px 22px rgba(0, 0, 0, 0.45),
-                inset 0 1px 0 rgba(255, 255, 255, 0.08);
-            pointer-events: none;
-        }
-
-        .drawer-sleeves::-webkit-scrollbar {
-            height: 4px;
-        }
-
-        .drawer-sleeves::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .drawer-sleeves::-webkit-scrollbar-thumb {
-            background: rgba(184, 147, 69, 0.35);
-            border-radius: 999px;
-        }
-
-        .drawer-sleeves::-webkit-scrollbar-thumb:hover {
-            background: rgba(184, 147, 69, 0.55);
-        }
-
-        .vinyl-card {
-            flex: 0 0 auto;
-            display: block;
-            width: 140px;
-            margin-left: -76px;
-            padding: 0;
-            border: 0;
-            background: transparent;
-            cursor: grab;
-            position: relative;
-            z-index: var(--stack, 0);
-            transform: rotate(var(--tilt, 0deg));
-            transform-origin: 50% 88%;
-            transition:
-                transform 0.4s cubic-bezier(0.22, 0.8, 0.28, 1),
-                filter 0.4s ease,
-                opacity 0.3s ease;
-            -webkit-user-drag: element;
-        }
-
-        .vinyl-card:first-child {
-            margin-left: 0;
-        }
-
-        .vinyl-card--result {
-            width: 132px;
-            margin-left: 0;
-            transform: none;
-        }
-
-        .vinyl-card--result .vinyl-caption {
-            opacity: 1;
-            transform: none;
-        }
-
-        .vinyl-card:hover,
-        .vinyl-card:focus-visible {
-            transform: translateY(-30px) rotate(0deg) scale(1.04);
-            z-index: 500;
-            filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.58));
-            outline: none;
-        }
-
-        .vinyl-card:focus-visible .vinyl-sleeve {
-            box-shadow:
-                0 0 0 1px rgba(240, 226, 182, 0.8),
-                0 12px 24px rgba(0, 0, 0, 0.5);
-        }
-
-        .vinyl-card:active {
-            cursor: grabbing;
-        }
-
-        .vinyl-card.is-dragging {
-            opacity: 0.35;
-            filter: grayscale(0.4);
-        }
-
-        .vinyl-sleeve {
-            position: relative;
-            display: block;
-            width: 100%;
-            aspect-ratio: 1;
-            overflow: hidden;
-            border-radius: 4px;
-            border: 1px solid rgba(240, 226, 182, 0.18);
-            background: linear-gradient(135deg, #241d15, #0c0c0f 62%);
-            box-shadow:
-                0 10px 18px rgba(0, 0, 0, 0.45),
-                inset 0 0 0 1px rgba(0, 0, 0, 0.28);
-        }
-
-        .vinyl-sleeve::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(122deg, rgba(255, 255, 255, 0.16), transparent 30%, transparent 64%, rgba(0, 0, 0, 0.24));
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .vinyl-sleeve img {
-            display: block;
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: saturate(0.82) brightness(0.8);
-            transition: filter 0.4s ease, transform 0.6s ease;
-        }
-
-        .vinyl-card:hover .vinyl-sleeve img,
-        .vinyl-card:focus-visible .vinyl-sleeve img {
-            filter: saturate(1) brightness(0.94);
-            transform: scale(1.03);
-        }
-
-        .vinyl-fallback {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-items: center;
-            z-index: 1;
-            background:
-                radial-gradient(circle at 30% 20%, rgba(212, 175, 55, 0.17), transparent 52%),
-                linear-gradient(135deg, #251c12, #0a0a0d 68%);
-            color: rgba(240, 226, 182, 0.55);
-            font-family: 'Playfair Display', serif;
-            font-size: 2.5rem;
-            font-style: italic;
-        }
-
-        .vinyl-caption {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 3;
-            padding: 1.9rem 0.6rem 0.5rem;
-            background: linear-gradient(180deg, transparent, rgba(4, 4, 6, 0.95));
-            text-align: left;
-            opacity: 0;
-            transform: translateY(6px);
-            transition: opacity 0.3s ease, transform 0.3s ease;
-            pointer-events: none;
-        }
-
-        .vinyl-card:hover .vinyl-caption,
-        .vinyl-card:focus-visible .vinyl-caption {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .vinyl-caption strong {
-            display: block;
-            font-family: 'Lora', serif;
-            font-size: 0.73rem;
-            font-weight: 500;
-            color: var(--gold-light);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .vinyl-caption span {
-            display: block;
-            font-family: 'Lora', serif;
-            font-size: 0.66rem;
-            font-style: italic;
-            color: var(--text-muted);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .vinyl-caption .vinyl-no-audio {
-            margin-top: 0.18rem;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.55rem;
-            font-style: normal;
-            letter-spacing: 1.2px;
-            text-transform: uppercase;
-            color: var(--gold-dark);
-        }
-
-        .drawer-front {
-            position: absolute;
-            left: 0.7rem;
-            right: 0.7rem;
-            bottom: 0;
-            height: 52px;
-            z-index: 60;
-            border-radius: 8px 8px 13px 13px;
-            border: 1px solid rgba(240, 226, 182, 0.16);
-            border-top-color: rgba(240, 226, 182, 0.28);
-            border-bottom-color: rgba(0, 0, 0, 0.72);
-            background:
-                repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 11px),
-                linear-gradient(180deg, rgba(71, 50, 32, 0.98), rgba(31, 21, 14, 0.99) 52%, rgba(12, 8, 6, 0.99));
-            box-shadow:
-                0 -14px 30px rgba(0, 0, 0, 0.42),
-                inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                inset 0 -10px 18px rgba(0, 0, 0, 0.42);
-            pointer-events: none;
-        }
-
-        .drawer-front::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 92px;
-            height: 6px;
-            border-radius: 999px;
-            transform: translate(-50%, -50%);
-            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.38), transparent);
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.04);
-        }
-
-        .drawer-front::after {
-            content: '';
-            position: absolute;
-            left: 1.4rem;
-            right: 1.4rem;
-            bottom: -8px;
-            height: 8px;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.48), transparent);
-            filter: blur(4px);
-        }
-
-        @keyframes drawer-in {
-            from {
-                opacity: 0;
-                transform: translateY(18px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .turntable-dock {
-            position: fixed;
-            right: 1.5rem;
-            bottom: 1.5rem;
-            z-index: 90;
-            width: min(435px, calc(100vw - 3rem));
-        }
-
-        .turntable {
-            display: flex;
-            align-items: center;
-            gap: 0.95rem;
-            padding: 0.85rem 1rem 0.85rem 0.85rem;
-            border-radius: 18px;
-            background:
-                linear-gradient(150deg, rgba(26, 22, 17, 0.97), rgba(8, 8, 11, 0.98)),
-                radial-gradient(100% 80% at 8% 0%, rgba(212, 175, 55, 0.1), transparent 55%);
-            border: 1px solid rgba(212, 175, 55, 0.24);
-            box-shadow:
-                0 26px 64px rgba(0, 0, 0, 0.66),
-                0 0 0 1px rgba(0, 0, 0, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(16px) saturate(120%);
-            -webkit-backdrop-filter: blur(16px) saturate(120%);
-            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .turntable::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 18%;
-            right: 18%;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(240, 226, 182, 0.56), transparent);
-            opacity: 0.45;
-            pointer-events: none;
-        }
-
-        body.dragging-vinyl .turntable {
-            border-color: rgba(212, 175, 55, 0.42);
-            box-shadow:
-                0 26px 64px rgba(0, 0, 0, 0.66),
-                0 0 30px rgba(212, 175, 55, 0.14),
-                inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        }
-
-        .turntable-dock.is-drag-over .turntable {
-            transform: translateY(-4px);
-            border-color: rgba(240, 226, 182, 0.78);
-            box-shadow:
-                0 30px 74px rgba(0, 0, 0, 0.7),
-                0 0 42px rgba(212, 175, 55, 0.24),
-                inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-
-        .turntable-dock.is-drag-over .platter {
-            border-color: rgba(240, 226, 182, 0.74);
-            box-shadow:
-                inset 0 0 0 8px rgba(255, 255, 255, 0.03),
-                inset 0 12px 30px rgba(0, 0, 0, 0.78),
-                0 0 28px rgba(212, 175, 55, 0.28);
-        }
-
-        .turntable-dock.is-drag-over .platter::after {
-            content: 'Suelta el vinilo';
-            position: absolute;
-            left: 50%;
-            bottom: -1.5rem;
-            transform: translateX(-50%);
-            font-family: 'Lora', serif;
-            font-size: 0.58rem;
-            font-style: italic;
-            color: var(--gold-light);
-            white-space: nowrap;
-            pointer-events: none;
-        }
-
-        .platter-wrap {
-            position: relative;
-            flex: 0 0 auto;
-            width: 104px;
-            height: 104px;
-        }
-
-        .platter {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            border: 1px solid rgba(212, 175, 55, 0.2);
-            background:
-                radial-gradient(circle at 36% 28%, #2d2d34, #0b0b0e 58%, #050507 100%);
-            box-shadow:
-                inset 0 0 0 8px rgba(255, 255, 255, 0.02),
-                inset 0 12px 30px rgba(0, 0, 0, 0.8),
-                0 10px 28px rgba(0, 0, 0, 0.5);
-            display: grid;
-            place-items: center;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .platter::before {
-            content: '';
-            position: absolute;
-            inset: 12px;
-            border-radius: 50%;
-            background: repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px);
-            opacity: 0.62;
-            pointer-events: none;
-        }
-
-        .record {
-            position: absolute;
-            inset: 4px;
-            border-radius: 50%;
-            overflow: hidden;
-            background: radial-gradient(circle, #202026 0 22%, #09090c 23% 100%);
-            box-shadow:
-                inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-                inset 0 0 22px rgba(0, 0, 0, 0.8);
-            opacity: 0;
-            transform: scale(0.86);
-            transition: opacity 0.45s ease, transform 0.45s ease;
-            will-change: transform;
-        }
-
-        .record.has-vinyl {
-            opacity: 1;
-            transform: scale(1);
-        }
-
-        .record.is-spinning {
-            animation: spin 4.8s linear infinite;
-        }
-
-        .record.is-paused {
-            animation-play-state: paused;
-        }
-
-        .record-cover {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 50%;
-            filter: saturate(0.88) brightness(0.82);
-        }
-
-        .record-grooves {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            background: repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4px);
-            opacity: 0.4;
-            mix-blend-mode: screen;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .record-sheen {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            background: conic-gradient(from 18deg, transparent 0 24%, rgba(255, 255, 255, 0.13) 35%, transparent 47% 68%, rgba(212, 175, 55, 0.12) 82%, transparent 92%);
-            mix-blend-mode: screen;
-            opacity: 0.72;
-            pointer-events: none;
-            z-index: 3;
-        }
-
-        .record-label {
-            position: absolute;
-            inset: 35%;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background:
-                radial-gradient(circle at 34% 26%, rgba(255, 240, 196, 0.4), transparent 36%),
-                linear-gradient(145deg, #b89345, #6d5220);
-            color: rgba(15, 12, 7, 0.9);
-            font-family: 'Playfair Display', serif;
-            font-size: 1.05rem;
-            font-style: italic;
-            z-index: 4;
-            transition: opacity 0.3s ease;
-        }
-
-        .record.has-cover .record-label {
-            opacity: 0;
-        }
-
-        .platter-spindle {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            background: #060608;
-            border: 1px solid rgba(240, 226, 182, 0.42);
-            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 0 8px rgba(240, 226, 182, 0.14);
-            z-index: 8;
-            pointer-events: none;
-        }
-
-        .tonearm {
-            position: absolute;
-            top: -3px;
-            right: -7px;
-            width: 78px;
-            height: 78px;
-            transform-origin: 62px 12px;
-            transform: rotate(-24deg);
-            transition: transform 0.8s cubic-bezier(0.22, 0.8, 0.28, 1);
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        .turntable.has-record .tonearm {
-            transform: rotate(2deg);
-        }
-
-        .turntable.is-playing .tonearm {
-            transform: rotate(7deg);
-        }
-
-        .tonearm-pivot {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 21px;
-            height: 21px;
-            border-radius: 50%;
-            border: 1px solid rgba(240, 226, 182, 0.32);
-            background: radial-gradient(circle at 36% 30%, #a88a4c, #2a2114 68%);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.22);
-        }
-
-        .tonearm-bar {
-            position: absolute;
-            top: 12px;
-            right: 10px;
-            width: 2px;
-            height: 58px;
-            border-radius: 2px;
-            background: linear-gradient(180deg, #f0e2b6, #8e7137 72%, #4e3d1c);
-            transform-origin: top center;
-            transform: rotate(36deg);
-            box-shadow: 0 0 6px rgba(240, 226, 182, 0.16);
-        }
-
-        .tonearm-head {
-            position: absolute;
-            top: 54px;
-            right: -8px;
-            width: 12px;
-            height: 17px;
-            border-radius: 2px 2px 4px 4px;
-            background: linear-gradient(145deg, #3a3020, #110e09);
-            border: 1px solid rgba(240, 226, 182, 0.22);
-            transform: rotate(36deg);
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
-        }
-
-        .turntable-copy {
-            flex: 1;
-            min-width: 0;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas:
-                'kicker play'
-                'status play'
-                'track play';
-            align-items: center;
-            column-gap: 0.75rem;
-        }
-
-        .turntable-kicker {
-            grid-area: kicker;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.58rem;
-            letter-spacing: 2.2px;
-            text-transform: uppercase;
-            color: var(--gold-dark);
-            margin-bottom: 0.24rem;
-        }
-
-        .turntable-status {
-            grid-area: status;
-            font-family: 'Lora', serif;
-            font-size: 0.73rem;
-            font-style: italic;
-            line-height: 1.4;
-            color: var(--text-muted);
-            overflow: hidden;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-        }
-
-        .turntable-status.is-alert {
-            color: var(--danger);
-        }
-
-        .turntable-status.is-ok {
-            color: var(--gold-light);
-        }
-
-        .turntable-track {
-            grid-area: track;
-            margin-top: 0.34rem;
-            min-width: 0;
-        }
-
-        .turntable-track strong {
-            display: block;
-            font-family: 'Lora', serif;
-            font-size: 0.78rem;
-            font-weight: 500;
-            color: var(--gold-light);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .turntable-track span {
-            display: block;
-            font-family: 'Lora', serif;
-            font-size: 0.68rem;
-            font-style: italic;
-            color: var(--text-subtle);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .play-toggle {
-            grid-area: play;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            border: 1px solid rgba(240, 226, 182, 0.42);
-            background:
-                radial-gradient(circle at 36% 26%, rgba(255, 247, 214, 0.22), transparent 34%),
-                radial-gradient(circle at 50% 120%, rgba(107, 20, 20, 0.42), transparent 64%),
-                linear-gradient(145deg, rgba(42, 34, 22, 0.98), rgba(7, 7, 9, 0.99));
-            color: var(--gold-light);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow:
-                0 10px 24px rgba(0, 0, 0, 0.5),
-                inset 0 1px 1px rgba(255, 255, 255, 0.12),
-                0 0 22px rgba(212, 175, 55, 0.1);
-            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .play-toggle:hover:not(:disabled) {
-            transform: scale(1.05);
-            border-color: rgba(240, 226, 182, 0.74);
-            box-shadow:
-                0 12px 28px rgba(0, 0, 0, 0.55),
-                inset 0 1px 1px rgba(255, 255, 255, 0.16),
-                0 0 30px rgba(212, 175, 55, 0.2);
-        }
-
-        .play-toggle:focus-visible {
-            outline: 2px solid rgba(240, 226, 182, 0.7);
-            outline-offset: 4px;
-        }
-
-        .play-toggle:disabled {
-            opacity: 0.38;
-            cursor: not-allowed;
-        }
-
-        .play-toggle svg {
-            width: 17px;
-            height: 17px;
-            fill: currentColor;
-            filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.3));
-        }
-
-        .play-toggle.is-playing {
-            border-color: rgba(240, 226, 182, 0.68);
-            box-shadow:
-                0 12px 28px rgba(0, 0, 0, 0.55),
-                inset 0 1px 1px rgba(255, 255, 255, 0.16),
-                0 0 34px rgba(212, 175, 55, 0.24);
-        }
-
         .yt-hidden-shell {
             position: fixed;
             top: 0;
@@ -1367,6 +514,7 @@
             width: min(980px, 100%);
             max-height: min(88vh, 820px);
             overflow-y: auto;
+            scrollbar-gutter: stable;
             padding: 2.2rem;
             border-radius: 20px;
             scrollbar-width: thin;
@@ -1648,7 +796,7 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 1rem;
-            margin-top: 1.6rem;
+            margin-top: 1.3rem;
         }
 
         .disco-lastfm {
@@ -1698,7 +846,1033 @@
             color: rgba(150, 153, 166, 0.55);
         }
 
-        @media (max-width: 1020px) {
+
+        /* ---------- Composición: galería a la izquierda, tocadiscos a la derecha ---------- */
+
+        main.archive-layout {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 3.2rem 3rem 4rem;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 400px;
+            grid-template-rows: auto auto 1fr;
+            grid-template-areas:
+                "intro deck"
+                "search deck"
+                "collection deck";
+            column-gap: 3.5rem;
+            align-items: start;
+        }
+
+        .page-header {
+            grid-area: intro;
+            max-width: none;
+            margin: 0 0 2rem;
+            text-align: left;
+        }
+
+        .page-header h1 {
+            font-size: clamp(3rem, 6vw, 4.6rem);
+        }
+
+        .page-header .lede {
+            margin: 1.1rem 0 0;
+            max-width: 34em;
+        }
+
+        .archive-search {
+            grid-area: search;
+            margin-bottom: 2.6rem;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ---------- Colección ---------- */
+
+        .archive-collection {
+            grid-area: collection;
+            min-width: 0;
+        }
+
+        .collection-bar {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.1rem;
+            padding-bottom: 0.9rem;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+        }
+
+        .collection-bar h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.75rem;
+            font-weight: 400;
+            color: var(--gold-light);
+        }
+
+        .archive-summary {
+            font-family: 'Lora', serif;
+            font-size: 0.86rem;
+            font-style: italic;
+            color: var(--text-muted);
+            text-align: right;
+        }
+
+        .genre-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            min-height: 2.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .genre-chip {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.45rem;
+            min-height: 2.25rem;
+            padding: 0.45rem 0.9rem;
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            border-radius: 999px;
+            background: rgba(10, 9, 8, 0.55);
+            color: var(--text-muted);
+            font-family: 'Lora', serif;
+            font-size: 0.84rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+        }
+
+        .genre-chip:hover {
+            color: var(--gold-light);
+            border-color: rgba(240, 226, 182, 0.5);
+        }
+
+        .genre-chip[aria-pressed="true"] {
+            background: var(--gold-light);
+            border-color: var(--gold-light);
+            color: #1d140a;
+        }
+
+        .genre-chip:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 3px;
+        }
+
+        .genre-count {
+            font-size: 0.74rem;
+            font-variant-numeric: tabular-nums;
+            opacity: 0.72;
+        }
+
+        .sleeve-grid {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+            gap: 2.8rem 2.1rem;
+        }
+
+        .sleeve-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .sleeve-item:hover,
+        .sleeve-item:focus-within {
+            z-index: 2;
+        }
+
+        .sleeve-item.is-dragging {
+            opacity: 0.4;
+        }
+
+        .sleeve {
+            position: relative;
+            display: block;
+            width: 100%;
+            aspect-ratio: 1;
+            padding: 0;
+            border: 0;
+            background: none;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .sleeve:focus-visible {
+            outline: none;
+        }
+
+        .sleeve:focus-visible .sleeve-jacket {
+            box-shadow:
+                0 0 0 2px var(--bg-base),
+                0 0 0 4px var(--gold-light),
+                0 22px 30px -16px rgba(0, 0, 0, 0.9);
+        }
+
+        /* El vinilo vive dentro de la funda y asoma por el lateral. */
+        .sleeve-disc {
+            position: absolute;
+            top: 3%;
+            left: 3%;
+            width: 94%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, #0b0b0d 0 2.2%, #b8913f 2.4% 15%, #2a1d0c 15.4% 16%, transparent 16.4%),
+                conic-gradient(from 210deg, transparent 0 8%, rgba(255, 255, 255, 0.13) 13%, transparent 19% 52%, rgba(255, 255, 255, 0.09) 60%, transparent 66%),
+                repeating-radial-gradient(circle, #0c0c0e 0 1px, #19191c 1px 2.5px);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6);
+            transform: translateX(0) rotate(0deg);
+            transition: transform 0.6s cubic-bezier(0.22, 0.72, 0.2, 1);
+        }
+
+        .sleeve-jacket {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            border-radius: 2px;
+            background:
+                radial-gradient(130% 90% at 20% 10%, rgba(255, 244, 220, 0.35), transparent 60%),
+                linear-gradient(140deg, #c9b38b, #a88d64 55%, #8c7350);
+            box-shadow:
+                inset 0 0 0 1px rgba(0, 0, 0, 0.28),
+                0 22px 30px -16px rgba(0, 0, 0, 0.9),
+                0 3px 6px rgba(0, 0, 0, 0.45);
+            transition: transform 0.6s cubic-bezier(0.22, 0.72, 0.2, 1), box-shadow 0.3s ease;
+        }
+
+        /* Cartón con grano y un brillo satinado que no tapa la portada. */
+        .sleeve-jacket::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background:
+                linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 22%, transparent 38%, transparent 72%, rgba(0, 0, 0, 0.16) 100%),
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+            mix-blend-mode: soft-light;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 -2px 6px rgba(0, 0, 0, 0.25);
+        }
+
+        .sleeve-jacket img {
+            position: relative;
+            z-index: 1;
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .sleeve-fallback {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 11% 11% 10%;
+            text-align: left;
+            color: #3a2610;
+        }
+
+        .sleeve-fallback::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 46%;
+            aspect-ratio: 1;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            box-shadow: inset 0 0 0 1px rgba(58, 38, 16, 0.22), 0 0 0 0.5rem rgba(255, 244, 220, 0.08);
+        }
+
+        .sleeve-print-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            font-style: italic;
+            line-height: 1.08;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .sleeve-print-artist {
+            font-family: 'Lora', serif;
+            font-size: 0.8rem;
+            color: rgba(58, 38, 16, 0.78);
+        }
+
+        .sleeve-jacket.has-cover .sleeve-fallback {
+            visibility: hidden;
+        }
+
+        @media (hover: hover) {
+            .sleeve:hover .sleeve-disc,
+            .sleeve:focus-visible .sleeve-disc {
+                transform: translateX(30%) rotate(48deg);
+            }
+
+            .sleeve:hover .sleeve-jacket,
+            .sleeve:focus-visible .sleeve-jacket {
+                transform: translateX(-5%);
+            }
+        }
+
+        @media (hover: none) {
+            .sleeve-disc {
+                transform: translateX(9%);
+            }
+        }
+
+        .sleeve-item.is-found .sleeve-jacket {
+            box-shadow:
+                0 0 0 2px var(--bg-base),
+                0 0 0 4px var(--gold-jewel),
+                0 0 38px rgba(212, 175, 55, 0.35);
+        }
+
+        .sleeve-meta {
+            margin-top: 1rem;
+            min-width: 0;
+        }
+
+        .sleeve-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.08rem;
+            font-weight: 400;
+            line-height: 1.25;
+            color: var(--gold-light);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .sleeve-artist {
+            margin-top: 0.2rem;
+            font-family: 'Lora', serif;
+            font-size: 0.88rem;
+            font-style: italic;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sleeve-tag {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.6rem;
+            margin-top: 0.55rem;
+            padding-top: 0.45rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.13);
+            font-family: 'Lora', serif;
+            font-size: 0.76rem;
+            color: #a5a2a0;
+        }
+
+        .sleeve-genre {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sleeve-year {
+            color: var(--gold-light);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sleeve-put {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.85rem;
+            min-height: 2.25rem;
+            padding: 0.4rem 0.85rem 0.4rem 0.5rem;
+            border: 1px solid rgba(212, 175, 55, 0.34);
+            border-radius: 999px;
+            background: rgba(14, 12, 9, 0.7);
+            color: var(--gold-light);
+            font-family: 'Lora', serif;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .sleeve-put::before {
+            content: '';
+            width: 1.05rem;
+            height: 1.05rem;
+            flex: 0 0 auto;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, #0b0b0d 0 9%, #c9a14b 11% 30%, #121214 32%),
+                #121214;
+            box-shadow: inset 0 0 0 1px rgba(240, 226, 182, 0.25);
+        }
+
+        .sleeve-put:hover:not(:disabled) {
+            background: rgba(212, 175, 55, 0.14);
+            border-color: var(--gold-light);
+        }
+
+        .sleeve-put:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 3px;
+        }
+
+        .sleeve-put:disabled {
+            color: var(--text-muted);
+            border-color: rgba(255, 255, 255, 0.1);
+            cursor: not-allowed;
+        }
+
+        .sleeve-put:disabled::before {
+            opacity: 0.35;
+        }
+
+        /* Fundas de espera con las mismas medidas que las definitivas. */
+        .sleeve-item.is-skeleton .sleeve-jacket {
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+            box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.08);
+            animation: shelf-wait 1.6s ease-in-out infinite alternate;
+        }
+
+        .sleeve-item.is-skeleton .sleeve-jacket::after {
+            display: none;
+        }
+
+        .sleeve-item.is-skeleton .sleeve-meta {
+            min-height: 7.95rem;
+        }
+
+        .sleeve-line {
+            display: block;
+            height: 0.8rem;
+            width: 78%;
+            margin-top: 0.45rem;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sleeve-line.is-short {
+            width: 46%;
+        }
+
+        @keyframes shelf-wait {
+            from { opacity: 0.55; }
+            to { opacity: 1; }
+        }
+
+        .filter-empty {
+            padding: 2.4rem 2rem;
+            text-align: center;
+        }
+
+        .filter-empty p {
+            font-family: 'Lora', serif;
+            font-style: italic;
+            color: var(--text-muted);
+            margin-bottom: 1.2rem;
+        }
+
+        /* ---------- Tocadiscos ---------- */
+
+        @property --ambient {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: rgb(184 147 69);
+        }
+
+        .deck {
+            grid-area: deck;
+            position: sticky;
+            top: 6.6rem;
+            z-index: 3;
+            --ambient: rgb(184 147 69);
+            --arm-speed: 1.25s;
+            transition: --ambient 1.4s ease;
+        }
+
+        /* Luz ambiental: el color de la portada se derrama sobre el fondo. */
+        .deck::before {
+            content: '';
+            position: absolute;
+            left: -12%;
+            right: -12%;
+            top: -8%;
+            height: 100%;
+            z-index: -1;
+            border-radius: 50%;
+            background: radial-gradient(closest-side, color-mix(in srgb, var(--ambient) 70%, transparent), transparent);
+            filter: blur(30px);
+            opacity: 0.3;
+            transition: opacity 1.2s ease;
+            pointer-events: none;
+        }
+
+        .deck:has(.deck-plinth[data-mode="playing"])::before {
+            opacity: 0.85;
+        }
+
+        .deck-plinth {
+            position: relative;
+            container-type: inline-size;
+            aspect-ratio: 1.16;
+            border-radius: 12px;
+            background:
+                radial-gradient(120% 80% at 28% 18%, rgba(255, 214, 170, 0.12), transparent 62%),
+                repeating-linear-gradient(177deg, rgba(0, 0, 0, 0.17) 0 1px, transparent 1px 5px),
+                repeating-linear-gradient(182deg, rgba(255, 222, 186, 0.05) 0 2px, transparent 2px 13px),
+                linear-gradient(176deg, #5b381f, #3f2414 42%, #4d2d18 68%, #2c180c);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 226, 190, 0.22),
+                inset 0 -1.4cqw 2.4cqw rgba(0, 0, 0, 0.45),
+                0 0 0 1px rgba(0, 0, 0, 0.7),
+                0 34px 60px -22px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Pozo del plato: deja el aluminio hundido en la madera. */
+        .deck-platter {
+            position: absolute;
+            left: 4cqw;
+            top: 7cqw;
+            width: 70cqw;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            box-shadow:
+                0 0 0 1.1cqw rgba(0, 0, 0, 0.5),
+                0 0 0 1.3cqw rgba(255, 220, 180, 0.08),
+                0 1.6cqw 3cqw rgba(0, 0, 0, 0.6);
+            transition: box-shadow 0.35s ease;
+        }
+
+        .deck-platter::before {
+            content: '';
+            position: absolute;
+            inset: -4cqw;
+            z-index: -1;
+            border-radius: 50%;
+            background: radial-gradient(closest-side, color-mix(in srgb, var(--ambient) 55%, transparent), transparent);
+            opacity: 0.18;
+            transition: opacity 1.2s ease;
+        }
+
+        .deck-plinth[data-mode="playing"] .deck-platter::before {
+            opacity: 0.6;
+        }
+
+        .deck-spinner {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            will-change: transform;
+            background: conic-gradient(from 25deg, #d8d5ce, #8f8c86 12%, #e9e6df 26%, #7f7d78 41%, #d4d1ca 55%, #8a8882 70%, #ebe8e1 84%, #d8d5ce);
+        }
+
+        /* Puntos estroboscópicos del borde: delatan el giro aunque el disco sea negro. */
+        .deck-spinner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: repeating-conic-gradient(rgba(25, 24, 22, 0.75) 0 1.2deg, transparent 1.2deg 3.6deg);
+            -webkit-mask: radial-gradient(closest-side, transparent 95.2%, #000 95.8% 99%, transparent 99.6%);
+            mask: radial-gradient(closest-side, transparent 95.2%, #000 95.8% 99%, transparent 99.6%);
+        }
+
+        .deck-mat {
+            position: absolute;
+            inset: 3.4cqw;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, transparent 0 9%, rgba(212, 175, 55, 0.18) 9.4% 10%, transparent 10.4%),
+                radial-gradient(circle, #1a1a1d, #0e0e10 70%);
+            box-shadow: inset 0 0 1.4cqw rgba(0, 0, 0, 0.8);
+        }
+
+        .deck-vinyl {
+            position: absolute;
+            inset: 2.2cqw;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, transparent 0 18.6%, #050506 18.8% 19.6%, transparent 19.8%),
+                radial-gradient(circle, transparent 0 33%, rgba(255, 255, 255, 0.05) 33.3% 33.8%, transparent 34% 52%, rgba(255, 255, 255, 0.045) 52.2% 52.7%, transparent 53% 71%, rgba(255, 255, 255, 0.04) 71.2% 71.7%, transparent 72% 96%, #050506 96.5%),
+                conic-gradient(from 40deg, transparent 0 18%, rgba(255, 255, 255, 0.05) 24%, transparent 30% 68%, rgba(255, 255, 255, 0.04) 74%, transparent 80%),
+                repeating-radial-gradient(circle, #0b0b0d 0 0.22cqw, #18181b 0.22cqw 0.46cqw);
+            box-shadow: 0 0.5cqw 1.6cqw rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            transform: translateY(-3cqw) scale(1.05);
+            transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+        }
+
+        .deck-plinth.has-record .deck-vinyl {
+            opacity: 1;
+            transform: none;
+        }
+
+        .deck-plinth.is-dropping .deck-vinyl {
+            animation: record-drop 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+        }
+
+        @keyframes record-drop {
+            from {
+                opacity: 0.2;
+                transform: translateY(-4cqw) scale(1.06);
+            }
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* Galleta: la portada del disco cargado, recortada en círculo. */
+        .deck-label {
+            position: absolute;
+            inset: 31%;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, transparent 0 46%, rgba(0, 0, 0, 0.25) 47% 48%, transparent 49%),
+                radial-gradient(circle at 35% 30%, #d8b05a, #a7802f 60%, #7c5a1e);
+        }
+
+        .deck-label-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 3.1cqw;
+            color: #2a1a07;
+            transform: translateY(-4.6cqw);
+        }
+
+        .deck-label img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .deck-label::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            box-shadow: inset 0 0 0 0.3cqw rgba(0, 0, 0, 0.4), inset 0 0 0.6cqw rgba(0, 0, 0, 0.3);
+        }
+
+        /* El brillo del disco no gira: así se percibe el movimiento de la luz sobre los surcos. */
+        .deck-sheen {
+            position: absolute;
+            inset: 2.2cqw;
+            border-radius: 50%;
+            background:
+                conic-gradient(from -30deg, transparent 0 6%, rgba(255, 255, 255, 0.13) 11%, transparent 17% 47%, rgba(255, 255, 255, 0.08) 54%, transparent 61%);
+            -webkit-mask: radial-gradient(closest-side, transparent 38.5%, #000 40%);
+            mask: radial-gradient(closest-side, transparent 38.5%, #000 40%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .deck-plinth.has-record .deck-sheen {
+            opacity: 1;
+        }
+
+        .deck-spindle {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 1.9cqw;
+            height: 1.9cqw;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ffffff, #b6b3ab 45%, #55534e);
+            box-shadow: 0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.7);
+        }
+
+        .deck-drop-hint {
+            position: absolute;
+            left: 50%;
+            bottom: 12%;
+            transform: translateX(-50%);
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(10, 8, 6, 0.85);
+            color: var(--gold-light);
+            font-family: 'Lora', serif;
+            font-size: 0.8rem;
+            font-style: italic;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+
+        body.dragging-vinyl .deck-platter {
+            box-shadow:
+                0 0 0 1.1cqw rgba(0, 0, 0, 0.5),
+                0 0 0 1.6cqw rgba(240, 226, 182, 0.28),
+                0 1.6cqw 3cqw rgba(0, 0, 0, 0.6);
+        }
+
+        .deck.is-drag-over .deck-platter {
+            box-shadow:
+                0 0 0 1.1cqw rgba(0, 0, 0, 0.5),
+                0 0 0 1.8cqw rgba(240, 226, 182, 0.8),
+                0 0 9cqw color-mix(in srgb, var(--ambient) 80%, transparent);
+        }
+
+        body.dragging-vinyl .deck-drop-hint {
+            opacity: 0.8;
+        }
+
+        .deck.is-drag-over .deck-drop-hint {
+            opacity: 1;
+        }
+
+        /* Brazo fonocaptor: pivota sobre su base con contrapeso. */
+        .deck-arm-base {
+            position: absolute;
+            left: 86cqw;
+            top: 16cqw;
+            width: 12.5cqw;
+            height: 12.5cqw;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, #1b1b1d 0 22%, transparent 24%),
+                radial-gradient(circle at 35% 28%, #f6f4ef, #a19e96 46%, #4f4d48);
+            box-shadow:
+                0 0 0 0.5cqw rgba(0, 0, 0, 0.45),
+                0 1.2cqw 2cqw rgba(0, 0, 0, 0.6);
+        }
+
+        .deck-rest {
+            position: absolute;
+            left: 86cqw;
+            top: 55cqw;
+            width: 4.2cqw;
+            height: 6.4cqw;
+            transform: translateX(-50%);
+            border-radius: 1cqw;
+            background: linear-gradient(90deg, #4b4945, #c9c6be 45%, #6a6863);
+            box-shadow: 0 1cqw 1.6cqw rgba(0, 0, 0, 0.55);
+        }
+
+        .deck-rest::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0.6cqw;
+            width: 2.2cqw;
+            height: 1.6cqw;
+            transform: translateX(-50%);
+            border-radius: 0 0 1.2cqw 1.2cqw;
+            background: #19191b;
+        }
+
+        .tonearm {
+            position: absolute;
+            left: 86cqw;
+            top: 16cqw;
+            width: 0;
+            height: 0;
+            z-index: 2;
+            transform: rotate(var(--arm-angle, 0deg));
+            transition: transform var(--arm-speed) cubic-bezier(0.55, 0.05, 0.25, 1);
+            filter: drop-shadow(1.4cqw 2cqw 1.2cqw rgba(0, 0, 0, 0.5));
+        }
+
+        .tonearm-weight {
+            position: absolute;
+            left: -3.2cqw;
+            top: -13cqw;
+            width: 6.4cqw;
+            height: 8.6cqw;
+            border-radius: 1.2cqw;
+            background:
+                repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 0.25cqw, transparent 0.25cqw 0.9cqw),
+                linear-gradient(90deg, #232325, #77777a 42%, #2c2c2e);
+        }
+
+        .tonearm-tube {
+            position: absolute;
+            left: -0.8cqw;
+            top: -4.6cqw;
+            width: 1.6cqw;
+            height: 47cqw;
+            border-radius: 0.8cqw;
+            background: linear-gradient(90deg, #5f5d58, #f7f5f0 42%, #b3b0a8 64%, #4f4d49);
+        }
+
+        .tonearm-head {
+            position: absolute;
+            left: -2.4cqw;
+            top: 41.4cqw;
+            width: 4.8cqw;
+            height: 8.6cqw;
+            transform: rotate(20deg);
+            transform-origin: 50% 0;
+            border-radius: 0.6cqw 0.6cqw 1.4cqw 1.4cqw;
+            background: linear-gradient(90deg, #1a1a1c, #4a4a4e 45%, #1c1c1e);
+        }
+
+        .tonearm-head::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -1.2cqw;
+            width: 2.6cqw;
+            height: 2.2cqw;
+            transform: translateX(-50%);
+            border-radius: 0.3cqw;
+            background: linear-gradient(90deg, #8a6a24, #e2bd62 50%, #8a6a24);
+        }
+
+        .deck-speed {
+            position: absolute;
+            left: 4.8cqw;
+            bottom: 2.2cqw;
+            font-family: 'Playfair Display', serif;
+            font-size: 3.6cqw;
+            font-style: italic;
+            color: rgba(255, 228, 196, 0.55);
+            text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+        }
+
+        /* Botón de marcha: pulsador de aluminio con piloto. */
+        .deck-start {
+            position: absolute;
+            left: 79.5cqw;
+            top: 68cqw;
+            width: 13.5cqw;
+            height: 13.5cqw;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fbfaf6, #bdbab2 45%, #6f6d67);
+            color: #1b1712;
+            cursor: pointer;
+            box-shadow:
+                0 0 0 0.6cqw rgba(0, 0, 0, 0.55),
+                0 1.2cqw 2cqw rgba(0, 0, 0, 0.6),
+                inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .deck-start:active:not(:disabled) {
+            transform: translateY(0.3cqw);
+        }
+
+        .deck-start:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 4px;
+        }
+
+        .deck-start:disabled {
+            cursor: not-allowed;
+            filter: saturate(0.4) brightness(0.72);
+        }
+
+        .deck-start svg,
+        .mini-toggle svg {
+            width: 42%;
+            height: 42%;
+            fill: currentColor;
+        }
+
+        .deck-start[data-state="playing"] .icon-play,
+        .mini-toggle[data-state="playing"] .icon-play,
+        .deck-start:not([data-state="playing"]) .icon-pause,
+        .mini-toggle:not([data-state="playing"]) .icon-pause {
+            display: none;
+        }
+
+        .deck-led {
+            position: absolute;
+            left: 86.25cqw;
+            top: 84cqw;
+            width: 1.4cqw;
+            height: 1.4cqw;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            background: #3a2a1c;
+            transition: background 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .deck-plinth[data-mode="playing"] .deck-led {
+            background: #ffc96b;
+            box-shadow: 0 0 1.6cqw #ffb347;
+        }
+
+        .deck-readout {
+            margin-top: 1.25rem;
+            padding: 0 0.2rem;
+            min-height: 5.6rem;
+        }
+
+        .deck-track strong {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 400;
+            line-height: 1.2;
+            color: var(--gold-light);
+        }
+
+        .deck-track span {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 0.15rem;
+            font-family: 'Lora', serif;
+            font-size: 0.92rem;
+            font-style: italic;
+            color: var(--text-muted);
+        }
+
+        .deck-status {
+            margin-top: 0.55rem;
+            font-family: 'Lora', serif;
+            font-size: 0.86rem;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+
+        .deck-status.is-ok {
+            color: var(--gold-light);
+        }
+
+        .deck-status.is-alert {
+            color: var(--danger);
+        }
+
+        /* ---------- Minitocadiscos en móvil ---------- */
+
+        .mini-deck {
+            position: fixed;
+            left: 0.75rem;
+            right: 0.75rem;
+            bottom: 0.75rem;
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.55rem 0.6rem 0.55rem 0.55rem;
+            border-radius: 14px;
+            background:
+                repeating-linear-gradient(177deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 5px),
+                linear-gradient(176deg, #553419, #33200f);
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 18px 40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 226, 190, 0.2);
+            transform: translateY(160%);
+            visibility: hidden;
+            transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1), visibility 0s linear 0.45s;
+        }
+
+        .mini-deck.is-visible {
+            transform: none;
+            visibility: visible;
+            transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1), visibility 0s;
+        }
+
+        .mini-label {
+            position: relative;
+            flex: 0 0 auto;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, #c9a14b 0 26%, transparent 27%),
+                repeating-radial-gradient(circle, #0b0b0d 0 1px, #1a1a1d 1px 2px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        .mini-label img {
+            position: absolute;
+            inset: 24%;
+            width: 52%;
+            height: 52%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .mini-copy {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .mini-copy strong,
+        .mini-copy span {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mini-copy strong {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--gold-light);
+        }
+
+        .mini-copy span {
+            font-family: 'Lora', serif;
+            font-size: 0.8rem;
+            font-style: italic;
+            color: rgba(244, 236, 222, 0.7);
+        }
+
+        .mini-toggle {
+            flex: 0 0 auto;
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fbfaf6, #bdbab2 45%, #6f6d67);
+            color: #1b1712;
+            cursor: pointer;
+        }
+
+        .mini-toggle:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 1180px) {
+            main.archive-layout {
+                grid-template-columns: minmax(0, 1fr) 340px;
+                column-gap: 2.5rem;
+                padding: 3rem 2rem 4rem;
+            }
+
             nav {
                 padding: 1.25rem 2rem;
             }
@@ -1706,13 +1880,47 @@
             .nav-links {
                 gap: 1.4rem;
             }
+        }
 
-            main {
-                padding: 3rem 2rem 14rem;
+        @media (max-width: 900px) {
+            main.archive-layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas:
+                    "intro"
+                    "search"
+                    "deck"
+                    "collection";
+                grid-template-rows: auto;
             }
 
-            .drawers-grid {
-                grid-template-columns: 1fr;
+            .deck {
+                position: relative;
+                top: auto;
+                width: min(100%, 460px);
+                margin: 0 auto 2.8rem;
+            }
+
+            .deck::before {
+                left: 0;
+                right: 0;
+            }
+
+            main.archive-layout {
+                overflow-x: clip;
+            }
+
+            .deck-readout {
+                text-align: center;
+            }
+
+            footer {
+                padding-bottom: 7rem;
+            }
+        }
+
+        @media (min-width: 901px) {
+            .mini-deck {
+                display: none;
             }
         }
 
@@ -1738,27 +1946,23 @@
                 font-size: 0.82rem;
             }
 
+            /* La cabecera de sesión ocupa su propia fila desde el primer pintado. */
             .nav-actions {
+                width: 100%;
+                min-height: 39px;
                 margin-left: auto;
             }
 
-            main {
-                padding: 2.4rem 1.25rem 14rem;
+            main.archive-layout {
+                padding: 2.2rem 1.25rem 3rem;
             }
 
-            .archive-toolbar {
-                flex-direction: column;
-                align-items: stretch;
-                border-radius: 16px;
-                gap: 0.8rem;
+            .page-header {
+                margin-bottom: 1.5rem;
             }
 
-            .archive-summary {
-                text-align: center;
-            }
-
-            .group-toggle {
-                justify-content: center;
+            .archive-search {
+                margin-bottom: 2rem;
             }
 
             .archive-search-row {
@@ -1774,75 +1978,27 @@
                 font-size: 1.45rem;
             }
 
-            .search-result-layout {
-                align-items: flex-start;
+            .genre-filters {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                margin: 0 -1.25rem 1.6rem;
+                padding: 0.2rem 1.25rem 0.4rem;
+                scrollbar-width: none;
             }
 
-            .drawer-head {
-                margin: 0 1.15rem 0.3rem;
-                padding: 1.2rem 0 0.55rem;
-            }
-
-            .drawer-title {
-                font-size: 1.35rem;
-            }
-
-            .drawer-stage {
-                margin: 0.3rem 0.7rem 0.9rem;
-                padding: 0 0.45rem 0.45rem;
-            }
-
-            .drawer-front {
-                left: 0.55rem;
-                right: 0.55rem;
-                height: 46px;
-            }
-
-            .vinyl-card {
-                width: 122px;
-                margin-left: -70px;
-            }
-
-            .vinyl-card--result {
-                width: 122px;
-                margin-left: 0;
-            }
-
-            .drawer-sleeves {
-                padding-top: 2.1rem;
-            }
-
-            .turntable-dock {
-                right: 0.75rem;
-                bottom: 0.75rem;
-                width: calc(100vw - 1.5rem);
-            }
-
-            .turntable {
-                gap: 0.75rem;
-                padding: 0.7rem 0.8rem 0.7rem 0.7rem;
-            }
-
-            .platter-wrap {
-                width: 84px;
-                height: 84px;
-            }
-
-            .turntable-copy {
-                column-gap: 0.6rem;
-            }
-
-            .turntable-status {
-                font-size: 0.68rem;
+            .genre-filters::-webkit-scrollbar {
+                display: none;
             }
 
             .disco-modal {
                 padding: 0.75rem;
             }
 
+            /* Alto fijo: la ficha no cambia de tamaño cuando llega Last.fm. */
             .disco-dialog {
                 padding: 1.5rem;
-                max-height: 92vh;
+                height: min(92vh, 820px);
+                max-height: none;
             }
 
             .disco-layout {
@@ -1851,7 +2007,7 @@
             }
 
             .disco-cover-stage {
-                max-width: 300px;
+                max-width: 260px;
                 margin: 0 auto;
                 padding-right: 1.1rem;
                 padding-top: 0;
@@ -1860,13 +2016,9 @@
             .disco-info h2 {
                 padding-right: 1.4rem;
             }
-
-            footer {
-                padding-bottom: 9rem;
-            }
         }
 
-        @media (max-width: 480px) {
+        @media (max-width: 560px) {
             .nav-links {
                 justify-content: flex-start;
                 flex-wrap: wrap;
@@ -1876,26 +2028,34 @@
                 font-size: 0.98rem;
             }
 
-            .search-result-layout {
+            .collection-bar {
                 flex-direction: column;
+                gap: 0.2rem;
             }
 
-            .archive-instructions {
-                font-size: 0.76rem;
+            .archive-summary {
+                text-align: left;
             }
 
-            .drawer-count {
+            .sleeve-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 2.2rem 1.1rem;
+            }
+
+            .sleeve-title {
+                font-size: 0.98rem;
+            }
+
+            .sleeve-put {
+                align-self: stretch;
+                justify-content: center;
+                padding: 0.4rem 0.45rem;
+                font-size: 0.74rem;
+                white-space: nowrap;
+            }
+
+            .sleeve-put::before {
                 display: none;
-            }
-
-            .platter-wrap {
-                width: 76px;
-                height: 76px;
-            }
-
-            .play-toggle {
-                width: 39px;
-                height: 39px;
             }
 
             .disco-stats {
@@ -1912,9 +2072,14 @@
                 transition-duration: 0.001ms !important;
                 scroll-behavior: auto !important;
             }
+
+            .deck {
+                --arm-speed: 0.001ms;
+            }
         }
     </style>
 </head>
+
 <body>
     <canvas id="soulCanvas" width="1280" height="900"></canvas>
 
@@ -1931,12 +2096,10 @@
         <div class="nav-actions" data-auth-header></div>
     </nav>
 
-    <main>
+    <main class="archive-layout">
         <header class="page-header">
-            <p class="eyebrow">La discoteca de Querencia</p>
             <h1>El Archivo</h1>
-            <p class="lede">Un fondo de vinilos ordenado en cajones. Cada portada guarda una ficha, una historia y un audio; el plato espera al disco que decidas escuchar.</p>
-            <p class="archive-instructions">Un clic abre la ficha del disco. Arrastra una portada hasta el plato para escucharla. Si no está a la vista, búscalo por título o artista.</p>
+            <p class="lede">La discoteca de Querencia. Abre una portada para leer su ficha o ponla en el plato y escúchala.</p>
         </header>
 
         <section class="archive-search glass" aria-label="Buscar en El Archivo">
@@ -1957,7 +2120,7 @@
                     >
                     <button class="primary-btn" id="archiveSearchSubmit" type="submit">Buscar</button>
                 </div>
-                <p class="archive-search-hint" id="archiveSearchHint">Escribe un título, un artista o ambos.</p>
+                <p class="archive-search-hint" id="archiveSearchHint">Si no está en la colección, El Archivo lo busca en Last.fm y lo añade.</p>
             </form>
 
             <div class="archive-search-live" id="archiveSearchLive" aria-live="polite" aria-atomic="true" hidden>
@@ -1968,94 +2131,114 @@
 
                 <div class="archive-search-outcome" id="archiveSearchOutcome" hidden>
                     <p class="kicker" id="archiveSearchKicker"></p>
-                    <div class="search-result-layout">
-                        <div id="archiveSearchStage" role="group" aria-label="Vinilo encontrado" hidden></div>
-                        <div class="search-result-copy">
-                            <h2 class="archive-search-heading" id="archiveSearchHeading"></h2>
-                            <p class="archive-search-message" id="archiveSearchMessage"></p>
-                            <p class="search-result-note" id="archiveSearchNote" hidden></p>
-                            <button class="disco-retry" id="archiveSearchRetry" type="button" hidden>Volver a intentar</button>
-                        </div>
-                    </div>
+                    <h2 class="archive-search-heading" id="archiveSearchHeading"></h2>
+                    <p class="archive-search-message" id="archiveSearchMessage"></p>
+                    <p class="search-result-note" id="archiveSearchNote" hidden></p>
+                    <button class="disco-retry" id="archiveSearchRetry" type="button" hidden>Volver a intentar</button>
                 </div>
             </div>
         </section>
 
-        <section class="archive-toolbar glass" aria-label="Organización de la discoteca">
-            <p class="archive-summary" id="archiveSummary" aria-live="polite">Abriendo los cajones del archivo...</p>
-            <div class="group-toggle" role="group" aria-label="Agrupar la colección">
-                <button class="group-btn is-active" type="button" data-grouping="genero" aria-pressed="true">Por género</button>
-                <button class="group-btn" type="button" data-grouping="artista" aria-pressed="false">Por artista</button>
+        <aside class="deck" id="turntableDock" aria-label="Tocadiscos">
+            <div class="deck-plinth" id="turntable" data-mode="idle">
+                <div class="deck-platter" id="dropZone">
+                    <div class="deck-spinner" id="record">
+                        <span class="deck-mat" aria-hidden="true"></span>
+                        <span class="deck-vinyl" aria-hidden="true">
+                            <span class="deck-label">
+                                <span class="deck-label-text">Querencia</span>
+                                <img id="recordCover" alt="" width="300" height="300" hidden>
+                            </span>
+                        </span>
+                    </div>
+                    <span class="deck-sheen" aria-hidden="true"></span>
+                    <span class="deck-spindle" aria-hidden="true"></span>
+                    <span class="deck-drop-hint" aria-hidden="true">Suelta el disco en el plato</span>
+                </div>
+
+                <span class="deck-arm-base" aria-hidden="true"></span>
+                <span class="deck-rest" aria-hidden="true"></span>
+                <div class="tonearm" id="tonearm" aria-hidden="true">
+                    <span class="tonearm-weight"></span>
+                    <span class="tonearm-tube"></span>
+                    <span class="tonearm-head"></span>
+                </div>
+
+                <span class="deck-speed" aria-hidden="true">33⅓</span>
+                <button class="deck-start" id="playToggle" type="button" disabled aria-label="Reproducir el vinilo">
+                    <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"></path></svg>
+                    <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1"></rect><rect x="13.7" y="5" width="3.8" height="14" rx="1"></rect></svg>
+                </button>
+                <span class="deck-led" aria-hidden="true"></span>
+            </div>
+
+            <div class="deck-readout">
+                <div class="deck-track" id="turntableTrack" hidden>
+                    <strong id="turntableTitle"></strong>
+                    <span id="turntableArtist"></span>
+                </div>
+                <p class="deck-status" id="turntableStatus" role="status" aria-live="polite"></p>
+            </div>
+        </aside>
+
+        <section class="archive-collection" aria-labelledby="collectionTitle">
+            <div class="collection-bar">
+                <h2 id="collectionTitle">La colección</h2>
+                <p class="archive-summary" id="archiveSummary" aria-live="polite">Abriendo el archivo...</p>
+            </div>
+
+            <div class="genre-filters" id="genreFilters" role="group" aria-label="Filtrar por género"></div>
+
+            <ul class="sleeve-grid" id="archiveGallery" aria-busy="true">
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+                <li class="sleeve-item is-skeleton" aria-hidden="true"><span class="sleeve"><span class="sleeve-jacket"></span></span><div class="sleeve-meta"><span class="sleeve-line"></span><span class="sleeve-line is-short"></span></div></li>
+            </ul>
+
+            <div class="state-panel glass filter-empty" id="filterEmptyState" hidden>
+                <p id="filterEmptyMessage"></p>
+                <button class="primary-btn" id="showAllBtn" type="button">Ver todo el archivo</button>
+            </div>
+
+            <div class="state-panel glass" id="emptyState" hidden>
+                <div class="empty-card">
+                    <svg class="empty-glyph" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+                        <circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+                        <circle cx="32" cy="32" r="1.8" fill="currentColor"></circle>
+                        <path d="M45 19a18 18 0 0 1 5 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+                    </svg>
+                    <h2>El archivo aún está vacío</h2>
+                    <p>Busca un disco por título o artista y será el primero de la colección.</p>
+                </div>
+            </div>
+
+            <div class="state-panel glass" id="errorState" hidden>
+                <div class="state-error">
+                    <h2>No se pudo abrir el archivo</h2>
+                    <p id="loadError">Ha ocurrido un error al consultar la discoteca.</p>
+                    <button class="primary-btn" id="retryBtn" type="button">Volver a intentar</button>
+                </div>
             </div>
         </section>
-
-        <section class="state-panel glass" id="loadingState" aria-live="polite">
-            <div class="loading-card">
-                <div class="loading-mark" aria-hidden="true"></div>
-                <p>Abriendo los cajones del archivo...</p>
-            </div>
-        </section>
-
-        <section class="state-panel glass" id="emptyState" hidden>
-            <div class="empty-card">
-                <svg class="empty-glyph" viewBox="0 0 64 64" aria-hidden="true">
-                    <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
-                    <circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
-                    <circle cx="32" cy="32" r="1.8" fill="currentColor"></circle>
-                    <path d="M45 19a18 18 0 0 1 5 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
-                </svg>
-                <h2>El archivo aún está vacío</h2>
-                <p>Todavía no hay vinilos en los cajones. Cuando el catálogo reciba sus primeras fichas, aparecerán aquí ordenadas por género o por artista.</p>
-            </div>
-        </section>
-
-        <section class="state-panel glass" id="errorState" hidden>
-            <div class="state-error">
-                <p class="kicker">El archivo permanece cerrado</p>
-                <h2>No se pudieron abrir los cajones</h2>
-                <p id="loadError">Ha ocurrido un error al consultar la discoteca.</p>
-                <button class="primary-btn" id="retryBtn" type="button">Volver a intentar</button>
-            </div>
-        </section>
-
-        <section class="drawers-grid" id="cajonesGrid" aria-live="polite" aria-busy="false" hidden></section>
     </main>
 
     <footer>Querencia — la escucha como pensamiento</footer>
 
-    <aside class="turntable-dock" id="turntableDock" aria-label="Tocadiscos de El Archivo">
-        <article class="turntable glass" id="turntable">
-            <div class="platter-wrap">
-                <div class="platter" id="dropZone">
-                    <div class="record" id="record">
-                        <img class="record-cover" id="recordCover" alt="" hidden>
-                        <span class="record-grooves" aria-hidden="true"></span>
-                        <span class="record-sheen" aria-hidden="true"></span>
-                        <span class="record-label" id="recordLabel" aria-hidden="true">Q</span>
-                    </div>
-                    <span class="platter-spindle" aria-hidden="true"></span>
-                </div>
-                <div class="tonearm" id="tonearm" aria-hidden="true">
-                    <span class="tonearm-pivot"></span>
-                    <span class="tonearm-bar"></span>
-                    <span class="tonearm-head"></span>
-                </div>
-            </div>
-
-            <div class="turntable-copy">
-                <p class="turntable-kicker">Tocadiscos</p>
-                <p class="turntable-status" id="turntableStatus" role="status" aria-live="polite">Arrastra un vinilo hasta el plato.</p>
-                <div class="turntable-track" id="turntableTrack" hidden>
-                    <strong id="turntableTitle"></strong>
-                    <span id="turntableArtist"></span>
-                </div>
-                <button class="play-toggle" id="playToggle" type="button" disabled aria-label="Reproducir el vinilo">
-                    <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"></path></svg>
-                    <svg id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="7" y="5" width="3.4" height="14" rx="1"></rect><rect x="13.6" y="5" width="3.4" height="14" rx="1"></rect></svg>
-                </button>
-            </div>
-        </article>
-    </aside>
+    <div class="mini-deck" id="miniDeck" data-state="idle" aria-hidden="true">
+        <span class="mini-label" id="miniLabel" aria-hidden="true"><img id="miniCover" alt="" width="300" height="300" hidden></span>
+        <div class="mini-copy">
+            <strong id="miniTitle"></strong>
+            <span id="miniArtist"></span>
+        </div>
+        <button class="mini-toggle" id="miniToggle" type="button" tabindex="-1" disabled aria-label="Reproducir el vinilo">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"></path></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1"></rect><rect x="13.7" y="5" width="3.8" height="14" rx="1"></rect></svg>
+        </button>
+    </div>
 
     <div class="yt-hidden-shell" aria-hidden="true">
         <div id="youtubeHost"></div>
@@ -2082,19 +2265,19 @@
                     <h2 id="discoModalTitle">Ficha del disco</h2>
                     <p class="disco-artist" id="discoArtist"></p>
                     <p class="disco-album" id="discoAlbum" hidden></p>
+                    <div class="disco-actions">
+                        <button class="primary-btn" id="discoPlay" type="button" disabled>Poner en el tocadiscos</button>
+                        <a class="disco-lastfm" id="discoLastFm" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                            Ver en Last.fm
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        </a>
+                    </div>
                     <p class="disco-loading" id="discoLoading" role="status">Consultando la ficha de Last.fm...</p>
                     <p class="disco-error" id="discoError" role="alert" hidden></p>
                     <button class="disco-retry" id="discoRetry" type="button" hidden>Volver a consultar</button>
                     <p class="disco-summary" id="discoSummary" hidden></p>
                     <dl class="disco-stats" id="discoStats" hidden></dl>
                     <div class="disco-tags" id="discoTags" hidden></div>
-                    <div class="disco-actions">
-                        <button class="primary-btn" id="discoPlay" type="button" disabled>Escuchar en el tocadiscos</button>
-                        <a class="disco-lastfm" id="discoLastFm" href="#" target="_blank" rel="noopener noreferrer" hidden>
-                            Ver en Last.fm
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                        </a>
-                    </div>
                 </div>
             </div>
         </div>
