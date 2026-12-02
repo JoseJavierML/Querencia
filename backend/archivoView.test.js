@@ -356,6 +356,129 @@ describe('Vista de El Archivo: tocadiscos', () => {
         expect(document.activeElement).toBe($('#playToggle'));
     });
 
+    describe('portada de la ficha al cambiar rápido de disco', () => {
+        const ART_A = 'https://is1-ssl.mzstatic.com/image/thumb/Music1/v4/aa/disco-a.jpg';
+        const ART_B = 'https://is1-ssl.mzstatic.com/image/thumb/Music2/v4/bb/disco-b.jpg';
+        let originalImage;
+        let loaders;
+
+        // Imagen falsa: guarda cada manejador asignado para poder dispararlo
+        // tarde, como haría el navegador con una descarga lenta.
+        class FakeImage {
+            constructor() {
+                this.handlers = { load: [], error: [] };
+                this.attributes = {};
+                loaders.push(this);
+            }
+
+            set onload(fn) { if (fn) this.handlers.load.push(fn); }
+
+            set onerror(fn) { if (fn) this.handlers.error.push(fn); }
+
+            set src(value) { this.attributes.src = value; }
+
+            get src() { return this.attributes.src; }
+
+            removeAttribute(name) { delete this.attributes[name]; }
+
+            finish(type = 'load') { this.handlers[type].forEach((fn) => fn()); }
+        }
+
+        const watchCoverSources = () => {
+            const seen = [];
+            const observer = new MutationObserver(() => {
+                const src = $('#discoCover').getAttribute('src');
+                if (src && !$('#discoCover').hidden) seen.push(src);
+            });
+            observer.observe($('#discoCover'), { attributes: true, attributeFilter: ['src', 'hidden'] });
+            return { seen, stop: () => observer.disconnect() };
+        };
+
+        beforeEach(() => {
+            loaders = [];
+            originalImage = window.Image;
+            window.Image = FakeImage;
+        });
+
+        afterEach(() => {
+            window.Image = originalImage;
+        });
+
+        test('al cerrar una ficha y abrir otra enseguida nunca aparece la portada del disco anterior', async () => {
+            await bootPage();
+            const coverA = `${ART_A}/600x600bb.jpg`;
+            const coverB = `${ART_B}/600x600bb.jpg`;
+            const watcher = watchCoverSources();
+
+            api.obtenerDiscoArchivo.mockResolvedValueOnce({ ...CATALOG.discos[0], coverUrl: coverA });
+            card('v1').querySelector('.sleeve').click();
+            await flush();
+
+            const loaderA = loaders.find((loader) => loader.src === coverA);
+            expect(loaderA).toBeDefined();
+            expect($('#discoCover').hidden).toBe(true);
+            expect($('#discoCoverFallback').hidden).toBe(false);
+
+            $('#discoClose').click();
+            expect($('#discoCover').hasAttribute('src')).toBe(false);
+            expect($('#discoCover').hasAttribute('srcset')).toBe(false);
+            expect($('#discoCover').hidden).toBe(true);
+
+            api.obtenerDiscoArchivo.mockResolvedValueOnce({ ...CATALOG.discos[1], coverUrl: coverB });
+            card('v2').querySelector('.sleeve').click();
+            await flush();
+
+            // La descarga del primer disco termina tarde: debe ignorarse.
+            loaderA.finish('load');
+            loaderA.finish('error');
+            expect($('#discoCover').hidden).toBe(true);
+            expect($('#discoCoverFallback').hidden).toBe(false);
+
+            const loaderB = loaders.find((loader) => loader.src === coverB);
+            loaderB.finish('load');
+
+            expect($('#discoCover').hidden).toBe(false);
+            expect($('#discoCover').getAttribute('src')).toBe(coverB);
+            expect($('#discoCoverFallback').hidden).toBe(true);
+            expect(watcher.seen.some((src) => src.startsWith(ART_A))).toBe(false);
+            watcher.stop();
+        });
+
+        test('usa la portada ya cargada en la galería como vista previa hasta que llega la grande', async () => {
+            await bootPage();
+            const galleryImage = card('v1').querySelector('.sleeve-jacket img');
+            galleryImage.dispatchEvent(new Event('load'));
+            const preview = galleryImage.getAttribute('src');
+
+            api.obtenerDiscoArchivo.mockResolvedValueOnce({ ...CATALOG.discos[0] });
+            card('v1').querySelector('.sleeve').click();
+            await flush();
+
+            expect($('#discoCover').hidden).toBe(false);
+            expect($('#discoCover').getAttribute('src')).toBe(preview);
+
+            const loader = loaders.find((item) => item.src === CATALOG.discos[0].coverUrl);
+            loader.finish('load');
+            expect($('#discoCover').getAttribute('src')).toBe(CATALOG.discos[0].coverUrl);
+        });
+
+        test('si la portada grande falla, prueba la pequeña sin dejar nada a medias', async () => {
+            await bootPage();
+            const cover = `${ART_A}/600x600bb.jpg`;
+            api.obtenerDiscoArchivo.mockResolvedValueOnce({ ...CATALOG.discos[1], coverUrl: cover });
+            card('v2').querySelector('.sleeve').click();
+            await flush();
+
+            loaders.find((loader) => loader.src === cover).finish('error');
+            const small = loaders.find((loader) => loader.src === `${ART_A}/300x300bb.jpg`);
+            expect(small).toBeDefined();
+            expect($('#discoCover').hidden).toBe(true);
+
+            small.finish('load');
+            expect($('#discoCover').getAttribute('src')).toBe(`${ART_A}/300x300bb.jpg`);
+        });
+    });
+
     test('la ficha enlaza a Apple Music y oculta cualquier enlace a otros servicios', async () => {
         await bootPage();
         api.obtenerDiscoArchivo.mockResolvedValueOnce({
