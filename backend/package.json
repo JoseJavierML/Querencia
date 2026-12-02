@@ -27,6 +27,8 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
-    "jest": "^30.5.2"
+    "@babel/plugin-transform-modules-commonjs": "^7.29.16",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2"
   }
 }
