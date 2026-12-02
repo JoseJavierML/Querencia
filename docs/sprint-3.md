@@ -15,7 +15,9 @@ La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-arc
 
 La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco.
 
-La suite automatizada queda en **22 suites y 305 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+T13 (Issue #71, rama `feat/velo-estado-reposo`) audita El Velo y le da un estado propio entre entregas: una pausa explicada, la última escucha y caminos para seguir por Querencia. T11 y T12 corresponden a los Pull Requests #68 y #70, abiertos en paralelo.
+
+La suite automatizada queda en **23 suites y 322 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -237,6 +239,25 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** [archivoView.test.js](../backend/archivoView.test.js) añade tres pruebas de regresión que sustituyen `Image` por una imagen simulada cuya carga se completa a voluntad; las tres fallan con el código anterior. `cd backend && npm test`: 22 suites y 305 tests. En el navegador, con las portadas grandes ralentizadas, la segunda ficha solo mostró su propia portada y no hubo errores en la consola.
 
+### T13 — El Velo entre entregas (Issue #71)
+
+**Qué se hizo:**
+
+- Auditoría en local de `velo.html` a 1440×900, 390×844 y 360×800 sin pieza activa y, con una pieza temporal, a ciegas y revelada. Se encontraron textos que prometían una canción diaria, dos errores en consola por el `404` sin pieza, la tarjeta de carga sustituida al instante por la del resultado, un salto de la página al enfocar la reflexión, el contador partido en móvil y el halo de la portada revelada fuera de la pantalla a 360 px.
+- Sin pieza, `GET /api/velo/today` responde `200` con `{ resting: true, lastListening }` (D-43). `VeloRepository.findLatestBefore` y `getLastListening` buscan la última entrega; el router solo revela su título, artista, portada y vinilo a quien reflexionó sobre ella.
+- [velo.html](../backend/frontend/velo.html) sustituye la tarjeta vacía por «El velo descansa»: la pausa explicada en serif, `#restLast` con la última escucha o la fecha de la última entrega con el nombre velado, y tres enlaces `.rest-path` a El Archivo, el Diario Íntimo y el Muro de Debates. En móvil la tarjeta pasa a una columna.
+- Cabecera «Escucha ciega» sin la promesa diaria; carga retrasada 0,45 s; en [velo.js](../backend/frontend/js/velo.js), enfoque de la reflexión con `preventScroll` y solo con puntero fino; contador sin salto de línea y halo de la portada acotado en móvil.
+
+**Criterios de aceptación:**
+
+- Sin pieza, la vista muestra la pausa, la última entrega según la participación y los tres caminos, sin errores en consola.
+- Los estados a ciegas y revelado conservan su comportamiento.
+- Sin desbordamiento horizontal propio a 390×844 ni a 360×800.
+
+**Evidencia:** [veloView.test.js](../backend/veloView.test.js) añade 11 pruebas con jsdom; 9 fallan con la vista anterior. El router, el servicio y el repositorio suman 7 pruebas nuevas y sustituyen la del `404`. `cd backend && npm test`: 23 suites y 322 tests. Captura del reposo a 1440×900 en [velo-reposo.png](capturas/velo-reposo.png).
+
+![El Velo en reposo](capturas/velo-reposo.png)
+
 ## Métricas antes y después del rediseño
 
 | Métrica | Antes (cajones) | Después (galería y tocadiscos) |
@@ -254,7 +275,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 322 tests y 0 fallos tras el estado entre entregas de El Velo. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -263,6 +284,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
 | Búsqueda real con iTunes | Comprobada en local con sesión: los discos buscados entran con portada, género, año y duración y suenan en el tocadiscos, sin errores en consola a 1440×900 ni a 390×844. Tras la migración, las 29 portadas de la galería cargan y ninguna pantalla menciona Last.fm. |
 | Portada de la ficha al cambiar rápido de disco | Comprobada en el navegador con las portadas de 600 px ralentizadas: al cerrar una ficha y abrir otra, solo se muestra la portada del disco abierto, primero la miniatura de la galería y después la grande. |
+| El Velo en navegador | Comprobado en local a 1440×900, 390×844 y 360×800 con un usuario y piezas temporales, borrados al terminar: reposo con la última entrega velada, reposo con la última escucha y su vinilo, pieza a ciegas sin salto de la página y pieza revelada, sin errores en consola. Con el ajuste del menú del PR #68 aplicado, ningún tamaño se desplaza en horizontal. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
 
 ## Riesgos y limitaciones
@@ -273,6 +295,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - **Dependencias externas.** iTunes y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. iTunes limita las consultas por minuto, aunque la caché de treinta días hace que cada disco se consulte muy pocas veces. Last.fm, cuya clave responde `error 33` («Pro Required»), queda desactivado por defecto desde T9.
 - **ColorThief desde un CDN.** La luz ambiental depende de `cdn.jsdelivr.net`. Si no responde, el plato usa el color latón y el resto de la vista no se ve afectado.
 - **INP del flujo de la ficha.** El nuevo tocadiscos anima más elementos: el INP del flujo «abrir ficha → reproducir» pasa de 210 a unos 300 ms en escritorio y de 170 a unos 330 ms en móvil. El flujo directo de un clic se mantiene entre 80 y 220 ms.
+- **Menú de El Velo en móvil.** El desborde horizontal del menú a 390 y 360 px lo corrige el PR #68. Hasta que se fusione, El Velo sigue desplazándose unos píxeles en horizontal en esos tamaños, aunque su contenido ya cabe.
 - **Géneros del proveedor.** Tras la migración, solo «El primer rayo de luz (Tangos)» sigue sin portada ni género. Los géneros son los de la tienda de Apple Music y no siempre coinciden con la etiqueta esperada: varias pistas de flamenco aparecen como «Pop» o «Músicas del mundo», y una como «Iberia».
 
 ## Retrospectiva

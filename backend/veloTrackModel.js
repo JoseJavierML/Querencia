@@ -106,6 +106,17 @@ const VeloRepository = {
             .lean();
     },
 
+    findLatestBefore: async (date) => {
+        if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+            return null;
+        }
+
+        return VeloTrack.findOne({ releaseDate: { $lt: date } })
+            .sort({ releaseDate: -1 })
+            .populate('vinylId', VINYL_POPULATE_FIELDS)
+            .lean();
+    },
+
     findById: async (id) => {
         if (!mongoose.isValidObjectId(id)) {
             return null;

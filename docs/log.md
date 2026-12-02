@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-02 — El Velo: estado entre entregas y pulido de la vista
+
+Issue #71, rama `feat/velo-estado-reposo`. El Velo no publica cada día a propósito, pero cuando no había pieza la vista se reducía a una tarjeta con «El velo permanece cerrado» y un enlace al muro. La auditoría en local a 1440×900, 390×844 y 360×800, con y sin pieza activa, encontró además textos que prometían «una canción al día» y pedían volver «mañana», dos errores en consola por el `404` de `GET /api/velo/today`, el campo de la reflexión enfocado al cargar con un salto de la página hasta él, el contador «0 / 5000» partido en dos líneas en móvil y el halo de la portada revelada sobresaliendo a 360 px.
+
+Sin pieza, `GET /api/velo/today` responde ahora `200` con `{ resting: true, lastListening }` (D-43). `VeloRepository.findLatestBefore` y `getLastListening` en [veloService.js](../backend/veloService.js) buscan la última entrega anterior a hoy; [veloRouter.js](../backend/veloRouter.js) solo incluye título, artista, portada y vinilo si el usuario reflexionó sobre ella, y en otro caso solo la fecha.
+
+[velo.html](../backend/frontend/velo.html) y [velo.js](../backend/frontend/js/velo.js) sustituyen el vacío por «El velo descansa»: una tarjeta en dos columnas que explica la pausa, recuerda la última escucha (o la fecha de la última entrega, con el nombre velado) y ofrece tres caminos: El Archivo, el Diario Íntimo y el Muro de Debates. La cabecera deja de prometer una canción diaria, la tarjeta de carga solo aparece si la respuesta tarda más de 0,45 s, el campo de la reflexión se enfoca sin desplazar la página y solo con puntero fino, y en móvil se corrigen el contador y el halo de la portada.
+
+[veloView.test.js](../backend/veloView.test.js) prueba la vista con jsdom en reposo, a ciegas y revelada (9 de sus 11 pruebas fallan con la vista anterior), y las suites del router, el servicio y el repositorio cubren el nuevo contrato. La suite pasa con 23 suites y 322 tests. En el navegador, en local y con datos temporales que se borraron al terminar, los cuatro casos (reposo sin participación, reposo con la última escucha, a ciegas y revelada) se vieron sin errores en consola; el estado de error solo se probó con jsdom. El desborde horizontal del menú en móvil lo corrige el PR #68; con su ajuste aplicado, la vista no se desplaza en horizontal en ninguno de los tres tamaños.
+
 ## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
 
 Pull Request #65, rama `fix/archivo-portada-ficha`. Al cerrar la ficha de un disco y abrir otro enseguida, durante unos milisegundos se veía la portada del anterior hasta que terminaba de cargar la nueva: la ficha reutilizaba la misma imagen y solo cambiaba su `src`.

@@ -234,6 +234,21 @@ const createVeloService = ({
         return { track, hasReflected, viewerId };
     };
 
+    // Entre entregas: la última pieza anterior a hoy y si el usuario la escuchó.
+    const getLastListening = async ({ email } = {}) => {
+        const viewerId = await resolveUserId(email);
+        const track = await veloRepository.findLatestBefore(getTodayStart());
+        if (!track) {
+            return { track: null, participated: false, viewerId };
+        }
+
+        const participated = (track.reflections || []).some(
+            (reflection) => String(reflection.userId) === String(viewerId)
+        );
+
+        return { track, participated, viewerId };
+    };
+
     const reflect = async ({ email, text } = {}) => {
         const normalizedText = normalizeReflection(text);
         const viewerId = await resolveUserId(email);
@@ -486,6 +501,7 @@ const createVeloService = ({
 
     return {
         getToday,
+        getLastListening,
         reflect,
         createTrack,
         listTracks,

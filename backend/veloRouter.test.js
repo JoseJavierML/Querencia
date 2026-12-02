@@ -59,6 +59,7 @@ const jsonHeaders = (token) => ({
 
 const createService = (overrides = {}) => ({
     getToday: jest.fn(),
+    getLastListening: jest.fn(),
     reflect: jest.fn(),
     createTrack: jest.fn(),
     listTracks: jest.fn(),
@@ -140,16 +141,76 @@ describe('Rutas del Velo', () => {
         expect(body.reflections[1].isMine).toBe(false);
     });
 
-    test('GET /today devuelve 404 si no hay pista programada', async () => {
+    test('GET /today responde en reposo y revela la última pieza a quien la escuchó', async () => {
         const getToday = jest.fn().mockRejectedValue(new VeloTrackNotFoundError());
-        server = await startServer(createService({ getToday }));
+        const getLastListening = jest.fn().mockResolvedValue({
+            track: createTrack({
+                vinylId: {
+                    _id: 'vinilo-1',
+                    title: 'Cantes antiguos',
+                    artist: 'La Niña de los Peines',
+                    youtubeVideoId: 'abc123DEF45'
+                }
+            }),
+            participated: true,
+            viewerId: 'usuario-1'
+        });
+        server = await startServer(createService({ getToday, getLastListening }));
 
         const { status, body } = await request('/api/velo/today', {
             headers: jsonHeaders(USER_TOKEN)
         });
 
-        expect(status).toBe(404);
-        expect(body.message).toBe('No hay una pista programada para hoy');
+        expect(status).toBe(200);
+        expect(getLastListening).toHaveBeenCalledWith({ email: 'ana@uclm.es' });
+        expect(body.resting).toBe(true);
+        expect(body.lastListening).toMatchObject({
+            releaseDate: '2026-11-05T00:00:00.000Z',
+            participated: true,
+            title: 'Una soleá sin nombre',
+            artist: 'La Niña de los Peines',
+            coverUrl: 'https://example.com/portada.jpg',
+            vinylId: 'vinilo-1'
+        });
+        expect(body.lastListening.vinyl.playable).toBe(true);
+        expect(body.lastListening).not.toHaveProperty('audioUrl');
+        expect(body.lastListening).not.toHaveProperty('reflections');
+    });
+
+    test('GET /today en reposo mantiene velada la última pieza si no se escuchó', async () => {
+        const getToday = jest.fn().mockRejectedValue(new VeloTrackNotFoundError());
+        const getLastListening = jest.fn().mockResolvedValue({
+            track: createTrack(),
+            participated: false,
+            viewerId: 'usuario-3'
+        });
+        server = await startServer(createService({ getToday, getLastListening }));
+
+        const { status, body } = await request('/api/velo/today', {
+            headers: jsonHeaders(USER_TOKEN)
+        });
+
+        expect(status).toBe(200);
+        expect(body).toEqual({
+            resting: true,
+            lastListening: { releaseDate: '2026-11-05T00:00:00.000Z', participated: false }
+        });
+    });
+
+    test('GET /today en reposo no falla si no hay historial o no se puede consultar', async () => {
+        const getToday = jest.fn().mockRejectedValue(new VeloTrackNotFoundError());
+        const getLastListening = jest.fn()
+            .mockResolvedValueOnce({ track: null, participated: false, viewerId: 'usuario-1' })
+            .mockRejectedValueOnce(new Error('sin conexión'));
+        server = await startServer(createService({ getToday, getLastListening }));
+
+        const empty = await request('/api/velo/today', { headers: jsonHeaders(USER_TOKEN) });
+        const failed = await request('/api/velo/today', { headers: jsonHeaders(USER_TOKEN) });
+
+        expect(empty.status).toBe(200);
+        expect(empty.body).toEqual({ resting: true, lastListening: null });
+        expect(failed.status).toBe(200);
+        expect(failed.body).toEqual({ resting: true, lastListening: null });
     });
 
     test('POST /today/reflect guarda el texto y devuelve la revelación completa', async () => {

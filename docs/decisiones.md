@@ -334,3 +334,11 @@ timestamp: 2026-12-02
 **Por qué:** al reutilizar una única imagen y cambiar solo su `src`, el navegador seguía mostrando el *bitmap* del disco anterior hasta decodificar el nuevo, y al cambiar rápido de disco una carga lenta podía terminar después de la siguiente apertura. Precargar fuera del DOM garantiza que solo se pinta una portada completa y del disco correcto; el contador aplica a la imagen la misma protección que `detailRequestId` da a la petición de la ficha. La miniatura de la galería ya está en la caché del navegador, así que se muestra sin esperar a la red.
 
 **Estado:** vigente desde el Pull Request #65. Las pruebas de regresión de [archivoView.test.js](../backend/archivoView.test.js) simulan la carga de la imagen para reproducir el cambio rápido de disco.
+
+## D-43 — El Velo en reposo responde `200` y solo revela la última pieza a quien la escuchó
+
+**Qué se decidió:** cuando no hay pieza para hoy, `GET /api/velo/today` responde `200` con `{ resting: true, lastListening }` en lugar de `404`. `lastListening` es la última entrega anterior a hoy (`VeloRepository.findLatestBefore`): si el usuario reflexionó sobre ella incluye `releaseDate`, `participated: true`, `title`, `artist`, `coverUrl` y el `vinyl` enlazado; si no, solo `releaseDate` y `participated: false`; si no hubo entregas o la consulta falla, `null`. `POST /api/velo/today/reflect` sigue respondiendo `404` sin pieza, y `velo.js` sigue tratando un `404` de `today` como reposo.
+
+**Por qué:** que no haya canción es parte del ritmo de El Velo, no un error, y el `404` dejaba dos errores en la consola del navegador en cada visita. Devolver la última entrega en la misma respuesta evita una segunda petición y que la vista cambie después de pintarse. La regla de revelado es la misma que la de la pieza del día: el título solo se conoce tras escuchar y reflexionar, de modo que el reposo no puede servir para levantar el velo de una pieza que el usuario no escuchó. Por eso, a quien no la escuchó solo se le muestra la fecha.
+
+**Estado:** vigente desde la Issue #71. Cubierto por `veloRouter.test.js`, `veloService.test.js`, `veloTrackModel.test.js` y `veloView.test.js`.

@@ -38,7 +38,27 @@ const toRevealedTrackResponse = (track, viewerId) => {
     }, track);
 };
 
-const toAdminTrackResponse = (track, status = track.status) => {
+// Solo quien reflexionó sobre la última pieza ve su título, artista y portada:
+// para el resto, el velo de esa pieza sigue cerrado y solo se muestra la fecha.
+const toLastListeningResponse = ({ track, participated } = {}) => {
+    if (!track) {
+        return null;
+    }
+
+    const base = { releaseDate: track.releaseDate, participated: Boolean(participated) };
+    if (!participated) {
+        return base;
+    }
+
+    return withVinyl({
+        ...base,
+        title: track.title,
+        artist: track.artist,
+        coverUrl: track.coverUrl || null
+    }, track);
+};
+
+const toAdminTrackResponse =(track, status = track.status) => {
     const reflections = Array.isArray(track.reflections) ? track.reflections : [];
 
     return withVinyl({
@@ -85,6 +105,21 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
 
     const router = express.Router();
 
+    // Que no haya pieza hoy es parte del ritmo de El Velo, no un error: se
+    // responde 200 con `resting` y, si se puede, la referencia a la última.
+    const respondResting = async (req, res) => {
+        let lastListening = null;
+        try {
+            lastListening = toLastListeningResponse(
+                await veloService.getLastListening({ email: req.user.email })
+            );
+        } catch (error) {
+            lastListening = null;
+        }
+
+        return res.status(200).json({ resting: true, lastListening });
+    };
+
     router.get('/today', authMiddleware, async (req, res) => {
         try {
             const { track, hasReflected, viewerId } = await veloService.getToday({
@@ -97,6 +132,9 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
 
             return res.status(200).json(toRevealedTrackResponse(track, viewerId));
         } catch (error) {
+            if (error instanceof VeloTrackNotFoundError) {
+                return respondResting(req, res);
+            }
             return respondWithError(res, error, 'No se pudo obtener la pista del día');
         }
     });

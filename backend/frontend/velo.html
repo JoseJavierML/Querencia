@@ -232,10 +232,15 @@
             animation: glass-bloom 1.15s cubic-bezier(0.22, 0.8, 0.28, 1) both;
         }
 
-        .loading-card,
-        .empty-card {
+        .loading-card {
             padding: 4rem 2.5rem;
             text-align: center;
+        }
+
+        /* La carga solo se deja ver si la respuesta tarda: así una respuesta
+           rápida pasa directamente al estado final, sin un fogonazo intermedio. */
+        #loadingState {
+            animation-delay: 0.45s;
         }
 
         .loading-mark {
@@ -248,33 +253,209 @@
             animation: spin 1.2s linear infinite;
         }
 
-        .loading-card p,
-        .empty-card p {
+        .loading-card p {
             font-family: 'Lora', serif;
             color: var(--text-muted);
             font-style: italic;
             line-height: 1.7;
         }
 
-        .empty-card h2 {
+        .rest-card {
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+            overflow: hidden;
+            border-radius: 20px;
+            isolation: isolate;
+        }
+
+        .rest-pause {
+            padding: 3.6rem 3.4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background:
+                radial-gradient(circle at 18% 14%, rgba(212, 175, 55, 0.13), transparent 50%),
+                radial-gradient(circle at 92% 100%, rgba(58, 10, 10, 0.4), transparent 60%);
+        }
+
+        .rest-pause .veil-glyph {
+            width: 54px;
+            height: 54px;
+            margin-bottom: 1.8rem;
+            color: var(--gold-dark);
+            opacity: 0.85;
+            animation: veil-sway 9s ease-in-out infinite;
+        }
+
+        .rest-pause h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.1rem, 3.6vw, 2.75rem);
+            font-weight: 400;
+            line-height: 1.12;
+            color: var(--gold-light);
+            text-shadow: 0 0 30px rgba(212, 175, 55, 0.1);
+            margin-bottom: 1.3rem;
+        }
+
+        .rest-lede {
+            font-family: 'Lora', serif;
+            font-size: 1.06rem;
+            line-height: 1.85;
+            color: rgba(244, 244, 245, 0.78);
+            max-width: 32rem;
+        }
+
+        .rest-note {
+            margin-top: 1.6rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.14);
+            font-family: 'Lora', serif;
+            font-size: 0.92rem;
+            font-style: italic;
+            line-height: 1.7;
+            color: var(--text-muted);
+            max-width: 30rem;
+        }
+
+        .rest-side {
+            padding: 3rem 2.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2.2rem;
+            border-left: 1px solid rgba(212, 175, 55, 0.12);
+            background: linear-gradient(180deg, rgba(6, 6, 8, 0.34), rgba(6, 6, 8, 0.12));
+        }
+
+        .rest-side .kicker {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            font-weight: 400;
+        }
+
+        .rest-last-body {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+        }
+
+        .rest-last-cover {
+            position: relative;
+            flex: 0 0 auto;
+            width: 72px;
+            height: 72px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            background:
+                radial-gradient(circle at 30% 25%, rgba(212, 175, 55, 0.16), transparent 60%),
+                linear-gradient(145deg, rgba(36, 28, 20, 0.9), rgba(12, 10, 10, 0.95));
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        }
+
+        .rest-last-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .rest-last-print {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-family: 'Playfair Display', serif;
             font-size: 2rem;
-            font-weight: 400;
-            color: var(--gold-light);
-            margin-bottom: 1rem;
+            font-style: italic;
+            color: rgba(240, 226, 182, 0.5);
         }
 
-        .empty-card .veil-glyph {
-            width: 70px;
-            height: 70px;
-            margin: 0 auto 1.6rem;
+        .rest-last.is-veiled .rest-last-print {
+            filter: blur(1.5px);
+        }
+
+        .rest-last-copy {
+            min-width: 0;
+        }
+
+        .rest-last-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            line-height: 1.3;
+            color: var(--text-main);
+            overflow-wrap: anywhere;
+        }
+
+        .rest-last-meta {
+            margin-top: 0.35rem;
+            font-family: 'Lora', serif;
+            font-size: 0.88rem;
+            font-style: italic;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .rest-last-vinyl:not(:empty) {
+            margin-top: 1rem;
+        }
+
+        .rest-paths ul {
+            list-style: none;
+            border-top: 1px solid rgba(212, 175, 55, 0.12);
+        }
+
+        .rest-path {
+            position: relative;
+            display: block;
+            padding: 0.95rem 2rem 0.95rem 0;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+            text-decoration: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .rest-path::after {
+            content: '→';
+            position: absolute;
+            right: 0.2rem;
+            top: 50%;
+            transform: translate(-4px, -50%);
             color: var(--gold-dark);
-            opacity: 0.8;
+            opacity: 0.55;
+            transition: transform 0.3s ease, opacity 0.3s ease;
         }
 
-        .empty-card .button-link {
-            display: inline-block;
-            margin-top: 1.8rem;
+        .rest-path-name {
+            display: block;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.08rem;
+            color: var(--gold-light);
+        }
+
+        .rest-path-hint {
+            display: block;
+            margin-top: 0.2rem;
+            font-family: 'Lora', serif;
+            font-size: 0.86rem;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+
+        .rest-path:hover,
+        .rest-path:focus-visible {
+            border-bottom-color: rgba(240, 226, 182, 0.4);
+        }
+
+        .rest-path:hover::after,
+        .rest-path:focus-visible::after {
+            transform: translate(0, -50%);
+            opacity: 1;
+        }
+
+        .rest-path:focus-visible {
+            outline: 1px solid rgba(240, 226, 182, 0.6);
+            outline-offset: 4px;
+            border-radius: 4px;
         }
 
         .veil-card {
@@ -1019,6 +1200,17 @@
             }
         }
 
+        @keyframes veil-sway {
+            0%, 100% {
+                transform: translateY(0);
+                opacity: 0.85;
+            }
+            50% {
+                transform: translateY(-3px);
+                opacity: 0.6;
+            }
+        }
+
         @keyframes copy-rise {
             from {
                 opacity: 0;
@@ -1201,7 +1393,6 @@
             }
 
             .loading-card,
-            .empty-card,
             .state-error {
                 padding: 2.5rem 1.3rem;
             }
@@ -1214,6 +1405,54 @@
 
             footer {
                 padding: 0 1.2rem 2rem;
+            }
+        }
+
+        /* Estado entre entregas y contador de la reflexión en pantallas estrechas. */
+        @media (max-width: 860px) {
+            .rest-card {
+                grid-template-columns: 1fr;
+            }
+
+            .rest-side {
+                border-left: none;
+                border-top: 1px solid rgba(212, 175, 55, 0.12);
+            }
+        }
+
+        @media (max-width: 620px) {
+            .rest-pause {
+                padding: 2.4rem 1.4rem 2rem;
+            }
+
+            .rest-side {
+                padding: 1.9rem 1.4rem 1.6rem;
+                gap: 1.8rem;
+            }
+
+            .rest-pause .veil-glyph {
+                width: 44px;
+                height: 44px;
+                margin-bottom: 1.3rem;
+            }
+
+            .rest-lede {
+                font-size: 1rem;
+                line-height: 1.8;
+            }
+
+            .rest-path {
+                padding: 0.85rem 1.8rem 0.85rem 0;
+            }
+
+            #blindCharCount {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+
+            /* El halo de la portada revelada sobresalía del ancho de la pantalla. */
+            .cover-aura {
+                inset: -10%;
             }
         }
 
@@ -1247,29 +1486,73 @@
 
     <main>
         <header class="page-header">
-            <p class="eyebrow">Escucha ciega diaria</p>
+            <p class="eyebrow">Escucha ciega</p>
             <h1>El Velo</h1>
-            <p class="lede">Una canción al día. Sin título, sin artista y sin portada. Solo la escucha y lo que despierte en ti antes de saber qué estás oyendo.</p>
+            <p class="lede">Una canción sin título, sin artista y sin portada, que no llega cada día sino cuando merece su tiempo. Solo la escucha y lo que despierte en ti antes de saber qué estás oyendo.</p>
         </header>
 
         <section id="loadingState" class="state-block glass" aria-live="polite">
             <div class="loading-card">
                 <div class="loading-mark" aria-hidden="true"></div>
-                <p>Preparando la pista que hoy permanece velada...</p>
+                <p>Comprobando si hay una pieza tras el velo...</p>
             </div>
         </section>
 
-        <section id="emptyState" class="state-block glass" hidden>
-            <div class="empty-card">
-                <svg class="veil-glyph" viewBox="0 0 64 64" aria-hidden="true">
-                    <path d="M8 20c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
-                    <path d="M8 32c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
-                    <path d="M8 44c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
-                </svg>
-                <h2>El velo permanece cerrado</h2>
-                <p>No hay una pista programada para hoy. Vuelve mañana: la escucha diaria merece su propio tiempo.</p>
-                <a class="button-link" href="muro.html">Volver al muro</a>
-            </div>
+        <section id="emptyState" class="state-block" aria-labelledby="restHeading" hidden>
+            <article class="rest-card glass">
+                <div class="rest-pause">
+                    <svg class="veil-glyph" viewBox="0 0 64 64" aria-hidden="true">
+                        <path d="M8 20c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+                        <path d="M8 32c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+                        <path d="M8 44c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+                    </svg>
+                    <p class="kicker">Entre entregas</p>
+                    <h2 id="restHeading">El velo descansa</h2>
+                    <p class="rest-lede">El Velo no publica cada día, y es a propósito. Cada pieza llega con su tiempo para escucharla entera y con atención, no para pasar enseguida a la siguiente.</p>
+                    <p class="rest-note">No hay cuenta atrás: la próxima aparecerá aquí, sin aviso, cuando llegue.</p>
+                </div>
+
+                <div class="rest-side">
+                    <section id="restLast" class="rest-last" aria-labelledby="restLastLabel" hidden>
+                        <p id="restLastLabel" class="kicker"></p>
+                        <div class="rest-last-body">
+                            <div class="rest-last-cover">
+                                <span id="restLastFallback" class="rest-last-print" aria-hidden="true">Q</span>
+                                <img id="restLastCover" alt="" hidden>
+                            </div>
+                            <div class="rest-last-copy">
+                                <p id="restLastTitle" class="rest-last-title"></p>
+                                <p id="restLastMeta" class="rest-last-meta"></p>
+                            </div>
+                        </div>
+                        <div id="restLastVinyl" class="rest-last-vinyl qv-vinyl-slot"></div>
+                    </section>
+
+                    <div class="rest-paths">
+                        <h3 class="kicker" id="restPathsHeading">Mientras tanto</h3>
+                        <ul aria-labelledby="restPathsHeading">
+                            <li>
+                                <a class="rest-path" href="archivo.html">
+                                    <span class="rest-path-name">El Archivo</span>
+                                    <span class="rest-path-hint">Pon un vinilo en el tocadiscos y escúchalo entero, sin prisa.</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="rest-path" href="diario.html">
+                                    <span class="rest-path-name">Diario Íntimo</span>
+                                    <span class="rest-path-hint">Escribe lo que te dejó la última escucha.</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="rest-path" href="muro.html">
+                                    <span class="rest-path-name">Muro de Debates</span>
+                                    <span class="rest-path-hint">Lee otras escuchas y responde con calma.</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </article>
         </section>
 
         <section id="errorState" class="state-block glass" hidden>
