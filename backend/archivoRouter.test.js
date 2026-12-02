@@ -1,5 +1,5 @@
 const express = require('express');
-const { createArchivoRouter } = require('./archivoRouter');
+const { createArchivoRouter, CONFIGURATION_FAILURE_MESSAGE } = require('./archivoRouter');
 const {
     ArchivoValidationError,
     ArchivoNotFoundError,
@@ -22,12 +22,13 @@ const authMiddleware = (req, res, next) => {
     });
 };
 
-const startServer = (archivoService) => new Promise((resolve) => {
+const startServer = (archivoService, logger = { error: jest.fn() }) => new Promise((resolve) => {
     const app = express();
     app.use(express.json());
     app.use('/api/archivo', createArchivoRouter({
         archivoService,
-        authMiddleware
+        authMiddleware,
+        logger
     }));
 
     const server = app.listen(0, () => resolve(server));
@@ -255,6 +256,24 @@ describe('Rutas de El Archivo', () => {
         });
 
         expect(status).toBe(expectedStatus);
+    });
+
+    test('no revela al cliente la configuración interna cuando falta la clave del proveedor', async () => {
+        const internalDetail = 'LASTFM_API_KEY no está configurada';
+        const logger = { error: jest.fn() };
+        const searchVinyl = jest.fn().mockRejectedValue(new ArchivoConfigurationError(internalDetail));
+        server = await startServer(createService({ searchVinyl }), logger);
+
+        const { status, body } = await request('/api/archivo/buscar', {
+            method: 'POST',
+            headers: jsonHeaders(USER_TOKEN),
+            body: JSON.stringify({ query: 'La leyenda del tiempo' })
+        });
+
+        expect(status).toBe(503);
+        expect(body).toEqual({ message: CONFIGURATION_FAILURE_MESSAGE });
+        expect(JSON.stringify(body)).not.toMatch(/LASTFM|API_KEY|\.env/i);
+        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining(internalDetail));
     });
 
     test('devuelve 400 cuando la búsqueda no es válida', async () => {

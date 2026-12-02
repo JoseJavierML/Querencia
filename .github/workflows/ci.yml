@@ -56,6 +56,8 @@ jobs:
           EMAIL_USER: "pc4894396@gmail.com"
           EMAIL_PASS: "${{ secrets.EMAIL_PASS }}"
           BACKEND_URL: "https://querencia-511207.ew.r.appspot.com"
+          LASTFM_API_KEY: "${{ secrets.LASTFM_API_KEY }}"
+          YOUTUBE_API_KEY: "${{ secrets.YOUTUBE_API_KEY }}"
         EOF
 
     - name: ☁️ Autenticar en Google Cloud
