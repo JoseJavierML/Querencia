@@ -29,20 +29,17 @@ const normalizeVinyl = (vinyl) => {
 };
 
 const flattenCatalog = (payload) => {
-    const cajones = Array.isArray(payload && payload.cajones) ? payload.cajones : [];
+    const discos = Array.isArray(payload && payload.discos) ? payload.discos : [];
     const seen = new Set();
     const vinyls = [];
 
-    cajones.forEach((cajon) => {
-        const list = cajon && Array.isArray(cajon.vinilos) ? cajon.vinilos : [];
-        list.forEach((vinyl) => {
-            const normalized = normalizeVinyl(vinyl);
-            if (!normalized || seen.has(normalized._id)) {
-                return;
-            }
-            seen.add(normalized._id);
-            vinyls.push(normalized);
-        });
+    discos.forEach((vinyl) => {
+        const normalized = normalizeVinyl(vinyl);
+        if (!normalized || seen.has(normalized._id)) {
+            return;
+        }
+        seen.add(normalized._id);
+        vinyls.push(normalized);
     });
 
     return vinyls.sort((left, right) => (
@@ -59,7 +56,7 @@ const loadCatalog = async () => {
         return catalogCache;
     }
     if (!catalogPromise) {
-        catalogPromise = api.listarVinilosArchivo()
+        catalogPromise = api.listarCatalogoArchivo()
             .then((payload) => {
                 catalogCache = flattenCatalog(payload);
                 return catalogCache;
@@ -273,7 +270,7 @@ const createVinylPicker = ({
         }
 
         if (loading) {
-            renderMessage('Abriendo los cajones de El Archivo...');
+            renderMessage('Abriendo El Archivo...');
             return;
         }
 

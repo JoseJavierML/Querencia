@@ -122,15 +122,14 @@ export const api = {
         }
     ),
 
-    listarCajonesArchivo: (agrupacion = 'genero') => fetchAPI(
-        `/archivo/cajones?agrupar=${encodeURIComponent(agrupacion)}`,
-        { method: 'GET' }
-    ),
+    listarCatalogoArchivo: ({ genre, artist } = {}) => {
+        const params = new URLSearchParams();
+        if (genre) params.set('genero', genre);
+        if (artist) params.set('artista', artist);
+        const query = params.toString();
 
-    listarVinilosArchivo: () => fetchAPI(
-        '/archivo/cajones?agrupar=artista',
-        { method: 'GET' }
-    ),
+        return fetchAPI(`/archivo/discos${query ? `?${query}` : ''}`, { method: 'GET' });
+    },
 
     obtenerDiscoArchivo: (id) => fetchAPI(
         `/archivo/disco/${encodeURIComponent(id)}`,
