@@ -13,9 +13,9 @@ El Sprint 3 tiene tres partes. La primera (T1–T5) es un refactor interno del M
 
 La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`) rediseña El Archivo. Los cajones apilados se sustituyen por una galería de portadas servida por `GET /api/archivo/discos`, que reemplaza a `GET /api/archivo/cajones`, y el tocadiscos se rehace con un plato que gira a 33⅓ RPM con inercia, un brazo sincronizado con la reproducción y luz ambiental tomada de la portada. El buscador (#58), la ficha del álbum y la reproducción por YouTube (#55) conservan su comportamiento.
 
-La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco.
+La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco. T12 (rama `feat/estante-cola-tocadiscos`) añade bajo el tocadiscos un estante de escucha con la cola de discos en espera.
 
-La suite automatizada queda en **22 suites y 305 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+La suite automatizada queda en **23 suites y 323 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -237,6 +237,27 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** [archivoView.test.js](../backend/archivoView.test.js) añade tres pruebas de regresión que sustituyen `Image` por una imagen simulada cuya carga se completa a voluntad; las tres fallan con el código anterior. `cd backend && npm test`: 22 suites y 305 tests. En el navegador, con las portadas grandes ralentizadas, la segunda ficha solo mostró su propia portada y no hubo errores en la consola.
 
+### T12 — Estante de escucha bajo el tocadiscos
+
+**Qué se hizo:**
+
+- [archivo.html](../backend/frontend/archivo.html) añade bajo el tocadiscos el estante `#listeningShelf`: una tabla de madera oscura a juego con el plinto, con canto de latón y títulos en serif. Cada funda en espera muestra su ordinal (`1.º`, `2.º`…), la portada, el título y los botones para adelantarla, retirarla o retrasarla. Vacío, el estante muestra una indicación breve, distinta en pantallas táctiles.
+- [listeningShelf.js](../backend/frontend/js/listeningShelf.js) contiene el modelo de la cola (`createListeningQueue`), que admite hasta 12 discos con audio, rechaza duplicados, reordena por hueco de destino y se guarda en `localStorage` con la clave `querencia_estante`. También contiene el pintado (`renderShelf`) y el cálculo del hueco al arrastrar (`dropIndexFromPoint` y `markDropIndex`).
+- [archivoGallery.js](../backend/frontend/js/archivoGallery.js) añade a cada funda con audio el botón `.sleeve-queue` («+», o «✓» si el disco ya espera). Con ratón asoma al pasar por la funda o al llegar con el teclado; en pantallas táctiles está siempre visible. La ficha del disco suma el botón «Añadir al estante» (`#discoQueue`).
+- [archivo.js](../backend/frontend/js/archivo.js) conecta el estante. Las portadas se arrastran de la galería al estante y las fundas se arrastran dentro del estante para reordenarlas, con una línea de latón en el hueco de destino. Pulsar una funda, o arrastrarla al plato, la pone a sonar y la retira del estante. Al terminar el disco que suena, el primero del estante sube al plato. Los duplicados, los discos sin audio y el estante lleno se avisan en `#shelfStatus`.
+- En escritorio, la columna del tocadiscos acompaña el desplazamiento como antes, y `fitStickyDeck` ajusta su `top` para que el tocadiscos y el estante quepan juntos en la ventana. En móvil, el estante se apila bajo el tocadiscos; en pantallas táctiles, sus controles miden 30 px.
+
+**Criterios de aceptación:**
+
+- Un disco con audio entra en el estante arrastrándolo, con el botón «+» de la funda o desde la ficha, y nunca aparece dos veces.
+- Las fundas muestran su orden y se reordenan arrastrándolas o con las flechas; «×» las retira.
+- Pulsar una funda o soltarla en el plato la reproduce al momento.
+- Al terminar un disco suena el primero del estante.
+- La cola se conserva al recargar la página.
+- En escritorio, la columna del tocadiscos con el estante no queda cortada al desplazarse; a 390×844 y 360×800 no hay desbordamiento horizontal.
+
+**Evidencia:** [listeningShelf.test.js](../backend/listeningShelf.test.js) cubre la cola (añadir, duplicados, discos sin audio, límite, reordenar, retirar, avance, persistencia, sincronización con el catálogo y almacenamiento bloqueado) y el pintado. [archivoView.test.js](../backend/archivoView.test.js) añade diez casos: el estado vacío, el botón «+», la ficha, el arrastre de la galería al estante sin duplicados, la reordenación por botones y por arrastre, retirar, poner una funda en el plato con un toque o arrastrándola, el avance automático al terminar el disco y la persistencia al recargar. `cd backend && npm test`: 23 suites y 323 tests. Captura de escritorio en [capturas/estante-tocadiscos.png](capturas/estante-tocadiscos.png).
+
 ## Métricas antes y después del rediseño
 
 | Métrica | Antes (cajones) | Después (galería y tocadiscos) |
@@ -254,7 +275,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 323 tests y 0 fallos tras el estante de escucha. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -263,6 +284,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
 | Búsqueda real con iTunes | Comprobada en local con sesión: los discos buscados entran con portada, género, año y duración y suenan en el tocadiscos, sin errores en consola a 1440×900 ni a 390×844. Tras la migración, las 29 portadas de la galería cargan y ninguna pantalla menciona Last.fm. |
 | Portada de la ficha al cambiar rápido de disco | Comprobada en el navegador con las portadas de 600 px ralentizadas: al cerrar una ficha y abrir otra, solo se muestra la portada del disco abierto, primero la miniatura de la galería y después la grande. |
+| Estante de escucha en navegador | Comprobado en local con sesión de prueba a 1440×900: arrastre de la galería al estante, botón «+», aviso de duplicado, reordenación arrastrando, persistencia al recargar y columna del tocadiscos fija al desplazarse, sin salirse de la ventana. A 1366×768, la columna se fija por su borde inferior y no queda cortada. A 390×844 y 360×800, con emulación táctil: sin desbordamiento horizontal, controles de 30 px y sin errores en la consola. El avance automático al terminar un disco se comprobó solo con jsdom. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
 
 ## Riesgos y limitaciones
@@ -273,6 +295,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - **Dependencias externas.** iTunes y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. iTunes limita las consultas por minuto, aunque la caché de treinta días hace que cada disco se consulte muy pocas veces. Last.fm, cuya clave responde `error 33` («Pro Required»), queda desactivado por defecto desde T9.
 - **ColorThief desde un CDN.** La luz ambiental depende de `cdn.jsdelivr.net`. Si no responde, el plato usa el color latón y el resto de la vista no se ve afectado.
 - **INP del flujo de la ficha.** El nuevo tocadiscos anima más elementos: el INP del flujo «abrir ficha → reproducir» pasa de 210 a unos 300 ms en escritorio y de 170 a unos 330 ms en móvil. El flujo directo de un clic se mantiene entre 80 y 220 ms.
+- **Estante solo en este navegador.** La cola del estante se guarda en `localStorage`: no se comparte entre navegadores ni dispositivos y se pierde si se borran los datos del sitio (D-42).
 - **Géneros del proveedor.** Tras la migración, solo «El primer rayo de luz (Tangos)» sigue sin portada ni género. Los géneros son los de la tienda de Apple Music y no siempre coinciden con la etiqueta esperada: varias pistas de flamenco aparecen como «Pop» o «Músicas del mundo», y una como «Iberia».
 
 ## Retrospectiva
@@ -298,5 +321,6 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - Dar de alta los secretos `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en el repositorio para que el despliegue resuelva el audio con YouTube Data API.
 - Revisar a mano los géneros que asigna Apple Music y completar la portada del disco sin coincidencia.
 - Añadir una prueba de humo sobre la URL pública al final del job `deploy`.
+- Comprobar en el navegador el avance automático del estante con un disco que suene completo.
 - Decidir si se migra la sesión a JWT stateless o se mantiene la sesión en memoria con una configuración de una sola instancia.
 - Completar las verificaciones heredadas del Sprint 1 y del Sprint 2: correo real, primer administrador, endpoint de usuario activo y Pull requests de GitHub.

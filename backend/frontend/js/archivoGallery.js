@@ -55,7 +55,25 @@ const createJacket = (disc) => {
     return jacket;
 };
 
-export const createSleeveCard = (disc, { highlighted = false } = {}) => {
+// Acción rápida para dejar el disco en el estante sin arrastrarlo: la usan el
+// teclado y las pantallas táctiles. Marca si el disco ya espera turno.
+export const setQueueButtonState = (button, title, queued) => {
+    button.classList.toggle('is-queued', queued);
+    button.textContent = queued ? '✓' : '+';
+    const label = queued ? `${title} ya está en el estante` : `Añadir ${title} al estante`;
+    button.setAttribute('aria-label', label);
+    button.title = queued ? 'Ya está en el estante' : 'Añadir al estante';
+};
+
+const createQueueButton = (disc, queued) => {
+    const button = element('button', 'sleeve-queue');
+    button.type = 'button';
+    button.dataset.action = 'queue';
+    setQueueButtonState(button, disc.title, queued);
+    return button;
+};
+
+export const createSleeveCard = (disc, { highlighted = false, queued = false } = {}) => {
     const playable = isPlayable(disc);
     const titleId = `sleeve-title-${disc._id}`;
 
@@ -102,15 +120,21 @@ export const createSleeveCard = (disc, { highlighted = false } = {}) => {
     }
 
     item.appendChild(sleeve);
+    if (playable) {
+        item.appendChild(createQueueButton(disc, queued));
+    }
     item.appendChild(meta);
     item.appendChild(put);
     return item;
 };
 
-export const renderGallery = (list, discs, { highlightId = null } = {}) => {
+export const renderGallery = (list, discs, { highlightId = null, isQueued = () => false } = {}) => {
     const fragment = document.createDocumentFragment();
     discs.forEach((disc) => {
-        fragment.appendChild(createSleeveCard(disc, { highlighted: disc._id === highlightId }));
+        fragment.appendChild(createSleeveCard(disc, {
+            highlighted: disc._id === highlightId,
+            queued: isQueued(disc._id)
+        }));
     });
     list.replaceChildren(fragment);
 };

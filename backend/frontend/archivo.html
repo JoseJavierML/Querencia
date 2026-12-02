@@ -1244,6 +1244,69 @@
             cursor: not-allowed;
         }
 
+        /* Acción rápida «Añadir al estante», en la esquina de la funda. */
+        .sleeve-queue {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.45rem;
+            z-index: 3;
+            display: grid;
+            place-items: center;
+            width: 2.1rem;
+            height: 2.1rem;
+            padding: 0;
+            border: 1px solid rgba(240, 226, 182, 0.45);
+            border-radius: 50%;
+            background: rgba(14, 12, 9, 0.82);
+            color: var(--gold-light);
+            font-family: 'Lora', serif;
+            font-size: 1.15rem;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+            transition: opacity 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .sleeve-queue:hover,
+        .sleeve-queue:focus-visible {
+            border-color: var(--gold-light);
+            background: rgba(62, 47, 22, 0.95);
+            outline: none;
+        }
+
+        .sleeve-queue.is-queued {
+            background: linear-gradient(145deg, #e2c77a, #a7822f);
+            color: #1a1208;
+            font-size: 0.9rem;
+        }
+
+        /* Con ratón, el botón asoma al pasar por la funda o al llegar con el teclado. */
+        @media (hover: hover) {
+            .sleeve-item:not(:hover):not(:focus-within) .sleeve-queue:not(.is-queued) {
+                opacity: 0;
+            }
+        }
+
+        .disco-queue {
+            min-height: 2.6rem;
+            padding: 0.6rem 1.1rem;
+            border: 1px solid rgba(212, 175, 55, 0.34);
+            border-radius: 999px;
+            background: rgba(14, 12, 9, 0.7);
+            color: var(--gold-light);
+            font-family: 'Lora', serif;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .disco-queue:hover,
+        .disco-queue:focus-visible {
+            background: rgba(212, 175, 55, 0.14);
+            border-color: var(--gold-light);
+            outline: none;
+        }
+
         .sleeve-put:disabled::before {
             opacity: 0.35;
         }
@@ -1304,7 +1367,8 @@
         .deck {
             grid-area: deck;
             position: sticky;
-            top: 6.6rem;
+            /* archivo.js baja este valor si el tocadiscos y el estante no caben en la ventana. */
+            top: var(--deck-top, 6.6rem);
             z-index: 3;
             --ambient: rgb(184 147 69);
             --arm-speed: 1.25s;
@@ -1772,6 +1836,289 @@
             color: var(--danger);
         }
 
+        /* ---------- Estante de escucha ---------- */
+
+        .shelf {
+            margin-top: 0.4rem;
+        }
+
+        .shelf-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0 0.2rem 0.55rem;
+        }
+
+        .shelf-heading {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.05rem;
+            font-weight: 400;
+            font-style: italic;
+            color: var(--gold-light);
+        }
+
+        .shelf-count {
+            font-family: 'Lora', serif;
+            font-size: 0.78rem;
+            font-style: italic;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Tabla de la misma madera que el plinto, con el canto delantero de latón. */
+        .shelf-board {
+            position: relative;
+            min-height: 9.4rem;
+            padding: 0.4rem 0.45rem 1rem;
+            border-radius: 8px;
+            background:
+                radial-gradient(120% 90% at 25% 0%, rgba(255, 214, 170, 0.08), transparent 60%),
+                repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 6px),
+                linear-gradient(176deg, #3f2615, #2a170b 60%, #20120a);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 226, 190, 0.16),
+                inset 0 -0.55rem 0 #120a05,
+                inset 0 -0.7rem 0 rgba(212, 175, 55, 0.55),
+                0 0 0 1px rgba(0, 0, 0, 0.7),
+                0 22px 40px -20px rgba(0, 0, 0, 0.9);
+            transition: box-shadow 0.25s ease;
+        }
+
+        .shelf.is-drag-over .shelf-board {
+            box-shadow:
+                inset 0 1px 0 rgba(255, 226, 190, 0.16),
+                inset 0 -0.55rem 0 #120a05,
+                inset 0 -0.7rem 0 rgba(240, 226, 182, 0.9),
+                0 0 0 1px var(--gold-light),
+                0 0 26px rgba(212, 175, 55, 0.25);
+        }
+
+        .shelf-list {
+            list-style: none;
+            display: flex;
+            gap: 0.7rem;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            scroll-snap-type: x proximity;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(184, 147, 69, 0.45) transparent;
+            /* Hueco arriba y a la izquierda para que el ordinal de latón no se recorte. */
+            padding: 0.55rem 0.3rem 0.4rem 0.5rem;
+            scroll-padding-left: 0.5rem;
+        }
+
+        .shelf-list:empty {
+            display: none;
+        }
+
+        .shelf-empty {
+            display: grid;
+            place-items: center;
+            min-height: 7.4rem;
+            padding: 0 1.2rem;
+            border: 1px dashed rgba(212, 175, 55, 0.28);
+            border-radius: 6px;
+            font-family: 'Lora', serif;
+            font-size: 0.84rem;
+            font-style: italic;
+            line-height: 1.5;
+            text-align: center;
+            color: rgba(240, 226, 182, 0.62);
+        }
+
+        .shelf-list:not(:empty) + .shelf-empty {
+            display: none;
+        }
+
+        .shelf-item {
+            position: relative;
+            flex: 0 0 auto;
+            width: 4.6rem;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            scroll-snap-align: start;
+            cursor: grab;
+        }
+
+        .shelf-item.is-dragging {
+            opacity: 0.35;
+        }
+
+        .shelf-item.is-flash .shelf-sleeve {
+            animation: shelf-flash 0.9s ease;
+        }
+
+        /* Indicador de posición: una línea de latón en el hueco de destino. */
+        .shelf-item.is-drop-before::before,
+        .shelf-item.is-drop-after::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 1.6rem;
+            width: 3px;
+            border-radius: 2px;
+            background: var(--gold-light);
+            box-shadow: 0 0 10px rgba(240, 226, 182, 0.7);
+        }
+
+        .shelf-item.is-drop-before::before {
+            left: -0.45rem;
+        }
+
+        .shelf-item.is-drop-after::after {
+            right: -0.45rem;
+        }
+
+        .shelf-order {
+            position: absolute;
+            top: -0.35rem;
+            left: -0.3rem;
+            z-index: 2;
+            min-width: 1.55rem;
+            padding: 0.05rem 0.3rem;
+            border-radius: 999px;
+            background: linear-gradient(145deg, #e2c77a, #a7822f);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+            font-family: 'Playfair Display', serif;
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-align: center;
+            color: #1a1208;
+        }
+
+        .shelf-sleeve {
+            position: relative;
+            display: block;
+            width: 100%;
+            aspect-ratio: 1;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 2px;
+            background: linear-gradient(140deg, #c9b38b, #a88d64 55%, #8c7350);
+            box-shadow:
+                inset 0 0 0 1px rgba(0, 0, 0, 0.28),
+                0 10px 14px -8px rgba(0, 0, 0, 0.9);
+            cursor: pointer;
+            transition: transform 0.25s ease;
+        }
+
+        .shelf-sleeve img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .shelf-print {
+            display: block;
+            padding: 0.35rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.68rem;
+            font-style: italic;
+            line-height: 1.15;
+            color: #3b2a14;
+            text-align: left;
+            overflow: hidden;
+        }
+
+        .shelf-sleeve:hover {
+            transform: translateY(-3px);
+        }
+
+        .shelf-sleeve:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 2px;
+        }
+
+        .shelf-title {
+            width: 100%;
+            overflow: hidden;
+            font-family: 'Lora', serif;
+            font-size: 0.72rem;
+            line-height: 1.2;
+            text-align: center;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--gold-light);
+        }
+
+        .shelf-controls {
+            display: flex;
+            justify-content: center;
+            gap: 0.15rem;
+        }
+
+        .shelf-control {
+            display: inline-grid;
+            place-items: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            padding: 0;
+            border: 1px solid transparent;
+            border-radius: 50%;
+            background: transparent;
+            color: rgba(240, 226, 182, 0.6);
+            font-family: 'Lora', serif;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+            transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .shelf-control:hover:not(:disabled),
+        .shelf-control:focus-visible {
+            border-color: rgba(212, 175, 55, 0.5);
+            background: rgba(212, 175, 55, 0.12);
+            color: var(--gold-light);
+            outline: none;
+        }
+
+        .shelf-control--remove:hover:not(:disabled) {
+            color: var(--danger);
+        }
+
+        .shelf-control:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
+        .shelf-status {
+            min-height: 1.3rem;
+            margin-top: 0.45rem;
+            padding: 0 0.2rem;
+            font-family: 'Lora', serif;
+            font-size: 0.78rem;
+            font-style: italic;
+            color: var(--text-muted);
+        }
+
+        .shelf-status.is-alert {
+            color: var(--gold-light);
+        }
+
+        /* En pantallas táctiles, controles del estante con más área para el dedo. */
+        @media (pointer: coarse) {
+            .shelf-item {
+                width: 5.4rem;
+            }
+
+            .shelf-control {
+                width: 1.85rem;
+                height: 1.85rem;
+            }
+        }
+
+        @keyframes shelf-flash {
+            0%, 100% { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28), 0 10px 14px -8px rgba(0, 0, 0, 0.9); }
+            40% { box-shadow: 0 0 0 2px var(--gold-light), 0 0 18px rgba(240, 226, 182, 0.6); }
+        }
+
         /* ---------- Minitocadiscos en móvil ---------- */
 
         .mini-deck {
@@ -2179,6 +2526,18 @@
                 </div>
                 <p class="deck-status" id="turntableStatus" role="status" aria-live="polite"></p>
             </div>
+
+            <section class="shelf" id="listeningShelf" aria-labelledby="shelfHeading">
+                <div class="shelf-head">
+                    <h2 class="shelf-heading" id="shelfHeading">Estante de escucha</h2>
+                    <span class="shelf-count" id="shelfCount">Vacío</span>
+                </div>
+                <div class="shelf-board" id="shelfBoard">
+                    <ol class="shelf-list" id="shelfList" aria-label="Discos en espera"></ol>
+                    <p class="shelf-empty" id="shelfEmpty">Arrastra aquí las portadas que quieras escuchar después.</p>
+                </div>
+                <p class="shelf-status" id="shelfStatus" role="status" aria-live="polite"></p>
+            </section>
         </aside>
 
         <section class="archive-collection" aria-labelledby="collectionTitle">
@@ -2267,6 +2626,7 @@
                     <p class="disco-album" id="discoAlbum" hidden></p>
                     <div class="disco-actions">
                         <button class="primary-btn" id="discoPlay" type="button" disabled>Poner en el tocadiscos</button>
+                        <button class="disco-queue" id="discoQueue" type="button" hidden>Añadir al estante</button>
                         <a class="disco-external" id="discoExternal" href="#" target="_blank" rel="noopener noreferrer" hidden>
                             Ver en Apple Music
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>

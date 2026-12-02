@@ -13,8 +13,17 @@ import {
     mergeDisc,
     normalizeCatalog
 } from './archivoCatalog.js';
-import { renderGallery, renderSkeleton } from './archivoGallery.js';
+import { renderGallery, renderSkeleton, setQueueButtonState } from './archivoGallery.js';
 import { createTurntableDeck } from './turntableDeck.js';
+import {
+    SHELF_LIMIT,
+    SHELF_MIME,
+    createListeningQueue,
+    dropIndexFromPoint,
+    markDropIndex,
+    ordinal,
+    renderShelf
+} from './listeningShelf.js';
 
 const galleryList = document.getElementById('archiveGallery');
 const genreFilters = document.getElementById('genreFilters');
@@ -74,8 +83,16 @@ const discoStats = document.getElementById('discoStats');
 const discoTags = document.getElementById('discoTags');
 const discoPlay = document.getElementById('discoPlay');
 const discoExternal = document.getElementById('discoExternal');
+const discoQueue = document.getElementById('discoQueue');
+
+const listeningShelf = document.getElementById('listeningShelf');
+const shelfList = document.getElementById('shelfList');
+const shelfEmpty = document.getElementById('shelfEmpty');
+const shelfCount = document.getElementById('shelfCount');
+const shelfStatus = document.getElementById('shelfStatus');
 
 const PUT_LABEL = 'Poner en el tocadiscos';
+const SHELF_NOTICE_MS = 4000;
 
 const deck = createTurntableDeck({
     deck: turntableDock,
@@ -92,6 +109,8 @@ const state = {
     highlightId: null,
     loaded: false,
     dragging: false,
+    dragSource: null,
+    shelfDropIndex: null,
     suppressClickUntil: 0,
     modalOpener: null,
     modalVinylId: null,
@@ -113,6 +132,9 @@ let currentVideoId = '';
 let playbackRequestId = 0;
 let autoplayHintTimer = null;
 let progressTimer = null;
+let shelfNoticeTimer = null;
+
+const queue = createListeningQueue();
 
 const matches = (query) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
 
@@ -194,7 +216,7 @@ const renderCatalog = () => {
         return;
     }
 
-    renderGallery(galleryList, visible, { highlightId: state.highlightId });
+    renderGallery(galleryList, visible, { highlightId: state.highlightId, isQueued: queue.has });
     showGalleryState('list');
 };
 
@@ -218,6 +240,8 @@ const loadCatalog = async () => {
         state.discs = normalizeCatalog(data);
         rememberDiscs();
         state.loaded = true;
+        queue.sync(state.vinyls);
+        renderShelfView();
         renderCatalog();
     } catch (error) {
         if (requestId !== loadRequestId) return;
@@ -253,17 +277,248 @@ const handleGalleryClick = (event) => {
         return;
     }
 
+    if (action.dataset.action === 'queue') {
+        addToShelf(vinyl);
+        return;
+    }
+
     openDetail(vinyl, action);
+};
+
+/* ---------- Estante de escucha ---------- */
+
+const describeShelfCount = (total) => {
+    if (total === 0) return 'Vacío';
+    return total === 1 ? '1 disco en espera' : `${total} discos en espera`;
+};
+
+const setShelfNotice = (message, tone = 'idle') => {
+    clearTimeout(shelfNoticeTimer);
+    shelfStatus.textContent = message;
+    shelfStatus.classList.toggle('is-alert', tone === 'alert');
+    if (message) {
+        shelfNoticeTimer = window.setTimeout(() => {
+            shelfStatus.textContent = '';
+            shelfStatus.classList.remove('is-alert');
+        }, SHELF_NOTICE_MS);
+    }
+};
+
+// Las marcas «+» / «✓» de la galería siguen a la cola sin repintar las portadas.
+const syncQueueMarks = () => {
+    galleryList.querySelectorAll('.sleeve-item[data-vinyl-id]').forEach((item) => {
+        const button = item.querySelector('.sleeve-queue');
+        const vinyl = state.vinyls.get(item.dataset.vinylId);
+        if (button && vinyl) {
+            setQueueButtonState(button, vinyl.title, queue.has(vinyl._id));
+        }
+    });
+    if (!discoModal.hidden && state.modalVinyl) {
+        setDiscoQueue(state.modalVinyl);
+    }
+};
+
+const renderShelfView = () => {
+    const entries = queue.list();
+    renderShelf(shelfList, entries);
+    shelfCount.textContent = describeShelfCount(entries.length);
+    shelfEmpty.textContent = matches('(pointer: coarse)')
+        ? 'Pulsa + en una portada para dejarla aquí en espera.'
+        : 'Arrastra aquí las portadas que quieras escuchar después.';
+    syncQueueMarks();
+};
+
+const shelfItem = (vinylId) => Array.from(shelfList.children)
+    .find((item) => item.dataset.vinylId === String(vinylId)) || null;
+
+const flashShelfItem = (vinylId) => {
+    const item = shelfItem(vinylId);
+    if (!item) return;
+    item.classList.remove('is-flash');
+    void item.offsetWidth;
+    item.classList.add('is-flash');
+    // Solo se desplaza el estante en horizontal: la página no salta en móvil.
+    if (typeof shelfList.scrollTo === 'function') {
+        shelfList.scrollTo({ left: Math.max(0, item.offsetLeft - shelfList.offsetLeft - 8) });
+    }
+};
+
+const addToShelf = (vinyl, position) => {
+    const title = vinyl && vinyl.title ? vinyl.title : 'Este disco';
+    const result = queue.add(vinyl, position);
+
+    if (result.status === 'added') {
+        renderShelfView();
+        flashShelfItem(vinyl._id);
+        setShelfNotice(`«${title}» espera en el estante, ${ordinal(result.index + 1)}.`);
+    } else if (result.status === 'duplicate') {
+        flashShelfItem(vinyl._id);
+        setShelfNotice(`«${title}» ya está en el estante.`, 'alert');
+    } else if (result.status === 'full') {
+        setShelfNotice(`El estante admite ${SHELF_LIMIT} discos. Retira alguno para hacer sitio.`, 'alert');
+    } else if (result.status === 'unplayable') {
+        setShelfNotice(`«${title}» no tiene audio disponible y no puede esperar turno.`, 'alert');
+    }
+    return result.status;
+};
+
+// La cola guarda título, portada y vídeo, así que el disco puede sonar aunque
+// el catálogo todavía no haya llegado.
+const resolveVinyl = (entry) => state.vinyls.get(entry._id) || entry;
+
+const focusShelfControl = (vinylId, action) => {
+    const item = shelfItem(vinylId);
+    if (!item) return;
+    // Si la flecha pulsada queda desactivada (la funda llegó a un extremo),
+    // el foco pasa a la flecha contraria para seguir moviéndola con el teclado.
+    const opposite = { left: 'right', right: 'left' }[action];
+    const candidates = [action, opposite]
+        .filter(Boolean)
+        .map((name) => item.querySelector(`[data-shelf-action="${name}"]`));
+    const target = candidates.find((button) => button && !button.disabled)
+        || item.querySelector('.shelf-control:not(:disabled)');
+    if (target) target.focus();
+};
+
+const handleShelfClick = (event) => {
+    if (Date.now() < state.suppressClickUntil) return;
+
+    const action = event.target instanceof Element ? event.target.closest('[data-shelf-action]') : null;
+    const item = action ? action.closest('.shelf-item') : null;
+    if (!item) return;
+
+    const entries = queue.list();
+    const index = entries.findIndex((entry) => entry._id === item.dataset.vinylId);
+    if (index === -1) return;
+    const entry = entries[index];
+
+    switch (action.dataset.shelfAction) {
+        case 'play':
+            playVinyl(resolveVinyl(entry));
+            break;
+        case 'left':
+        case 'right': {
+            const target = action.dataset.shelfAction === 'left' ? index - 1 : index + 2;
+            if (!queue.move(entry._id, target)) return;
+            renderShelfView();
+            const position = queue.list().findIndex((candidate) => candidate._id === entry._id);
+            setShelfNotice(`«${entry.title}» pasa a ser el ${ordinal(position + 1)}.`);
+            focusShelfControl(entry._id, action.dataset.shelfAction);
+            break;
+        }
+        case 'remove': {
+            queue.remove(entry._id);
+            renderShelfView();
+            setShelfNotice(`«${entry.title}» sale del estante.`);
+            const neighbour = shelfList.children[Math.min(index, shelfList.children.length - 1)];
+            if (neighbour) {
+                focusShelfControl(neighbour.dataset.vinylId, 'remove');
+            }
+            break;
+        }
+        default:
+            break;
+    }
+};
+
+const handleShelfDragStart = (event) => {
+    const item = event.target instanceof Element ? event.target.closest('.shelf-item') : null;
+    if (!item) return;
+
+    state.dragging = true;
+    state.dragSource = 'shelf';
+    state.suppressClickUntil = Date.now() + 400;
+    item.classList.add('is-dragging');
+    document.body.classList.add('dragging-vinyl');
+
+    if (event.dataTransfer) {
+        // copyMove: la funda puede reordenarse en el estante o caer en el plato.
+        event.dataTransfer.effectAllowed = 'copyMove';
+        try {
+            event.dataTransfer.setData('text/plain', item.dataset.vinylId);
+            event.dataTransfer.setData(SHELF_MIME, item.dataset.vinylId);
+        } catch (error) {
+            // text/plain basta para identificar el disco.
+        }
+    }
+};
+
+const clearShelfDropMarks = () => {
+    state.shelfDropIndex = null;
+    listeningShelf.classList.remove('is-drag-over');
+    markDropIndex(shelfList, null);
+};
+
+const handleShelfDragOver = (event) => {
+    // El estante vive dentro del tocadiscos: el plato no debe tratar este arrastre.
+    event.stopPropagation();
+    if (!state.dragging) return;
+
+    event.preventDefault();
+    if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = state.dragSource === 'shelf' ? 'move' : 'copy';
+    }
+    deck.setDragOver(false);
+    listeningShelf.classList.add('is-drag-over');
+
+    state.shelfDropIndex = dropIndexFromPoint(shelfList, event.clientX);
+    markDropIndex(shelfList, state.shelfDropIndex);
+};
+
+const handleShelfDragLeave = (event) => {
+    event.stopPropagation();
+    if (event.relatedTarget instanceof Node && listeningShelf.contains(event.relatedTarget)) {
+        return;
+    }
+    clearShelfDropMarks();
+};
+
+const readDraggedId = (event) => {
+    if (!event.dataTransfer) return '';
+    try {
+        return event.dataTransfer.getData(SHELF_MIME) || event.dataTransfer.getData('text/plain') || '';
+    } catch (error) {
+        return '';
+    }
+};
+
+const handleShelfDrop = (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+
+    const source = state.dragSource;
+    const position = Number.isInteger(state.shelfDropIndex) ? state.shelfDropIndex : queue.size();
+    const vinylId = readDraggedId(event);
+    clearShelfDropMarks();
+    resetDragState(true);
+
+    if (source === 'shelf') {
+        const entry = queue.list().find((candidate) => candidate._id === vinylId);
+        if (!entry || !queue.move(vinylId, position)) return;
+        renderShelfView();
+        const index = queue.list().findIndex((candidate) => candidate._id === vinylId);
+        setShelfNotice(`«${entry.title}» pasa a ser el ${ordinal(index + 1)}.`);
+        return;
+    }
+
+    const vinyl = state.vinyls.get(vinylId);
+    if (!vinyl) {
+        setShelfNotice('No se ha podido identificar el vinilo. Inténtalo de nuevo.', 'alert');
+        return;
+    }
+    addToShelf(vinyl, position);
 };
 
 /* ---------- Arrastre ---------- */
 
 const resetDragState = (suppressClick = false) => {
     state.dragging = false;
+    state.dragSource = null;
     document.body.classList.remove('dragging-vinyl');
     deck.setDragOver(false);
+    clearShelfDropMarks();
 
-    document.querySelectorAll('.sleeve-item.is-dragging').forEach((item) => {
+    document.querySelectorAll('.sleeve-item.is-dragging, .shelf-item.is-dragging').forEach((item) => {
         item.classList.remove('is-dragging');
     });
 
@@ -281,6 +536,7 @@ const handleDragStart = (event) => {
     }
 
     state.dragging = true;
+    state.dragSource = 'gallery';
     state.suppressClickUntil = Date.now() + 400;
     item.classList.add('is-dragging');
     document.body.classList.add('dragging-vinyl');
@@ -347,7 +603,8 @@ const handleTurntableDrop = (event) => {
         }
     }
 
-    const vinyl = state.vinyls.get(vinylId);
+    const queued = queue.list().find((entry) => entry._id === vinylId);
+    const vinyl = state.vinyls.get(vinylId) || queued;
     resetDragState(true);
 
     if (!vinyl) {
@@ -520,6 +777,13 @@ const handleYouTubeStateChange = (event) => {
         clearTimeout(autoplayHintTimer);
         setPlaybackState('ended');
         setTurntableMessage('El disco ha llegado a su final.', 'idle');
+
+        // Avance automático: el primero del estante sube al plato.
+        const [next] = queue.list();
+        if (next) {
+            setShelfNotice(`Sube al plato «${next.title}», el ${ordinal(1)} del estante.`);
+            playVinyl(resolveVinyl(next));
+        }
         return;
     }
 
@@ -544,6 +808,11 @@ const playVinyl = (vinyl) => {
 
     currentVinyl = vinyl;
     updateTurntableRecord(vinyl);
+
+    // Un disco que sube al plato deja su hueco en el estante.
+    if (queue.remove(vinyl._id)) {
+        renderShelfView();
+    }
 
     const videoId = getVideoId(vinyl);
     currentVideoId = videoId;
@@ -753,6 +1022,14 @@ const setDiscoPlay = (canPlay) => {
     discoPlay.textContent = canPlay ? PUT_LABEL : 'Sin audio disponible';
 };
 
+const setDiscoQueue = (vinyl) => {
+    const canQueue = Boolean(getVideoId(vinyl));
+    const queued = canQueue && queue.has(vinyl._id);
+    discoQueue.hidden = !canQueue;
+    discoQueue.disabled = queued;
+    discoQueue.textContent = queued ? 'Ya está en el estante' : 'Añadir al estante';
+};
+
 const fillQuickDetail = (vinyl) => {
     const title = vinyl.title || 'Disco sin título';
     const artist = vinyl.artist || 'Artista desconocido';
@@ -765,6 +1042,7 @@ const fillQuickDetail = (vinyl) => {
     discoAlbum.hidden = !album;
     updateDiscoCover(vinyl.coverUrl, title, { preview: galleryPreview(vinyl._id) });
     setDiscoPlay(Boolean(getVideoId(vinyl)));
+    setDiscoQueue(vinyl);
 };
 
 const resetDetailState = () => {
@@ -856,6 +1134,7 @@ const renderDetail = (disco) => {
     }
 
     setDiscoPlay(isPlayable(disco));
+    setDiscoQueue(disco);
 
     discoLoading.hidden = true;
     discoError.hidden = true;
@@ -1151,6 +1430,25 @@ const runSearch = async (rawQuery) => {
 
 /* ---------- Arranque ---------- */
 
+// En escritorio, la columna del tocadiscos acompaña el desplazamiento. Si con
+// el estante no cabe en la ventana, se fija por su borde inferior (top negativo)
+// para que nunca quede cortada.
+const DECK_STICKY_TOP = 106;
+const DECK_BOTTOM_GAP = 16;
+
+const fitStickyDeck = () => {
+    const available = window.innerHeight - turntableDock.offsetHeight - DECK_BOTTOM_GAP;
+    turntableDock.style.setProperty('--deck-top', `${Math.min(DECK_STICKY_TOP, available)}px`);
+};
+
+const observeDeckSize = () => {
+    fitStickyDeck();
+    window.addEventListener('resize', fitStickyDeck, { passive: true });
+    if (typeof window.ResizeObserver === 'function') {
+        new ResizeObserver(fitStickyDeck).observe(turntableDock);
+    }
+};
+
 const observeDeck = () => {
     if (typeof window.IntersectionObserver !== 'function') return;
 
@@ -1203,6 +1501,13 @@ const initArchivoPage = () => {
     turntableDock.addEventListener('dragleave', handleTurntableDragLeave);
     turntableDock.addEventListener('drop', handleTurntableDrop);
 
+    shelfList.addEventListener('click', handleShelfClick);
+    shelfList.addEventListener('dragstart', handleShelfDragStart);
+    listeningShelf.addEventListener('dragenter', handleShelfDragOver);
+    listeningShelf.addEventListener('dragover', handleShelfDragOver);
+    listeningShelf.addEventListener('dragleave', handleShelfDragLeave);
+    listeningShelf.addEventListener('drop', handleShelfDrop);
+
     playToggle.addEventListener('click', togglePlayback);
     miniToggle.addEventListener('click', togglePlayback);
 
@@ -1227,6 +1532,12 @@ const initArchivoPage = () => {
         loadDetail(state.modalVinylId, requestId);
     });
 
+    discoQueue.addEventListener('click', () => {
+        if (!state.modalVinyl) return;
+        addToShelf(state.modalVinyl);
+        setDiscoQueue(state.modalVinyl);
+    });
+
     discoPlay.addEventListener('click', () => {
         if (!state.modalVinyl) return;
         const vinyl = state.modalVinyl;
@@ -1240,7 +1551,9 @@ const initArchivoPage = () => {
     setPlaybackState('idle');
     setTurntableMessage(idleMessage(), 'idle');
     observeDeck();
+    observeDeckSize();
     updateMiniDeck();
+    renderShelfView();
 
     loadCatalog();
 };
