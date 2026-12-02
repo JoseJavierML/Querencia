@@ -655,20 +655,82 @@ const formatDuration = (rawDuration) => {
     return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
 };
 
-const updateDiscoCover = (coverUrl, title) => {
-    delete discoCover.dataset.retried;
-    discoCover.dataset.coverUrl = coverUrl || '';
-    if (coverUrl) {
-        discoCover.hidden = false;
-        discoCover.src = coverUrl;
-        discoCover.alt = title ? `Portada de ${title}` : 'Portada del disco';
-        discoCoverFallback.hidden = true;
-    } else {
-        discoCover.hidden = true;
-        discoCover.removeAttribute('src');
-        discoCover.alt = '';
-        discoCoverFallback.hidden = false;
+// La portada de la ficha se descarga fuera del DOM y solo se pinta cuando ha
+// cargado. Cada apertura o cierre incrementa coverToken, de modo que un
+// load/error tardío de un disco anterior nunca llega a la imagen visible.
+let coverToken = 0;
+let pendingCover = null;
+
+const cancelPendingCover = () => {
+    if (!pendingCover) return;
+    pendingCover.onload = null;
+    pendingCover.onerror = null;
+    pendingCover.removeAttribute('src');
+    pendingCover = null;
+};
+
+const clearDiscoCover = () => {
+    coverToken += 1;
+    cancelPendingCover();
+    discoCover.hidden = true;
+    discoCover.removeAttribute('src');
+    discoCover.removeAttribute('srcset');
+    discoCover.alt = '';
+    delete discoCover.dataset.coverUrl;
+    discoCoverFallback.hidden = false;
+};
+
+const showDiscoCover = (src, title) => {
+    discoCover.src = src;
+    discoCover.alt = title ? `Portada de ${title}` : 'Portada del disco';
+    discoCover.hidden = false;
+    discoCoverFallback.hidden = true;
+};
+
+// La portada de 300 px que ya muestra la galería sirve de vista previa
+// instantánea mientras llega la de 600 px.
+const galleryPreview = (vinylId) => {
+    const item = [...galleryList.querySelectorAll('.sleeve-item')]
+        .find((node) => node.dataset.vinylId === String(vinylId));
+    const jacket = item && item.querySelector('.sleeve-jacket.has-cover');
+    const image = jacket && jacket.querySelector('img');
+    return image ? image.currentSrc || image.getAttribute('src') || '' : '';
+};
+
+const updateDiscoCover = (coverUrl, title, { preview = '' } = {}) => {
+    // renderDetail vuelve a pedir la misma portada: no se reinicia la descarga.
+    if (coverUrl && discoCover.dataset.coverUrl === coverUrl) return;
+
+    clearDiscoCover();
+    if (!coverUrl) return;
+
+    const token = coverToken;
+    discoCover.dataset.coverUrl = coverUrl;
+    if (preview) {
+        showDiscoCover(preview, title);
     }
+
+    // Si el tamaño grande falla, se prueba una vez la versión pequeña.
+    const small = coverSources(coverUrl);
+    const candidates = small && small.src !== coverUrl ? [coverUrl, small.src] : [coverUrl];
+
+    const load = (index) => {
+        if (token !== coverToken || index >= candidates.length) return;
+        const loader = new window.Image();
+        pendingCover = loader;
+        loader.onload = () => {
+            if (token !== coverToken) return;
+            pendingCover = null;
+            showDiscoCover(candidates[index], title);
+        };
+        loader.onerror = () => {
+            if (token !== coverToken) return;
+            pendingCover = null;
+            load(index + 1);
+        };
+        loader.src = candidates[index];
+    };
+    load(0);
 };
 
 const createStat = (label, value) => {
@@ -701,7 +763,7 @@ const fillQuickDetail = (vinyl) => {
     discoGenre.textContent = vinyl.genre || 'Sin clasificar';
     discoAlbum.textContent = album;
     discoAlbum.hidden = !album;
-    updateDiscoCover(vinyl.coverUrl, title);
+    updateDiscoCover(vinyl.coverUrl, title, { preview: galleryPreview(vinyl._id) });
     setDiscoPlay(Boolean(getVideoId(vinyl)));
 };
 
@@ -845,6 +907,7 @@ const closeDetail = ({ focusPlay = false } = {}) => {
     if (discoModal.hidden) return;
 
     state.detailRequestId += 1;
+    clearDiscoCover();
     discoModal.hidden = true;
     discoDialog.setAttribute('aria-busy', 'false');
     document.body.classList.remove('modal-open');
@@ -1171,24 +1234,6 @@ const initArchivoPage = () => {
 
         playVinyl(vinyl);
         closeDetail({ focusPlay: true });
-    });
-
-    discoCover.addEventListener('load', () => {
-        discoCoverFallback.hidden = true;
-    });
-
-    discoCover.addEventListener('error', () => {
-        // Antes de rendirse, prueba una vez la versión pequeña de la portada:
-        // los CDN de imágenes fallan a veces solo con el tamaño grande.
-        const small = coverSources(discoCover.dataset.coverUrl || '');
-        if (small && !discoCover.dataset.retried && small.src !== discoCover.getAttribute('src')) {
-            discoCover.dataset.retried = 'true';
-            discoCover.src = small.src;
-            return;
-        }
-        discoCover.hidden = true;
-        discoCover.removeAttribute('src');
-        discoCoverFallback.hidden = false;
     });
 
     document.addEventListener('keydown', handleModalKeydown);
