@@ -9,13 +9,13 @@ timestamp: 2026-12-02
 
 ## Estado general
 
-El Sprint 3 tiene dos partes. La primera (T1–T5) es un refactor interno del MVP: no añade funcionalidades ni cambia los contratos HTTP, sino que reorganiza el código para reducir duplicación, aislar las integraciones externas, endurecer el tratamiento de errores y facilitar el mantenimiento. Se ejecutó en la rama `refactor/sprint-3` y se entregó en un único Pull Request hacia `main`. Después se integraron el buscador de El Archivo (#58) y la corrección de la búsqueda de audio en YouTube (#55).
+El Sprint 3 tiene tres partes. La primera (T1–T5) es un refactor interno del MVP: no añade funcionalidades ni cambia los contratos HTTP, sino que reorganiza el código para reducir duplicación, aislar las integraciones externas, endurecer el tratamiento de errores y facilitar el mantenimiento. Se ejecutó en la rama `refactor/sprint-3` y se entregó en un único Pull Request hacia `main`. Después se integraron el buscador de El Archivo (#58) y la corrección de la búsqueda de audio en YouTube (#55).
 
 La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`) rediseña El Archivo. Los cajones apilados se sustituyen por una galería de portadas servida por `GET /api/archivo/discos`, que reemplaza a `GET /api/archivo/cajones`, y el tocadiscos se rehace con un plato que gira a 33⅓ RPM con inercia, un brazo sincronizado con la reproducción y luz ambiental tomada de la portada. El buscador (#58), la ficha del álbum y la reproducción por YouTube (#55) conservan su comportamiento.
 
-Por último, T9 (rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos de El Archivo a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos.
+La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco.
 
-La suite automatizada queda en **22 suites y 302 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine no se ha vuelto a probar.
+La suite automatizada queda en **22 suites y 305 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -191,7 +191,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** la tabla de métricas de este documento y `cd backend && npm test`, con 20 suites y 277 tests al cerrar T8.
 
-### T9 — iTunes Search API como proveedor de metadatos y configuración segura
+### T9 — iTunes Search API como proveedor de metadatos y configuración segura (PR #64)
 
 **Qué se hizo:**
 
@@ -209,7 +209,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - Ninguna respuesta ni pantalla muestra nombres de variables internas ni referencias a Last.fm.
 - La migración se puede repetir sin cambiar el resultado.
 
-**Evidencia:** [itunesClient.test.js](../backend/itunesClient.test.js) cubre la búsqueda, la elección del álbum, el refresco por colección y por pista, la migración de fichas antiguas, el respaldo de Last.fm con su bloqueo de una hora y que la clave nunca viaja a iTunes. [migrarDiscosItunes.test.js](../backend/scripts/migrarDiscosItunes.test.js) cubre el plan de migración y su idempotencia. [archivoRouter.test.js](../backend/archivoRouter.test.js) y [archivoView.test.js](../backend/archivoView.test.js) cubren el `503` genérico y el enlace a Apple Music. `cd backend && npm test`: 22 suites y 302 tests.
+**Evidencia:** [itunesClient.test.js](../backend/itunesClient.test.js) cubre la búsqueda, la elección del álbum, el refresco por colección y por pista, la migración de fichas antiguas, el respaldo de Last.fm con su bloqueo de una hora y que la clave nunca viaja a iTunes. [migrarDiscosItunes.test.js](../backend/scripts/migrarDiscosItunes.test.js) cubre el plan de migración y su idempotencia. [archivoRouter.test.js](../backend/archivoRouter.test.js) y [archivoView.test.js](../backend/archivoView.test.js) cubren el `503` genérico y el enlace a Apple Music. `cd backend && npm test`: 22 suites y 302 tests al cerrar T9.
 
 **Resultado de la migración:**
 
@@ -219,6 +219,23 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Sin coincidencia exacta (datos conservados y enlace de búsqueda en Apple Music) | 1 |
 | Ya creadas con iTunes | 1 |
 | Con portada / con año / «Sin clasificar» entre las 29 fichas antiguas, antes → después | 14 / 0 / 29 → 28 / 28 / 1 |
+
+### T10 — Carga de la portada en la ficha del disco (PR #65)
+
+**Qué se hizo:**
+
+- Al cerrar la ficha y justo antes de rellenar la de otro disco, [archivo.js](../backend/frontend/js/archivo.js) vacía `src` y `srcset` de la portada, la oculta y muestra la funda neutra, de modo que nunca queda a la vista el *bitmap* del álbum anterior.
+- La portada de 600 px se precarga fuera de pantalla en un `Image` independiente y solo se pinta cuando ha cargado; si falla, se prueba automáticamente la de 300 px.
+- Si la tarjeta de la galería ya tiene cargada su miniatura de 300 px, la ficha la usa como vista previa instantánea mientras llega la grande.
+- Un contador incremental por apertura y cierre de la ficha descarta cualquier `onload` u `onerror` tardío de un disco anterior. La petición de los datos de la ficha ya estaba protegida por `detailRequestId`.
+
+**Criterios de aceptación:**
+
+- Al cerrar una ficha y abrir otra enseguida, nunca aparece la portada del disco anterior, aunque su descarga termine después.
+- La ficha muestra la miniatura de la galería o la funda neutra hasta que llega la portada grande.
+- Si la portada grande falla, se muestra la de 300 px.
+
+**Evidencia:** [archivoView.test.js](../backend/archivoView.test.js) añade tres pruebas de regresión que sustituyen `Image` por una imagen simulada cuya carga se completa a voluntad; las tres fallan con el código anterior. `cd backend && npm test`: 22 suites y 305 tests. En el navegador, con las portadas grandes ralentizadas, la segunda ficha solo mostró su propia portada y no hubo errores en la consola.
 
 ## Métricas antes y después del rediseño
 
@@ -237,21 +254,22 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites, 302 tests y 0 fallos tras el cambio a iTunes. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
-| Despliegue en App Engine | No se ha vuelto a probar; `backend/app.yaml` no se modificó. |
+| Despliegue en App Engine | Correcto tras las fusiones de #64 y #65: el job `deploy` terminó con éxito y la URL pública sirve `archivo.html` con la versión nueva; la API responde `401` sin sesión. |
 | El Archivo en navegador | Comprobado a 1440×900 y 390×844: vista inicial, vinilo que asoma al pasar el ratón, carga por botón y por arrastre, giro, frenada, posición del brazo, mini tocadiscos y ausencia de desbordamiento horizontal en móvil. |
 | Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
 | Búsqueda real con iTunes | Comprobada en local con sesión: los discos buscados entran con portada, género, año y duración y suenan en el tocadiscos, sin errores en consola a 1440×900 ni a 390×844. Tras la migración, las 29 portadas de la galería cargan y ninguna pantalla menciona Last.fm. |
+| Portada de la ficha al cambiar rápido de disco | Comprobada en el navegador con las portadas de 600 px ralentizadas: al cerrar una ficha y abrir otra, solo se muestra la portada del disco abierto, primero la miniatura de la galería y después la grande. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
 
 ## Riesgos y limitaciones
 
 - **Sesión en memoria.** `authMiddleware.js` sigue usando un `Map` del proceso. Es la opción más conservadora para no invalidar sesiones existentes ni alterar el despliegue actual, pero las sesiones se pierden al reiniciar o al cambiar de instancia. La migración a JWT stateless queda como debate abierto en el Pull Request y en [decisiones.md](decisiones.md).
 - **Pruebas de navegador limitadas.** Desde T8, Jest cubre el DOM de El Archivo con jsdom, pero no el resto de vistas ni el arrastre real del navegador. La extracción de `diario.js` y el cambio de MIME siguen requiriendo una pasada manual.
-- **App Engine sin revalidar.** El refactor no toca `app.yaml` ni el workflow, pero el despliegue real no se ha ejecutado después de los cambios.
+- **Despliegue sin pruebas de humo.** El workflow despliega en App Engine tras cada fusión en `main` (#64 y #65 se desplegaron con éxito), pero no ejecuta comprobaciones automáticas sobre la URL pública; su disponibilidad se revisa a mano.
 - **Dependencias externas.** iTunes y YouTube siguen siendo puntos de fallo; la caché y los errores de dominio limitan el impacto, no lo eliminan. iTunes limita las consultas por minuto, aunque la caché de treinta días hace que cada disco se consulte muy pocas veces. Last.fm, cuya clave responde `error 33` («Pro Required»), queda desactivado por defecto desde T9.
 - **ColorThief desde un CDN.** La luz ambiental depende de `cdn.jsdelivr.net`. Si no responde, el plato usa el color latón y el resto de la vista no se ve afectado.
 - **INP del flujo de la ficha.** El nuevo tocadiscos anima más elementos: el INP del flujo «abrir ficha → reproducir» pasa de 210 a unos 300 ms en escritorio y de 170 a unos 330 ms en móvil. El flujo directo de un clic se mantiene entre 80 y 220 ms.
@@ -279,6 +297,6 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - Verificar manualmente en navegador el dock global, los modales y el Diario extraído.
 - Dar de alta los secretos `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en el repositorio para que el despliegue resuelva el audio con YouTube Data API.
 - Revisar a mano los géneros que asigna Apple Music y completar la portada del disco sin coincidencia.
-- Reejecutar el despliegue en App Engine y comprobar la URL pública.
+- Añadir una prueba de humo sobre la URL pública al final del job `deploy`.
 - Decidir si se migra la sesión a JWT stateless o se mantiene la sesión en memoria con una configuración de una sola instancia.
 - Completar las verificaciones heredadas del Sprint 1 y del Sprint 2: correo real, primer administrador, endpoint de usuario activo y Pull requests de GitHub.

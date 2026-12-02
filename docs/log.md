@@ -1,8 +1,16 @@
 # Cronología
 
+## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
+
+Pull Request #65, rama `fix/archivo-portada-ficha`. Al cerrar la ficha de un disco y abrir otro enseguida, durante unos milisegundos se veía la portada del anterior hasta que terminaba de cargar la nueva: la ficha reutilizaba la misma imagen y solo cambiaba su `src`.
+
+[archivo.js](../backend/frontend/js/archivo.js) descarga ahora la portada de 600 px en una imagen fuera del DOM y solo la pinta cuando ha cargado; si falla, prueba una vez la de 300 px. Al cerrar la ficha y antes de rellenar la de otro disco, `clearDiscoCover` vacía `src` y `srcset`, oculta la imagen y muestra la funda neutra. Mientras llega la portada grande se reutiliza como vista previa la miniatura de 300 px que la galería ya tenía cargada. Un contador incremental por apertura y cierre descarta cualquier `load` o `error` tardío de un disco anterior, igual que `detailRequestId` ya hacía con la petición de la ficha.
+
+[archivoView.test.js](../backend/archivoView.test.js) añade tres pruebas de regresión con una imagen simulada cuya carga se completa a voluntad: abrir un disco, cerrarlo y abrir otro antes de que cargue la primera portada; la vista previa de la galería, y el respaldo de 300 px. Las tres fallan con el código anterior. La suite pasa con 22 suites y 305 tests, y el cambio se comprobó también en el navegador con la descarga de portadas ralentizada.
+
 ## 2026-12-02 — El Archivo: iTunes Search API como proveedor de metadatos
 
-Rama `fix/archivo-busqueda-itunes`. La búsqueda real de El Archivo fallaba: la clave de Last.fm del entorno respondía `error 33` («Pro Required») no solo en `track.search`, sino también en `album.search`, `artist.search`, `album.getinfo`, `track.getInfo` y `artist.getinfo`, y Last.fm ya no permite crear claves nuevas sin suscripción. Una clave inventada devuelve `error 10`, de modo que la clave era válida pero estaba bloqueada para todos los métodos.
+Pull Request #64, rama `fix/archivo-busqueda-itunes`. La búsqueda real de El Archivo fallaba: la clave de Last.fm del entorno respondía `error 33` («Pro Required») no solo en `track.search`, sino también en `album.search`, `artist.search`, `album.getinfo`, `track.getInfo` y `artist.getinfo`, y Last.fm ya no permite crear claves nuevas sin suscripción. Una clave inventada devuelve `error 10`, de modo que la clave era válida pero estaba bloqueada para todos los métodos.
 
 El nuevo adaptador [itunesClient.js](../backend/itunesClient.js) consulta la API pública de búsqueda de iTunes, que no necesita clave, y traduce cada álbum o canción al mismo formato que producía Last.fm: el modelo `Vinyl`, la caché y la respuesta `{ disco, cached, created, stale }` no cambian. [metadataProvider.js](../backend/metadataProvider.js) decide el proveedor: iTunes es el principal en las búsquedas y en el refresco de fichas, y Last.fm queda como respaldo desactivado salvo que `ARCHIVO_LASTFM_ENABLED` lo habilite. Si Last.fm responde `error 33`, se deja de consultar durante una hora.
 

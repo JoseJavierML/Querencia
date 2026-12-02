@@ -7,7 +7,7 @@ timestamp: 2026-11-22
 
 # Sprint 2
 
-> **Cierre y traspaso.** El Sprint 2 queda funcionalmente cerrado. El Sprint 3 ([sprint-3.md](sprint-3.md)) aplica un refactor interno sin funcionalidades nuevas: validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend. Después rediseña El Archivo y sustituye los cajones descritos aquí por una galería de portadas. La suite actual es de 20 suites y 277 tests.
+> **Cierre y traspaso.** El Sprint 2 queda funcionalmente cerrado. El Sprint 3 ([sprint-3.md](sprint-3.md)) aplica un refactor interno sin funcionalidades nuevas: validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend. Después rediseña El Archivo y sustituye los cajones descritos aquí por una galería de portadas, y cambia el proveedor de metadatos de Last.fm a iTunes Search API. La suite actual es de 22 suites y 305 tests.
 
 ## Estado general
 
