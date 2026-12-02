@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-02 — Rediseño de El Archivo: galería de portadas y tocadiscos 33⅓
+
+Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`. Antes de tocar el código se tomó una línea base de El Archivo con capturas a 1440×900 y 390×844 y con Lighthouse: Performance 97 en escritorio y 90 en móvil, CLS de 0,115 y 0,063, LCP móvil de 3,4 s y dos errores `404` del favicon. Para escuchar un disco hacían falta dos clics, o desplazarse y dos toques en móvil, donde el arrastre no funcionaba.
+
+El backend sustituye `GET /api/archivo/cajones` por `GET /api/archivo/discos`, que devuelve `{ total, generos, discos }` ordenado por artista y título, con el año de publicación extraído por `extractReleaseYear`. `api.js` expone `listarCatalogoArchivo`, y `vinylPicker.js` y `seedVinyls.js` leen el nuevo catálogo.
+
+La vista cambia los cajones por una galería de portadas en carga diferida, con título, artista, género y año, el vinilo que asoma al pasar el ratón, filtros por género, estados de carga, vacío y error con reintento, y el botón «Poner en el tocadiscos» en cada tarjeta y en la ficha. El tocadiscos se rehace con plinto de madera, plato estroboscópico, vinilo con surcos, galleta con la portada (D-34), brazo con aguja y luz ambiental con ColorThief. El giro sigue un modelo propio a 33⅓ RPM con aceleración de 1,2 s y frenada de 1,9 s (D-36). En móvil, un mini tocadiscos fijo permite pausar cuando el plato queda fuera de la pantalla. El buscador (#58), la ficha y la reproducción por YouTube (#55) no cambian de comportamiento.
+
+La vista se verificó en el navegador en los dos tamaños y se repitió Lighthouse. Los saltos de maquetación restantes se corrigieron reservando espacio para la cabecera de sesión, los filtros, las fundas de espera y el texto del tocadiscos, y colocando los botones de la ficha antes del contenido de Last.fm. Resultado final: Performance 100 y 98, CLS de 0,005 y 0,028, CLS del flujo «ficha → reproducir» en móvil de 0,208 a 0,002, LCP móvil de 1,8 s y ningún error propio en consola. Se añaden pruebas del frontend con jsdom (D-37) y la suite pasa de 16 suites y 222 tests a **20 suites y 277 tests pasados**. La búsqueda real contra Last.fm no se pudo comprobar en local porque la clave del entorno responde `error 33` a `track.search`; el buscador se verificó con respuestas simuladas.
+
 ## 2026-11-28 — Buscador de El Archivo
 
 Rama `feat/buscador-archivo`. El Archivo deja de depender solo de los cajones para encontrar un disco. `api.buscarArchivo` envía `POST /api/archivo/buscar` con una consulta libre, o con artista y título cuando llegan los dos juntos, y reutiliza la sesión del resto de la API. `archivo.html` añade el formulario encima del conmutador «Por género» / «Por artista», con estados de carga, resultado, vacío y error, y un reintento que repite la última consulta.

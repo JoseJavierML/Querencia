@@ -1,8 +1,8 @@
 ---
 type: Decisiones
 title: Decisiones técnicas detectadas
-description: Decisiones observables en el código, el README y el historial, con las incorporaciones del Sprint 2 y del refactor del Sprint 3.
-timestamp: 2026-11-22
+description: Decisiones observables en el código, el README y el historial, con las incorporaciones del Sprint 2, del refactor del Sprint 3 y del rediseño de El Archivo.
+timestamp: 2026-12-02
 ---
 
 # Decisiones
@@ -217,7 +217,7 @@ timestamp: 2026-11-22
 
 **Por qué:** ninguna de las dos fuentes cubre por sí sola la experiencia completa. Last.fm es una fuente cultural madura y con una API gratuita adecuada para un proyecto académico, pero no ofrece reproducción musical completa; YouTube permite escuchar la obra, pero sus metadatos no están pensados como catálogo. Separar ambas responsabilidades permite sustituir un proveedor sin rehacer el otro, mantener la ficha aunque el audio no se resuelva y proteger las cuotas gratuitas detrás de la autenticación. No se almacena audio ni se descargan vídeos: solo se persiste el identificador de once caracteres.
 
-**Estado:** vigente. La integración visual se completó en [archivo.html](../backend/frontend/archivo.html) y [archivo.js](../backend/frontend/js/archivo.js): los cajones consumen `GET /api/archivo/cajones`, la ficha detallada consume `GET /api/archivo/disco/:id` y el tocadiscos reproduce el `youtubeVideoId` con YouTube Iframe API. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real y audios disponibles.
+**Estado:** vigente. La integración visual se completó en [archivo.html](../backend/frontend/archivo.html) y [archivo.js](../backend/frontend/js/archivo.js): desde el rediseño del Sprint 3, la galería consume `GET /api/archivo/discos` (antes, los cajones consumían `GET /api/archivo/cajones`), la ficha detallada consume `GET /api/archivo/disco/:id` y el tocadiscos reproduce el `youtubeVideoId` con YouTube Iframe API. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real y audios disponibles.
 
 ## D-27 — MongoDB como caché persistente de El Archivo
 
@@ -274,3 +274,39 @@ timestamp: 2026-11-22
 **Por qué:** el refactor debía preservar el comportamiento del MVP y no invalidar sesiones existentes. La migración a JWT requiere una historia propia, una prueba de despliegue multiinstancia y una decisión sobre revocación y expiración. Forzarla dentro del refactor habría mezclado un cambio funcional con la reorganización interna.
 
 **Estado:** vigente durante el Sprint 3; el debate queda abierto para el siguiente sprint.
+
+## D-34 — Portada en la galleta central del vinilo, no como *picture disc*
+
+**Qué se decidió:** la portada del disco cargado se muestra en la galleta central (*center label*), recortada en círculo, y no cubriendo todo el plato como un *picture disc*. La galleta ocupa el 38 % del diámetro del vinilo: la proporción de la galleta clásica de un LP, cercana a un tercio, algo ampliada para que la portada se reconozca. A su alrededor queda el vinilo negro con surcos y brillos. Sin disco cargado, la galleta muestra el sello de Querencia.
+
+**Por qué:**
+
+1. *Percepción física del giro.* Una portada que cubre todo el plato apenas deja ver el movimiento: muchas carátulas tienen fondos lisos o simétricos y parecen quietas aunque giren. Los surcos negros con reflejos hacen visible la rotación a 33⅓ RPM, la aceleración y la frenada, y dan una referencia clara del avance del brazo fonocaptor desde el borde hasta la galleta.
+2. *Integridad de la carátula.* El eje metálico (*spindle*) atraviesa el centro y el brazo pasa por encima del disco. En un *picture disc* ambos tapan o recortan partes de la portada, a menudo el título o la cara del artista. En la galleta solo la cubre el eje, en el centro, y el brazo nunca llega a ella.
+3. *Contraste visual.* El anillo negro separa la imagen del borde estroboscópico del plato y del halo de luz ambiental, que toma su color de la misma portada. Sin esa separación, la carátula, el estroboscopio y el halo se confundían en una sola mancha de color.
+
+**Estado:** vigente. Implementado en [archivo.html](../backend/frontend/archivo.html) (`.deck-label`) y [turntableDeck.js](../backend/frontend/js/turntableDeck.js); el mini tocadiscos de móvil usa la misma galleta.
+
+## D-35 — Catálogo plano en `GET /api/archivo/discos` en lugar de cajones agrupados
+
+**Qué se decidió:** sustituir `GET /api/archivo/cajones`, que agrupaba los vinilos en el servidor por género o artista, por `GET /api/archivo/discos`, que devuelve una lista plana `{ total, generos, discos }` ordenada por artista y título. Cada disco incluye el año de publicación y la respuesta incluye el recuento por género. La agrupación y el filtrado se hacen en el cliente. La ruta antigua se retira y responde `404`.
+
+**Por qué:** la galería de portadas necesita una lista, no grupos. Mantener los cajones obligaba al cliente a aplanarlos, como ya hacía `vinylPicker.js`, y cada cambio de filtro repetía la consulta. Con una sola respuesta, el filtrado por género es inmediato y el resultado del buscador se fusiona en su sitio sin volver a pedir el catálogo. El año se calcula en el servidor para no enviar la ficha completa de Last.fm. Retirar la ruta en lugar de mantener las dos evita un contrato duplicado sin consumidores: los únicos clientes eran `archivo.js` y `vinylPicker.js`, migrados en el mismo cambio.
+
+**Estado:** vigente. Cubierto por `archivoRouter.test.js` y `archivoService.test.js`.
+
+## D-36 — Física del plato propia y luz ambiental con respaldo
+
+**Qué se decidió:** modelar el giro del plato con un módulo propio y puro, `turntableMotion.js`, aplicado con `requestAnimationFrame` y `transform: rotate()`, sin bibliotecas de animación. ColorThief se importa bajo demanda desde un CDN solo cuando se carga un disco con portada; cualquier fallo devuelve el color latón de Querencia.
+
+**Por qué:** una animación CSS `@keyframes spin` no permite detener el disco en el ángulo alcanzado ni frenarlo con inercia: al pausar, salta o se congela de golpe. Un modelo de velocidad con aceleración y frenada lineales reproduce el comportamiento de un plato real con pocas líneas y se puede probar sin navegador. Una biblioteca de animación añadiría peso a la página por una sola animación. ColorThief solo es útil cuando hay una portada que leer; cargarlo bajo demanda no penaliza la carga inicial, y el respaldo garantiza que el plato nunca quede sin luz si la portada no admite lectura de color o el CDN no responde.
+
+**Estado:** vigente. Cubierto por `turntableMotion.test.js`; con `prefers-reduced-motion` el plato no gira.
+
+## D-37 — Pruebas del frontend con jsdom fuera de la carpeta pública
+
+**Qué se decidió:** probar los módulos ES del frontend con Jest y `jest-environment-jsdom`, transformándolos con `@babel/plugin-transform-modules-commonjs` solo en las pruebas. Las suites (`archivoCatalog.test.js`, `turntableMotion.test.js` y `archivoView.test.js`) viven en `backend/`, junto al resto, y no en `backend/frontend/`.
+
+**Por qué:** hasta el Sprint 3 el frontend de El Archivo solo se verificaba a mano, y el rediseño tocaba la galería, el buscador y el tocadiscos a la vez. jsdom permite cargar el HTML real de la página con la API y YouTube simulados y comprobar la vista completa sin navegador ni red. La transformación con Babel evita convertir el frontend a CommonJS o añadir un empaquetador. `backend/frontend/` se sirve con `express.static`, de modo que una prueba guardada allí quedaría publicada.
+
+**Estado:** vigente. Las dependencias son solo de desarrollo y no afectan al despliegue.
