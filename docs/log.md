@@ -1,5 +1,9 @@
 # Cronología
 
+## 2026-12-05 — Diario: el borrador se conserva al volver del historial
+
+Pull Request #61, rama `fix/conservar-borrador-diario`, que cierra la Issue #59. Al consultar un eco del historial y volver al editor, [diario.js](../backend/frontend/js/diario.js) vaciaba el título, el texto y el vinilo del borrador: `mostrarEditor` limpiaba el selector de vinilo y el botón de volver borraba los tres campos. Se eliminan esas limpiezas y el borrador solo se vacía tras guardar con éxito. [diarioFrontend.test.js](../backend/diarioFrontend.test.js) añade ocho pruebas que cargan el módulo real con un DOM simulado: navegación, visitas repetidas, borrado de la entrada leída, guardado y errores. Sobre `main`, con el PR #68 ya fusionado, la suite pasa con 23 suites y 313 tests.
+
 ## 2026-12-02 — El Velo: estado entre entregas y pulido de la vista
 
 Issue #71, rama `feat/velo-estado-reposo`. El Velo no publica cada día a propósito, pero cuando no había pieza la vista se reducía a una tarjeta con «El velo permanece cerrado» y un enlace al muro. La auditoría en local a 1440×900, 390×844 y 360×800, con y sin pieza activa, encontró además textos que prometían «una canción al día» y pedían volver «mañana», dos errores en consola por el `404` de `GET /api/velo/today`, el campo de la reflexión enfocado al cargar con un salto de la página hasta él, el contador «0 / 5000» partido en dos líneas en móvil y el halo de la portada revelada sobresaliendo a 360 px.
@@ -8,7 +12,23 @@ Sin pieza, `GET /api/velo/today` responde ahora `200` con `{ resting: true, last
 
 [velo.html](../backend/frontend/velo.html) y [velo.js](../backend/frontend/js/velo.js) sustituyen el vacío por «El velo descansa»: una tarjeta en dos columnas que explica la pausa, recuerda la última escucha (o la fecha de la última entrega, con el nombre velado) y ofrece tres caminos: El Archivo, el Diario Íntimo y el Muro de Debates. La cabecera deja de prometer una canción diaria, la tarjeta de carga solo aparece si la respuesta tarda más de 0,45 s, el campo de la reflexión se enfoca sin desplazar la página y solo con puntero fino, y en móvil se corrigen el contador y el halo de la portada.
 
-[veloView.test.js](../backend/veloView.test.js) prueba la vista con jsdom en reposo, a ciegas y revelada (9 de sus 11 pruebas fallan con la vista anterior), y las suites del router, el servicio y el repositorio cubren el nuevo contrato. La suite pasa con 23 suites y 322 tests. En el navegador, en local y con datos temporales que se borraron al terminar, los cuatro casos (reposo sin participación, reposo con la última escucha, a ciegas y revelada) se vieron sin errores en consola; el estado de error solo se probó con jsdom. El desborde horizontal del menú en móvil lo corrige el PR #68; con su ajuste aplicado, la vista no se desplaza en horizontal en ninguno de los tres tamaños.
+[veloView.test.js](../backend/veloView.test.js) prueba la vista con jsdom en reposo, a ciegas y revelada (9 de sus 11 pruebas fallan con la vista anterior), y las suites del router, el servicio y el repositorio cubren el nuevo contrato. La suite pasa con 23 suites y 322 tests en su rama, y con 25 suites y 348 tests al combinarla con `main`. En el navegador, en local y con datos temporales que se borraron al terminar, los cuatro casos (reposo sin participación, reposo con la última escucha, a ciegas y revelada) se vieron sin errores en consola; el estado de error solo se probó con jsdom. El desborde horizontal del menú en móvil lo corrige el PR #68, ya fusionado; con su ajuste, la vista no se desplaza en horizontal en ninguno de los tres tamaños.
+
+## 2026-12-02 — El Archivo: estante de escucha bajo el tocadiscos
+
+Rama `feat/estante-cola-tocadiscos`. Bajo el tocadiscos aparece un estante de madera oscura con canto de latón donde esperan turno los discos que se quieren escuchar después. Cada funda muestra su orden (`1.º`, `2.º`…), su título y tres controles: adelantar, retirar y retrasar. Vacío, el estante indica cómo llenarlo.
+
+Un disco llega al estante arrastrando su portada desde la galería, con el botón «+» de la funda o con «Añadir al estante» en la ficha. Si ya está en espera, no se duplica: la funda existente parpadea y un aviso lo indica. Las fundas se reordenan arrastrándolas dentro del estante, con una línea de latón que marca el hueco de destino, o con las flechas. Pulsar una funda o arrastrarla al plato la pone a sonar y la saca del estante, y cuando termina el disco que suena sube el primero de la cola. La cola se guarda en `localStorage` con la clave `querencia_estante`.
+
+El modelo de la cola vive en [listeningShelf.js](../backend/frontend/js/listeningShelf.js) y no depende del DOM. En escritorio, la columna del tocadiscos ya era `sticky`; ahora `archivo.js` ajusta su `top` para que el tocadiscos y el estante quepan juntos en la ventana. Se añaden [listeningShelf.test.js](../backend/listeningShelf.test.js) y diez casos en [archivoView.test.js](../backend/archivoView.test.js); la suite pasa con 24 suites y 331 tests al combinarla con `main` (D-42).
+
+## 2026-12-02 — Vistas web corregidas en móvil
+
+Issue #67, rama `fix/vistas-movil`. Se revisaron todas las vistas a 390×844 y 360×800, con y sin sesión, abriendo los modales, los formularios y los menús. El Muro desbordaba hasta 619 px: la rejilla de debates usaba `1fr` y el texto sin saltos del vinilo enlazado ensanchaba la columna. En El Velo, los enlaces del menú, centrados y sin ajuste de línea, quedaban cortados por los dos lados. En el acceso, el relleno en línea de la tarjeta dejaba los campos en unos 165 px a 360 px de ancho.
+
+Las correcciones son reglas en `@media (max-width: 480px)` (o en las consultas móviles que ya existían) sin tocar las reglas de escritorio: la rejilla del Muro pasa a `minmax(0, 1fr)`; la navegación de Muro, Diario, El Velo y administración se ajusta de línea sin partir etiquetas; el acceso y el panel de administración recortan el relleno lateral; la tabla de la cola del Velo se desplaza dentro de su tarjeta con un ancho mínimo de 40 rem; el selector de vinilos coloca la etiqueta y la ayuda en dos filas, y los controles pequeños (borrar un eco, «Leer más», «Eliminar», enlaces del menú y «Olvidé mi contraseña») ganan área táctil. El Archivo no necesitó cambios.
+
+Tras los cambios, ninguna vista tiene `scrollWidth` mayor que `clientWidth` a 390 ni a 360 px, y a 1440×900 las medidas de los controles no cambian. La suite pasa con 22 suites y 305 tests (D-41).
 
 ## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
 

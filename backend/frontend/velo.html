@@ -1349,9 +1349,16 @@
                 font-size: 1.55rem;
             }
 
+            /* Sin ajuste de línea, los enlaces centrados se cortaban por ambos lados. */
             .nav-links {
-                gap: 1rem;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                gap: 0.35rem 1.2rem;
                 font-size: 0.85rem;
+            }
+
+            .nav-link {
+                padding: 0.35rem 0;
             }
 
             .nav-actions {

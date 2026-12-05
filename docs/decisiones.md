@@ -335,6 +335,24 @@ timestamp: 2026-12-02
 
 **Estado:** vigente desde el Pull Request #65. Las pruebas de regresión de [archivoView.test.js](../backend/archivoView.test.js) simulan la carga de la imagen para reproducir el cambio rápido de disco.
 
+## D-41 — Ajustes móviles acotados a consultas de 480 px
+
+**Qué se decidió:** los arreglos de maquetación en móvil se aplican solo dentro de consultas `@media (max-width: 480px)`, o en las consultas móviles que cada vista ya tenía, sin modificar las reglas de escritorio. En los menús de navegación, los enlaces se ajustan de línea alineados a la izquierda y con `white-space: nowrap`, para que ninguna etiqueta se parta ni quede fuera de la pantalla. Las rejillas de una columna usan `minmax(0, 1fr)` en lugar de `1fr`, para que un texto sin saltos no ensanche la columna. Las tablas anchas se desplazan dentro de su propia tarjeta con un ancho mínimo, en lugar de comprimir las columnas. Los controles táctiles miden al menos unos 30 px de alto.
+
+**Por qué:** la revisión de la Issue #67 encontró que el Muro desbordaba hasta 619 px por el texto del vinilo enlazado en una rejilla `1fr`, y que El Velo cortaba los enlaces centrados por los dos lados. Limitar cada ajuste a una consulta móvil permite corregirlos sin rehacer las hojas de estilo y comprobar que a 1440×900 las medidas no cambian. Las vistas guardan los estilos en su propio `<style>`, así que cada una repite la misma pauta en lugar de compartir una regla común.
+
+**Estado:** vigente. El Archivo ya seguía esta pauta desde el rediseño del Sprint 3 (#63) y no se ha modificado. En el acceso, el relleno de la tarjeta está en línea en el HTML y la consulta móvil necesita `!important` para recortarlo.
+
+## D-42 — Cola de escucha en el cliente, persistida en `localStorage`
+
+**Qué se decidió:** el estante de escucha de El Archivo es una cola que vive solo en el navegador. [listeningShelf.js](../backend/frontend/js/listeningShelf.js) la modela sin tocar el DOM (`createListeningQueue`: `add`, `remove`, `move`, `shift` y `sync`) y la guarda en `localStorage` con la clave `querencia_estante`. Cada entrada conserva solo `_id`, título, artista, portada y `youtubeVideoId`, de modo que un disco en espera puede sonar aunque el catálogo todavía no haya llegado. Al cargar el catálogo, `sync` retira los discos que ya no existen y refresca sus datos. Solo entran discos con audio, sin duplicados y con un máximo de 12. Un disco que sube al plato sale del estante, y al recibir el estado `ENDED` de YouTube, `archivo.js` reproduce el primero de la cola.
+
+En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se calcula con `fitStickyDeck` a partir de la altura real de la columna: 106 px si el tocadiscos y el estante caben en la ventana, o un valor menor (incluso negativo) para que en pantallas bajas se fije por su borde inferior y no quede cortada.
+
+**Por qué:** la cola es una preferencia de escucha de la sesión, no un dato del archivo compartido. Guardarla en el navegador evita un modelo, un endpoint y una migración en MongoDB, y mantiene el estante disponible aunque la API tarde en responder. Separar el modelo del pintado permite probar las reglas de la cola sin navegador, igual que `turntableMotion.js`. El ajuste del `top` es necesario porque, con el estante, la columna supera los 660 px y en una ventana de 768 px de alto el borde inferior quedaba fuera.
+
+**Estado:** vigente. La cola no se sincroniza entre navegadores ni dispositivos. Las pruebas siguen D-37 y viven en `backend/` y no en `backend/frontend/`, que se sirve como contenido público.
+
 ## D-43 — El Velo en reposo responde `200` y solo revela la última pieza a quien la escuchó
 
 **Qué se decidió:** cuando no hay pieza para hoy, `GET /api/velo/today` responde `200` con `{ resting: true, lastListening }` en lugar de `404`. `lastListening` es la última entrega anterior a hoy (`VeloRepository.findLatestBefore`): si el usuario reflexionó sobre ella incluye `releaseDate`, `participated: true`, `title`, `artist`, `coverUrl` y el `vinyl` enlazado; si no, solo `releaseDate` y `participated: false`; si no hubo entregas o la consulta falla, `null`. `POST /api/velo/today/reflect` sigue respondiendo `404` sin pieza, y `velo.js` sigue tratando un `404` de `today` como reposo.

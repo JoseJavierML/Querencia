@@ -88,8 +88,11 @@ const card = (id) => document.querySelector(`.sleeve-item[data-vinyl-id="${id}"]
 let api;
 let youtube;
 
-const bootPage = async ({ catalog = CATALOG, catalogError = null } = {}) => {
+const bootPage = async ({ catalog = CATALOG, catalogError = null, keepShelf = false } = {}) => {
     jest.resetModules();
+    if (!keepShelf) {
+        window.localStorage.clear();
+    }
     document.body.className = '';
     document.body.innerHTML = PAGE_BODY;
 
@@ -546,5 +549,201 @@ describe('Vista de El Archivo: tocadiscos', () => {
 
         expect(event.defaultPrevented).toBe(false);
         expect($('#turntableDock').classList.contains('is-drag-over')).toBe(false);
+    });
+});
+
+describe('Vista de El Archivo: estante de escucha', () => {
+    const shelfIds = () => Array.from(document.querySelectorAll('#shelfList .shelf-item'))
+        .map((item) => item.dataset.vinylId);
+    const shelfAction = (id, action) => document
+        .querySelector(`#shelfList .shelf-item[data-vinyl-id="${id}"] [data-shelf-action="${action}"]`);
+    const queueButton = (id) => card(id).querySelector('.sleeve-queue');
+
+    const dragKit = () => {
+        const store = {};
+        const dataTransfer = {
+            setData: jest.fn((type, value) => { store[type] = value; }),
+            getData: jest.fn((type) => store[type] || ''),
+            setDragImage: jest.fn()
+        };
+        const dragEvent = (type, init = {}) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            event.dataTransfer = dataTransfer;
+            Object.assign(event, init);
+            return event;
+        };
+        return { dataTransfer, dragEvent };
+    };
+
+    test('arranca vacío con una indicación y solo ofrece «Añadir al estante» en discos con audio', async () => {
+        await bootPage();
+
+        expect(shelfIds()).toEqual([]);
+        expect($('#shelfCount').textContent).toBe('Vacío');
+        expect($('#shelfEmpty').textContent).toBe('Arrastra aquí las portadas que quieras escuchar después.');
+        expect(queueButton('v1').getAttribute('aria-label')).toBe('Añadir La leyenda del tiempo al estante');
+        expect(queueButton('v3')).toBeNull();
+    });
+
+    test('añade discos con el botón de la funda, numera el orden y avisa de los duplicados', async () => {
+        await bootPage();
+
+        queueButton('v1').click();
+        queueButton('v2').click();
+
+        expect(shelfIds()).toEqual(['v1', 'v2']);
+        expect($('#shelfCount').textContent).toBe('2 discos en espera');
+        expect(Array.from(document.querySelectorAll('.shelf-order')).map((node) => node.textContent))
+            .toEqual(['1.º', '2.º']);
+        expect($('#shelfStatus').textContent).toBe('«Kind of Blue» espera en el estante, 2.º.');
+        expect(queueButton('v1').classList.contains('is-queued')).toBe(true);
+        expect(queueButton('v1').getAttribute('aria-label')).toBe('La leyenda del tiempo ya está en el estante');
+
+        queueButton('v1').click();
+        expect(shelfIds()).toEqual(['v1', 'v2']);
+        expect($('#shelfStatus').textContent).toBe('«La leyenda del tiempo» ya está en el estante.');
+        expect($('#shelfStatus').classList.contains('is-alert')).toBe(true);
+    });
+
+    test('la ficha del disco también lo deja en el estante', async () => {
+        await bootPage();
+
+        card('v2').querySelector('.sleeve').click();
+        await flush();
+
+        expect($('#discoQueue').hidden).toBe(false);
+        $('#discoQueue').click();
+
+        expect(shelfIds()).toEqual(['v2']);
+        expect($('#discoQueue').disabled).toBe(true);
+        expect($('#discoQueue').textContent).toBe('Ya está en el estante');
+    });
+
+    test('arrastrar una portada de la galería al estante la añade, y repetirla no la duplica', async () => {
+        await bootPage();
+        const { dragEvent } = dragKit();
+
+        card('v2').dispatchEvent(dragEvent('dragstart'));
+        $('#listeningShelf').dispatchEvent(dragEvent('dragover'));
+        expect($('#listeningShelf').classList.contains('is-drag-over')).toBe(true);
+        expect($('#turntableDock').classList.contains('is-drag-over')).toBe(false);
+
+        $('#listeningShelf').dispatchEvent(dragEvent('drop'));
+        expect(shelfIds()).toEqual(['v2']);
+        expect($('#listeningShelf').classList.contains('is-drag-over')).toBe(false);
+        // El plato no recibe el disco soltado en el estante.
+        expect(youtube.players).toHaveLength(0);
+
+        const second = dragKit();
+        card('v2').dispatchEvent(second.dragEvent('dragstart'));
+        $('#listeningShelf').dispatchEvent(second.dragEvent('dragover'));
+        $('#listeningShelf').dispatchEvent(second.dragEvent('drop'));
+        expect(shelfIds()).toEqual(['v2']);
+        expect($('#shelfStatus').textContent).toBe('«Kind of Blue» ya está en el estante.');
+    });
+
+    test('reordena con los controles y arrastrando una funda dentro del estante', async () => {
+        await bootPage();
+        queueButton('v1').click();
+        queueButton('v2').click();
+
+        shelfAction('v2', 'left').click();
+        expect(shelfIds()).toEqual(['v2', 'v1']);
+        expect($('#shelfStatus').textContent).toBe('«Kind of Blue» pasa a ser el 1.º.');
+        expect(document.activeElement).toBe(shelfAction('v2', 'right'));
+
+        shelfAction('v2', 'right').click();
+        expect(shelfIds()).toEqual(['v1', 'v2']);
+
+        // Arrastre: «v2» se suelta antes de la primera funda.
+        const items = document.querySelectorAll('#shelfList .shelf-item');
+        items.forEach((item, index) => {
+            item.getBoundingClientRect = () => ({
+                left: index * 100, width: 80, top: 0, height: 80, right: index * 100 + 80, bottom: 80
+            });
+        });
+        const { dragEvent } = dragKit();
+        items[1].dispatchEvent(dragEvent('dragstart'));
+        $('#listeningShelf').dispatchEvent(dragEvent('dragover', { clientX: 10 }));
+        expect(items[0].classList.contains('is-drop-before')).toBe(true);
+
+        $('#listeningShelf').dispatchEvent(dragEvent('drop', { clientX: 10 }));
+        expect(shelfIds()).toEqual(['v2', 'v1']);
+        expect(document.querySelectorAll('.shelf-item.is-drop-before')).toHaveLength(0);
+    });
+
+    test('retira un disco del estante', async () => {
+        await bootPage();
+        queueButton('v1').click();
+        queueButton('v2').click();
+
+        shelfAction('v1', 'remove').click();
+
+        expect(shelfIds()).toEqual(['v2']);
+        expect($('#shelfStatus').textContent).toBe('«La leyenda del tiempo» sale del estante.');
+        expect(queueButton('v1').classList.contains('is-queued')).toBe(false);
+    });
+
+    test('pulsar una funda del estante la pone en el plato y deja su hueco', async () => {
+        await bootPage();
+        queueButton('v1').click();
+        queueButton('v2').click();
+
+        shelfAction('v2', 'play').click();
+        await flush();
+
+        expect(youtube.players[0].loadVideoById).toHaveBeenCalledWith(VIDEO_B);
+        expect($('#turntableTitle').textContent).toBe('Kind of Blue');
+        expect(shelfIds()).toEqual(['v1']);
+    });
+
+    test('arrastrar una funda del estante al plato la reproduce', async () => {
+        await bootPage();
+        queueButton('v1').click();
+        const { dragEvent } = dragKit();
+
+        document.querySelector('#shelfList .shelf-item').dispatchEvent(dragEvent('dragstart'));
+        $('#turntableDock').dispatchEvent(dragEvent('dragover'));
+        expect($('#turntableDock').classList.contains('is-drag-over')).toBe(true);
+        $('#turntableDock').dispatchEvent(dragEvent('drop'));
+        await flush();
+
+        expect(youtube.players[0].loadVideoById).toHaveBeenCalledWith(VIDEO_A);
+        expect(shelfIds()).toEqual([]);
+        expect($('#shelfCount').textContent).toBe('Vacío');
+    });
+
+    test('al terminar el disco sube y suena el primero del estante', async () => {
+        await bootPage();
+        card('v1').querySelector('.sleeve-put').click();
+        await flush();
+        queueButton('v2').click();
+
+        const player = youtube.players[0];
+        player.emit(youtube.YT.PlayerState.ENDED);
+        await flush();
+
+        expect(player.loadVideoById).toHaveBeenLastCalledWith(VIDEO_B);
+        expect($('#turntableTitle').textContent).toBe('Kind of Blue');
+        expect($('#turntable').dataset.mode).toBe('playing');
+        expect(shelfIds()).toEqual([]);
+
+        // Sin nada en espera, el disco se queda al final.
+        player.emit(youtube.YT.PlayerState.ENDED);
+        await flush();
+        expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+        expect($('#turntable').dataset.mode).toBe('ended');
+    });
+
+    test('la cola se conserva en localStorage al volver a la página', async () => {
+        await bootPage();
+        queueButton('v2').click();
+        queueButton('v1').click();
+
+        await bootPage({ keepShelf: true });
+
+        expect(shelfIds()).toEqual(['v2', 'v1']);
+        expect($('#shelfCount').textContent).toBe('2 discos en espera');
+        expect(queueButton('v2').classList.contains('is-queued')).toBe(true);
     });
 });
