@@ -1,34 +1,33 @@
-<!DOCTYPE html><html lang="es"><head>
+<!DOCTYPE html>
+<html lang="es">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Querencia — Gobierno del Refugio</title>
-    <!-- Tipografías literarias con alma idénticas a muro, diario e index -->
+    <title>Querencia — Administración</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&amp;family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
-    
     <link rel="stylesheet" href="css/vinilos.css">
     <style>
         :root {
             --bg-base: #060608;
-            --card-bg: rgba(12, 12, 15, 0.7);
-            --card-surface: rgba(16, 16, 20, 0.85);
             --text-main: #f4f4f5;
             --text-muted: #8b8f9e;
             --text-subtle: rgba(244, 244, 245, 0.45);
             --gold-light: #eaddb3;
             --gold-dark: #b89345;
             --crimson-dark: #3a0a0a;
-            --crimson-accent: #6b1414;
+            --danger: #ff9b9b;
             --border-color: rgba(184, 147, 69, 0.15);
             --border-subtle: rgba(255, 255, 255, 0.04);
+            --card-gradient: linear-gradient(to bottom, rgba(15, 15, 18, 0.85), rgba(10, 10, 12, 0.95));
+            --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Los botones usan inline-flex: sin esta regla, el atributo hidden no los ocultaría. */
+        [hidden] { display: none !important; }
 
         body {
             background-color: var(--bg-base);
@@ -36,41 +35,37 @@
             min-height: 100vh;
             position: relative;
             overflow-x: hidden;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--sans);
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
         }
 
-        /* --- Lienzo de Ondas y Humo Vivo --- */
+        body.admin-modal-open { overflow: hidden; }
+
         #soulCanvas {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
             height: 100%;
             z-index: -1;
             pointer-events: none;
-            opacity: 0.9;
         }
 
-        /* --- Barra de Navegación --- */
+        /* --- Navegación: la misma barra que Muro, Diario, El Velo y El Archivo --- */
         nav {
-            padding: 2rem 4rem;
+            padding: 1.5rem 4rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-            background: linear-gradient(to bottom, rgba(6, 6, 8, 0.8), transparent);
+            font-family: var(--sans);
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(6, 6, 8, 0.85);
             backdrop-filter: blur(12px);
             position: sticky;
             top: 0;
             z-index: 50;
         }
 
-        .brand-group {
-            display: flex;
-            align-items: baseline;
-            gap: 1rem;
-        }
+        .brand-container { display: flex; align-items: center; gap: 1rem; }
 
         .brand {
             font-family: 'Playfair Display', serif;
@@ -84,69 +79,39 @@
             transition: opacity 0.3s ease;
         }
 
-        .brand:hover {
-            opacity: 0.9;
-        }
+        .brand:hover { opacity: 0.9; }
 
         .admin-badge {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             letter-spacing: 2px;
             text-transform: uppercase;
             color: var(--gold-dark);
             border: 1px solid rgba(184, 147, 69, 0.3);
             background: rgba(184, 147, 69, 0.05);
             padding: 0.2rem 0.6rem;
-            border-radius: 20px;
+            border-radius: 999px;
         }
 
-        .nav-links {
-            display: flex;
-            gap: 2rem;
-            align-items: center;
-        }
+        .nav-links { display: flex; align-items: center; gap: 2.5rem; }
 
         .nav-link {
             font-family: 'Lora', serif;
             font-size: 0.95rem;
             color: var(--text-muted);
             text-decoration: none;
-            transition: color 0.3s;
-            font-style: italic;
+            transition: color 0.3s ease;
+            letter-spacing: 0.5px;
         }
 
-        .nav-link:hover {
-            color: var(--gold-light);
-        }
+        .nav-link:hover { color: var(--gold-light); }
 
-        .nav-actions {
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-        }
-
-        .user-greeting {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background-color: #2ed573;
-            box-shadow: 0 0 8px rgba(46, 213, 115, 0.6);
-        }
+        .nav-actions { display: flex; gap: 1.5rem; align-items: center; }
 
         .logout-btn {
             background: transparent;
             color: var(--text-muted);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 0.5rem 1.3rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 0.45rem 1.2rem;
             border-radius: 30px;
             cursor: pointer;
             transition: all 0.4s ease;
@@ -158,102 +123,153 @@
         .logout-btn:hover {
             border-color: var(--gold-dark);
             color: var(--gold-light);
-            background: rgba(184, 147, 69, 0.05);
-            box-shadow: 0 0 15px rgba(184, 147, 69, 0.15);
+            background: rgba(184, 147, 69, 0.08);
         }
 
-        /* --- Contenedor Principal --- */
+        /* --- Página --- */
         main {
             padding: 3.5rem 4rem 6rem;
-            max-width: 1400px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
-        /* --- Encabezado de Página --- */
-        .page-header {
-            margin-bottom: 3.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-            padding-bottom: 2rem;
-        }
+        .page-header { text-align: center; margin-bottom: 2.75rem; }
 
-        .header-titles h1 {
+        .page-header h1 {
             font-family: 'Playfair Display', serif;
-            font-size: 2.6rem;
-            color: var(--text-main);
+            font-size: 2.8rem;
             font-weight: 400;
-            margin-bottom: 0.6rem;
             letter-spacing: 1px;
+            margin-bottom: 0.8rem;
         }
 
-        .header-titles .subtitle {
+        .page-header .subtitle {
             font-family: 'Lora', serif;
             color: var(--gold-dark);
             font-style: italic;
-            font-size: 1.05rem;
-            opacity: 0.9;
+            font-size: 1.1rem;
+            opacity: 0.85;
         }
 
-        .header-metrics {
-            display: flex;
-            gap: 2.5rem;
+        .panel,
+        .admin-notice {
+            position: relative;
+            background: var(--card-gradient);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-top: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
         }
 
-        .metric-item {
-            text-align: right;
+        .panel::before,
+        .admin-notice::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20%;
+            right: 20%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+            opacity: 0.35;
+            pointer-events: none;
         }
 
-        .metric-value {
+        /* --- Acceso restringido --- */
+        .admin-notice {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 2.5rem 2.2rem;
+            text-align: center;
+        }
+
+        .admin-notice h2 {
             font-family: 'Playfair Display', serif;
-            font-size: 1.8rem;
-            color: var(--gold-light);
-            font-weight: 600;
+            font-weight: 400;
+            font-size: 1.7rem;
+            margin-bottom: 0.8rem;
         }
 
-        .metric-label {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--text-muted);
-            margin-top: 0.2rem;
-        }
-
-        /* --- Mensaje de Error (compatibilidad id="errorMessage") --- */
-        #errorMessage {
-            color: #ff6b6b;
+        .admin-notice p {
             font-family: 'Lora', serif;
             font-style: italic;
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-            padding: 0.8rem 1.2rem;
-            background: rgba(107, 20, 20, 0.2);
-            border-left: 2px solid #ff6b6b;
-            border-radius: 4px;
-            display: none;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 1.6rem;
         }
 
-        #errorMessage:not(:empty) {
-            display: block;
+        /* --- Resumen --- */
+        .admin-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 2.5rem;
         }
 
-        /* --- Barra de Filtros y Búsqueda --- */
-        .table-toolbar {
+        .metric {
+            padding: 1.2rem 1.4rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: rgba(12, 12, 15, 0.7);
+        }
+
+        .metric dt {
+            font-size: 0.68rem;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .metric dd {
+            margin-top: 0.35rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--gold-light);
+        }
+
+        /* --- Secciones --- */
+        .admin-section + .admin-section { margin-top: 3.5rem; }
+
+        .section-heading {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.5rem;
+            align-items: flex-end;
             gap: 1.5rem;
-            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
         }
 
-        .search-box {
-            position: relative;
-            flex: 1;
-            max-width: 420px;
+        .section-heading h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.9rem;
+            font-weight: 400;
+            margin-bottom: 0.35rem;
         }
+
+        .section-heading p {
+            font-family: 'Lora', serif;
+            color: var(--text-muted);
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        .pill {
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
+            font-style: italic;
+            color: var(--gold-dark);
+            border: 1px solid rgba(184, 147, 69, 0.22);
+            background: rgba(184, 147, 69, 0.05);
+            border-radius: 999px;
+            padding: 0.4rem 0.95rem;
+            white-space: nowrap;
+        }
+
+        .panel-toolbar {
+            padding: 1.2rem 1.6rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .search-box { position: relative; max-width: 420px; }
 
         .search-box svg {
             position: absolute;
@@ -270,293 +286,182 @@
 
         .search-input {
             width: 100%;
-            background: rgba(12, 12, 15, 0.7);
+            min-height: 2.6rem;
+            background: rgba(10, 10, 12, 0.8);
             border: 1px solid var(--border-color);
-            border-radius: 30px;
-            padding: 0.65rem 1rem 0.65rem 2.6rem;
+            border-radius: 999px;
+            padding: 0.6rem 1rem 0.6rem 2.6rem;
             color: var(--text-main);
             font-family: 'Lora', serif;
             font-size: 0.95rem;
-            transition: all 0.3s;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
 
         .search-input:focus {
             outline: none;
-            border-color: var(--gold-light);
-            background: rgba(16, 16, 20, 0.95);
-            box-shadow: 0 0 20px rgba(184, 147, 69, 0.15);
+            border-color: rgba(234, 221, 179, 0.55);
+            box-shadow: 0 0 18px rgba(184, 147, 69, 0.12);
         }
 
-        .search-input::placeholder {
-            color: rgba(255, 255, 255, 0.25);
-            font-style: italic;
-        }
+        .search-input::placeholder { color: rgba(255, 255, 255, 0.25); font-style: italic; }
 
-        .table-legend {
-            font-family: 'Lora', serif;
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            font-style: italic;
-        }
-
-        /* --- Tarjeta Contenedora de la Tabla --- */
-        .table-card {
-            background: linear-gradient(to bottom, rgba(15, 15, 18, 0.85), rgba(10, 10, 12, 0.95));
-            border: 1px solid rgba(255, 255, 255, 0.03);
-            border-top: 1px solid var(--border-color);
-            border-radius: 6px;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-            overflow: hidden;
-            position: relative;
-        }
-
-        /* Resplandor decorativo sutil en la tarjeta */
-        .table-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 20%;
-            right: 20%;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
-            opacity: 0.4;
-            pointer-events: none;
-        }
-
-        /* --- Tabla Estilizada (Conserva id="usersTable") --- */
-        table#usersTable {
-            width: 100%;
-            border-collapse: collapse;
-            border: none;
-            text-align: left;
-        }
-
-        table#usersTable thead {
-            background: rgba(6, 6, 8, 0.6);
-            border-bottom: 1px solid rgba(184, 147, 69, 0.2);
-        }
-
-        table#usersTable th {
-            padding: 1.3rem 2rem;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: var(--gold-dark);
-            font-weight: 500;
-        }
-
-        table#usersTable th:last-child {
-            text-align: right;
-            padding-right: 2.5rem;
-        }
-
-        table#usersTable tbody tr {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.025);
-            transition: all 0.25s ease;
-        }
-
-        table#usersTable tbody tr:hover {
-            background-color: rgba(184, 147, 69, 0.04);
-        }
-
-        table#usersTable td {
-            padding: 1.2rem 2rem;
-            font-family: 'Lora', serif;
-            font-size: 0.98rem;
-            color: rgba(244, 244, 245, 0.85);
-            vertical-align: middle;
-        }
-
-        /* Email Column */
-        table#usersTable td:first-child {
-            font-family: 'Lora', serif;
-            color: var(--text-main);
-            font-weight: 400;
+        /* --- Estados de carga, vacío y error --- */
+        .panel-state {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 0.8rem;
-        }
-
-        .user-avatar-circle {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, rgba(184, 147, 69, 0.25), rgba(58, 10, 10, 0.4));
-            border: 1px solid rgba(184, 147, 69, 0.3);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Playfair Display', serif;
-            font-size: 0.85rem;
-            color: var(--gold-light);
-            flex-shrink: 0;
-        }
-
-        /* Rol Badges */
-        .role-badge {
-            display: inline-block;
-            padding: 0.3rem 0.8rem;
-            border-radius: 20px;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.72rem;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            font-weight: 500;
-        }
-
-        .role-admin {
-            background: rgba(184, 147, 69, 0.12);
-            color: var(--gold-light);
-            border: 1px solid rgba(184, 147, 69, 0.35);
-        }
-
-        .role-editor {
-            background: rgba(107, 20, 20, 0.2);
-            color: #fca5a5;
-            border: 1px solid rgba(107, 20, 20, 0.4);
-        }
-
-        .role-user {
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-muted);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        /* Acciones */
-        table#usersTable td:last-child {
-            text-align: right;
-            padding-right: 2.5rem;
-        }
-
-        .actions-group {
-            display: inline-flex;
-            gap: 0.6rem;
-            align-items: center;
-        }
-
-        .btn-action {
-            background: transparent;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
-            padding: 0.4rem 0.85rem;
-            border-radius: 20px;
-            font-family: 'Lora', serif;
-            font-size: 0.82rem;
-            font-style: italic;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .btn-action:hover {
-            border-color: var(--gold-dark);
-            color: var(--gold-light);
-            background: rgba(184, 147, 69, 0.05);
-        }
-
-        .btn-action.btn-danger {
-            border-color: rgba(255, 107, 107, 0.2);
-            color: rgba(255, 107, 107, 0.7);
-        }
-
-        .btn-action.btn-danger:hover {
-            border-color: #ff6b6b;
-            color: #ff6b6b;
-            background: rgba(107, 20, 20, 0.25);
-        }
-
-        /* Select personalizado para rol */
-        select.role-select {
-            background: rgba(10, 10, 12, 0.8);
-            border: 1px solid rgba(184, 147, 69, 0.25);
-            color: var(--gold-light);
-            padding: 0.35rem 0.8rem;
-            border-radius: 20px;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-            cursor: pointer;
-            outline: none;
-            transition: all 0.3s;
-        }
-
-        select.role-select:focus {
-            border-color: var(--gold-light);
-            box-shadow: 0 0 10px rgba(184, 147, 69, 0.2);
-        }
-
-        select.role-select option {
-            background: #0d0d10;
-            color: var(--text-main);
-        }
-
-        /* Pie de la tabla */
-        .table-footer {
-            padding: 1.2rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-top: 1px solid rgba(255, 255, 255, 0.03);
-            font-size: 0.82rem;
-            color: var(--text-muted);
+            gap: 0.9rem;
+            padding: 2.2rem 1.5rem;
+            text-align: center;
             font-family: 'Lora', serif;
             font-style: italic;
-        }
-
-        /* --- La Cola del Velo --- */
-        .velo-admin-section {
-            margin-top: 4rem;
-            padding-top: 2.5rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.04);
-        }
-
-        .section-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .section-heading h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 2rem;
-            font-weight: 400;
-            color: var(--text-main);
-            margin-bottom: 0.45rem;
-        }
-
-        .section-heading p {
-            font-family: 'Lora', serif;
             color: var(--text-muted);
-            font-style: italic;
             line-height: 1.6;
         }
 
-        .queue-status {
+        .panel-state.is-error { color: var(--danger); }
+
+        /* --- Oyentes --- */
+        .user-list { list-style: none; }
+
+        .user-row {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.025);
+            transition: background-color 0.25s ease;
+        }
+
+        .user-row:last-child { border-bottom: none; }
+        .user-row:hover { background-color: rgba(184, 147, 69, 0.04); }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(184, 147, 69, 0.25), rgba(58, 10, 10, 0.45));
+            border: 1px solid rgba(184, 147, 69, 0.3);
+            font-family: 'Playfair Display', serif;
+            font-size: 0.95rem;
+            color: var(--gold-light);
+        }
+
+        .user-email {
+            display: block;
             font-family: 'Lora', serif;
-            font-size: 0.82rem;
-            font-style: italic;
-            color: var(--gold-dark);
-            border: 1px solid rgba(184, 147, 69, 0.22);
-            background: rgba(184, 147, 69, 0.05);
+            font-size: 0.98rem;
+            color: var(--text-main);
+            overflow-wrap: anywhere;
+        }
+
+        .user-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.35rem;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
             border-radius: 999px;
-            padding: 0.4rem 0.95rem;
+            font-size: 0.64rem;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
             white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
         }
 
-        .velo-form {
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            overflow: visible;
+        .tag-admin { color: var(--gold-light); border-color: rgba(184, 147, 69, 0.4); background: rgba(184, 147, 69, 0.1); }
+        .tag-active { color: #b8c9b4; border-color: rgba(184, 201, 180, 0.25); background: rgba(184, 201, 180, 0.05); }
+        .tag-pending { color: #e5c07b; border-color: rgba(229, 192, 123, 0.3); background: rgba(229, 192, 123, 0.06); }
+        .tag-self { color: var(--gold-dark); border-style: dashed; }
+
+        /* --- Botones --- */
+        .btn-action,
+        .btn-primary,
+        .btn-secondary,
+        .btn-danger {
+            min-height: 2.4rem;
+            border-radius: 999px;
+            font-family: 'Lora', serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .velo-form .velo-vinyl-picker {
-            grid-column: 1 / -1;
-            position: relative;
-            z-index: 5;
+        .btn-action {
+            padding: 0.4rem 1rem;
+            font-size: 0.85rem;
+            font-style: italic;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
         }
+
+        .btn-action:hover,
+        .btn-action:focus-visible {
+            border-color: var(--gold-dark);
+            color: var(--gold-light);
+            background: rgba(184, 147, 69, 0.05);
+            outline: none;
+        }
+
+        .btn-action.is-danger { border-color: rgba(255, 107, 107, 0.22); color: rgba(255, 155, 155, 0.8); }
+
+        .btn-action.is-danger:hover,
+        .btn-action.is-danger:focus-visible {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(107, 20, 20, 0.25);
+        }
+
+        .btn-primary,
+        .btn-secondary,
+        .btn-danger { padding: 0.65rem 1.4rem; font-size: 0.9rem; }
+
+        .btn-primary {
+            border: 1px solid rgba(234, 221, 179, 0.42);
+            background: linear-gradient(135deg, rgba(184, 147, 69, 0.24), rgba(58, 10, 10, 0.35));
+            color: var(--gold-light);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            border-color: var(--gold-light);
+            box-shadow: 0 0 22px rgba(184, 147, 69, 0.15);
+        }
+
+        .btn-primary:disabled,
+        .btn-danger:disabled { opacity: 0.5; cursor: wait; }
+
+        .btn-secondary {
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover { border-color: var(--gold-dark); color: var(--gold-light); }
+
+        .btn-danger {
+            border: 1px solid rgba(255, 107, 107, 0.45);
+            background: rgba(107, 20, 20, 0.35);
+            color: #ffd0d0;
+        }
+
+        .btn-danger:hover:not(:disabled) { border-color: var(--danger); background: rgba(107, 20, 20, 0.55); }
+
+        /* --- Cola del Velo --- */
+        .velo-form { padding: 2rem; margin-bottom: 1.25rem; }
 
         .velo-form .form-grid {
             display: grid;
@@ -564,11 +469,12 @@
             gap: 1.2rem;
         }
 
+        .velo-form .velo-vinyl-picker { grid-column: 1 / -1; position: relative; z-index: 5; }
+
         .velo-form label {
             display: flex;
             flex-direction: column;
             gap: 0.55rem;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             font-size: 0.7rem;
             letter-spacing: 1.6px;
             text-transform: uppercase;
@@ -577,6 +483,7 @@
 
         .velo-form input {
             width: 100%;
+            min-height: 2.75rem;
             background: rgba(10, 10, 12, 0.8);
             border: 1px solid rgba(184, 147, 69, 0.2);
             border-radius: 6px;
@@ -587,12 +494,11 @@
             letter-spacing: normal;
             text-transform: none;
             outline: none;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
 
         .velo-form input:focus {
             border-color: rgba(234, 221, 179, 0.55);
-            background: rgba(16, 16, 20, 0.95);
             box-shadow: 0 0 18px rgba(184, 147, 69, 0.12);
         }
 
@@ -600,91 +506,20 @@
             color: var(--gold-light);
             background: rgba(184, 147, 69, 0.08);
             border-color: rgba(184, 147, 69, 0.28);
+            box-shadow: none;
             cursor: default;
         }
 
-        .velo-form input[readonly]:focus {
-            border-color: rgba(184, 147, 69, 0.28);
-            background: rgba(184, 147, 69, 0.08);
-            box-shadow: none;
-        }
-
-        .velo-form input::placeholder {
-            color: rgba(255, 255, 255, 0.24);
-            font-style: italic;
-        }
-
-        .velo-form input[type="date"] {
-            color-scheme: dark;
-            cursor: pointer;
-        }
+        .velo-form input::placeholder { color: rgba(255, 255, 255, 0.24); font-style: italic; }
+        .velo-form input[type="date"] { color-scheme: dark; cursor: pointer; }
 
         .velo-form input[type="date"]::-webkit-calendar-picker-indicator {
             cursor: pointer;
             opacity: 0.7;
             filter: sepia(1) saturate(2) hue-rotate(5deg) brightness(1.25);
-            transition: opacity 0.3s ease;
         }
 
-        .velo-form input[type="date"]::-webkit-calendar-picker-indicator:hover {
-            opacity: 1;
-        }
-
-        .queue-hint {
-            font-family: 'Lora', serif;
-            font-size: 0.82rem;
-            font-style: italic;
-            color: var(--text-subtle);
-            line-height: 1.6;
-            margin: -0.35rem 0 1rem;
-        }
-
-        .form-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.9rem;
-            margin-top: 1.5rem;
-            flex-wrap: wrap;
-        }
-
-        .btn-primary,
-        .btn-secondary {
-            border-radius: 999px;
-            padding: 0.7rem 1.4rem;
-            font-family: 'Lora', serif;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .btn-primary {
-            border: 1px solid rgba(234, 221, 179, 0.42);
-            background: linear-gradient(135deg, rgba(184, 147, 69, 0.24), rgba(58, 10, 10, 0.35));
-            color: var(--gold-light);
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            border-color: var(--gold-light);
-            background: linear-gradient(135deg, rgba(184, 147, 69, 0.34), rgba(107, 20, 20, 0.45));
-            box-shadow: 0 0 22px rgba(184, 147, 69, 0.15);
-        }
-
-        .btn-primary:disabled {
-            opacity: 0.45;
-            cursor: wait;
-        }
-
-        .btn-secondary {
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: transparent;
-            color: var(--text-muted);
-        }
-
-        .btn-secondary:hover {
-            border-color: var(--gold-dark);
-            color: var(--gold-light);
-            background: rgba(184, 147, 69, 0.05);
-        }
+        .form-actions { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
         .form-message {
             margin-top: 1rem;
@@ -695,23 +530,20 @@
             color: var(--text-muted);
         }
 
-        .form-message.is-error {
-            color: #ff9b9b;
+        .form-message:empty { display: none; }
+        .form-message.is-error { color: var(--danger); }
+        .form-message.is-success { color: var(--gold-light); }
+
+        .queue-hint {
+            font-family: 'Lora', serif;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: var(--text-subtle);
+            line-height: 1.6;
+            margin: 0 0 0.9rem;
         }
 
-        .form-message.is-success {
-            color: var(--gold-light);
-        }
-
-        .velo-table-card {
-            overflow-x: auto;
-        }
-
-        table#veloTracksTable {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
+        table#veloTracksTable { width: 100%; border-collapse: collapse; text-align: left; }
 
         table#veloTracksTable thead {
             background: rgba(6, 6, 8, 0.6);
@@ -720,8 +552,7 @@
 
         table#veloTracksTable th {
             padding: 1.1rem 1.4rem;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             text-transform: uppercase;
             letter-spacing: 1.8px;
             color: var(--gold-dark);
@@ -734,36 +565,24 @@
             transition: background-color 0.25s ease;
         }
 
-        table#veloTracksTable tbody tr:hover {
-            background-color: rgba(184, 147, 69, 0.04);
-        }
+        table#veloTracksTable tbody tr:last-child { border-bottom: none; }
+        table#veloTracksTable tbody tr:hover { background-color: rgba(184, 147, 69, 0.04); }
 
         table#veloTracksTable td {
             padding: 1rem 1.4rem;
             font-family: 'Lora', serif;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             color: rgba(244, 244, 245, 0.85);
             vertical-align: middle;
         }
 
-        table#veloTracksTable td:last-child {
-            text-align: right;
-            white-space: nowrap;
-        }
+        table#veloTracksTable td.actions-cell { text-align: right; white-space: nowrap; }
 
         .drag-column,
-        table#veloTracksTable td.drag-cell {
-            width: 42px;
-            padding-right: 0;
-        }
+        table#veloTracksTable td.drag-cell { width: 42px; padding-right: 0; }
 
-        table#veloTracksTable tbody tr.is-draggable {
-            cursor: grab;
-        }
-
-        table#veloTracksTable tbody tr.is-draggable:active {
-            cursor: grabbing;
-        }
+        table#veloTracksTable tbody tr.is-draggable { cursor: grab; }
+        table#veloTracksTable tbody tr.is-draggable:active { cursor: grabbing; }
 
         table#veloTracksTable tbody tr.is-dragging {
             opacity: 0.35;
@@ -782,248 +601,341 @@
             transition: opacity 0.25s ease, color 0.25s ease;
         }
 
-        .drag-handle svg {
-            width: 12px;
-            height: 20px;
-            fill: currentColor;
-        }
+        .drag-handle svg { width: 12px; height: 20px; fill: currentColor; }
+        tr:hover .drag-handle { opacity: 1; color: var(--gold-light); }
+        .drag-locked { display: inline-block; opacity: 0.25; font-size: 0.85rem; }
 
-        tr:hover .drag-handle {
-            opacity: 1;
-            color: var(--gold-light);
-        }
-
-        .drag-locked {
-            display: inline-block;
-            opacity: 0.25;
-            font-size: 0.85rem;
-        }
-
-        .track-cell strong {
-            display: block;
-            font-weight: 500;
-            color: var(--text-main);
-        }
-
-        .track-cell span {
-            display: block;
-            margin-top: 0.2rem;
-            font-size: 0.82rem;
-            font-style: italic;
-            color: var(--text-muted);
-        }
+        .track-cell strong { display: block; font-weight: 500; color: var(--text-main); }
+        .track-cell span { display: block; margin-top: 0.2rem; font-size: 0.82rem; font-style: italic; color: var(--text-muted); }
 
         .status-badge {
             display: inline-block;
             padding: 0.25rem 0.7rem;
             border-radius: 999px;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             font-size: 0.64rem;
             letter-spacing: 1.2px;
             text-transform: uppercase;
             white-space: nowrap;
         }
 
-        .status-today {
-            color: var(--gold-light);
-            border: 1px solid rgba(184, 147, 69, 0.42);
-            background: rgba(184, 147, 69, 0.1);
-        }
+        .status-today { color: var(--gold-light); border: 1px solid rgba(184, 147, 69, 0.42); background: rgba(184, 147, 69, 0.1); }
+        .status-future { color: #b8c9b4; border: 1px solid rgba(184, 201, 180, 0.22); background: rgba(184, 201, 180, 0.04); }
+        .status-past { color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.02); }
 
-        .status-future {
-            color: #b8c9b4;
-            border: 1px solid rgba(184, 201, 180, 0.22);
-            background: rgba(184, 201, 180, 0.04);
-        }
+        .queue-empty { padding: 2rem 1.4rem; text-align: center; font-style: italic; color: var(--text-muted); }
 
-        .status-past {
-            color: var(--text-muted);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .queue-empty {
-            padding: 2rem 1.4rem;
-            text-align: center;
+        .panel-footer {
+            padding: 1rem 1.6rem;
+            border-top: 1px solid var(--border-subtle);
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
             font-style: italic;
             color: var(--text-muted);
         }
 
+        /* --- Confirmación y avisos --- */
+        .admin-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+
+        .admin-modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 3, 5, 0.78);
+            backdrop-filter: blur(7px);
+        }
+
+        .admin-dialog {
+            position: relative;
+            width: min(480px, 100%);
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            border-top: 1px solid rgba(234, 221, 179, 0.4);
+            border-radius: 8px;
+            background: linear-gradient(145deg, rgba(18, 18, 22, 0.97), rgba(8, 8, 10, 0.99));
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75);
+            animation: adminDialogIn 0.3s ease;
+        }
+
+        .admin-dialog h2 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 400;
+            font-size: 1.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .admin-dialog p {
+            font-family: 'Lora', serif;
+            color: var(--text-muted);
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .admin-dialog p strong { color: var(--gold-light); font-weight: 500; }
+
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 0.8rem; margin-top: 1.6rem; flex-wrap: wrap; }
+
+        .admin-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 1.5rem;
+            transform: translateX(-50%);
+            z-index: 110;
+            max-width: min(520px, calc(100% - 2rem));
+            padding: 0.8rem 1.3rem;
+            border-radius: 999px;
+            border: 1px solid rgba(184, 147, 69, 0.35);
+            background: rgba(14, 14, 18, 0.96);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+            font-family: 'Lora', serif;
+            font-size: 0.9rem;
+            font-style: italic;
+            color: var(--gold-light);
+            text-align: center;
+        }
+
+        .admin-toast.is-error { border-color: rgba(255, 107, 107, 0.45); color: var(--danger); }
+
+        @keyframes adminDialogIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         @media (max-width: 900px) {
-            nav { padding: 1.5rem 2rem; flex-wrap: wrap; gap: 1rem; }
-            .nav-links { order: 3; width: 100%; justify-content: center; gap: 1.2rem; }
-            .nav-actions { margin-left: auto; }
-            main { padding: 2rem; }
-            .page-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-            .header-metrics { width: 100%; justify-content: space-between; }
-            .metric-item { text-align: left; }
-            .table-card { overflow-x: auto; }
-            table#usersTable th, table#usersTable td { padding: 1rem 1.2rem; }
-            .section-heading { flex-direction: column; align-items: flex-start; }
-            .velo-form .form-grid { grid-template-columns: 1fr; }
-            table#veloTracksTable th, table#veloTracksTable td { padding: 0.9rem 1rem; }
+            nav { padding: 1.2rem 1.5rem; flex-wrap: wrap; gap: 1rem; }
+            .nav-links { gap: 1.5rem; order: 3; width: 100%; justify-content: center; }
+            main { padding: 2rem 1.5rem 4rem; }
+            .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .section-heading { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
+            .velo-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        /* En móvil la cola se lee como tarjetas: cada pista muestra su estado y sus acciones sin desplazamiento lateral. */
+        @media (max-width: 640px) {
+            table#veloTracksTable thead { display: none; }
+            table#veloTracksTable,
+            table#veloTracksTable tbody { display: block; }
+
+            table#veloTracksTable tbody tr {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "drag date status"
+                    "drag track track"
+                    "drag reflections actions";
+                align-items: center;
+                gap: 0.35rem 0.8rem;
+                padding: 1rem 1.2rem;
+            }
+
+            table#veloTracksTable td { padding: 0; }
+            table#veloTracksTable td.drag-cell { grid-area: drag; width: auto; }
+            table#veloTracksTable td.release-date-cell { grid-area: date; font-size: 0.85rem; color: var(--gold-dark); }
+            table#veloTracksTable td.track-cell { grid-area: track; }
+            table#veloTracksTable td.reflections-cell { grid-area: reflections; font-size: 0.82rem; font-style: italic; color: var(--text-muted); }
+            table#veloTracksTable td.reflections-cell::before { content: attr(data-label) ': '; }
+            table#veloTracksTable td.status-cell { grid-area: status; justify-self: end; }
+            table#veloTracksTable td.actions-cell { grid-area: actions; }
+            table#veloTracksTable tbody tr.queue-empty-row { display: block; }
         }
 
         @media (max-width: 480px) {
             nav { padding: 1.1rem 1.2rem; }
             .nav-links { flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem 1.2rem; }
             .nav-link { white-space: nowrap; padding: 0.35rem 0; }
-            main { padding: 2rem 1.1rem 4rem; }
-            .velo-form { padding: 1.4rem 1.2rem; }
-            .btn-action { min-height: 2.25rem; }
-            /* La cola se desplaza dentro de su tarjeta en lugar de partir los títulos palabra a palabra. */
-            table#veloTracksTable { min-width: 40rem; }
+            .nav-actions { gap: 0.8rem; }
+            .logout-btn { white-space: nowrap; padding: 0.45rem 0.9rem; }
+            main { padding: 1.8rem 1.1rem 4rem; }
+            .page-header h1 { font-size: 2.2rem; }
+            .admin-metrics { gap: 0.7rem; }
+            .metric { padding: 1rem; }
+            .metric dd { font-size: 1.6rem; }
+            .panel-toolbar { padding: 1rem; }
+            .user-row {
+                grid-template-columns: auto minmax(0, 1fr);
+                padding: 1rem;
+            }
+            .user-row .user-actions { grid-column: 2; }
+            .velo-form { padding: 1.4rem 1.1rem; }
+            .admin-dialog { padding: 1.6rem 1.3rem; }
+            .dialog-actions > button { flex: 1; white-space: nowrap; padding-inline: 0.9rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .admin-dialog { animation: none; }
         }
     </style>
 </head>
 <body>
+    <canvas id="soulCanvas" aria-hidden="true"></canvas>
 
-    <!-- Lienzo de ondas interactivo idéntico al estilo general -->
-    <canvas id="soulCanvas" width="1280" height="609"></canvas>
-
-    <header>
-        <nav>
-            <div class="brand-group">
-                <a href="muro.html" class="brand">Querencia.</a>
-                <span class="admin-badge">Panel Central</span>
-            </div>
-
-            <div class="nav-links">
-                <a href="muro.html" class="nav-link">Muro de Debates</a>
-                <a href="diario.html" class="nav-link">Diario Íntimo</a>
-                <a href="velo.html" class="nav-link">El Velo</a>
-                <a href="archivo.html" class="nav-link">El Archivo</a>
-            </div>
-
-            <div class="nav-actions" data-auth-header>
-                <span class="user-greeting"><span class="status-dot"></span><span style="display: inline-flex; align-items: center; gap: 0.55rem; background: rgba(184, 147, 69, 0.08); border: 1px solid rgba(184, 147, 69, 0.25); border-radius: 30px; padding: 0.25rem 0.75rem 0.25rem 0.35rem; font-family: -apple-system, BlinkMacSystemFont, sans-serif;" class=""><span style="width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, rgba(184, 147, 69, 0.4), rgba(58, 10, 10, 0.6)); border: 1px solid rgba(184, 147, 69, 0.4); display: inline-flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 0.75rem; color: var(--gold-light); font-weight: 600;" class="">A</span><span id="currentAccountEmail" style="color: var(--text-main); font-family: 'Lora', serif; font-size: 0.82rem; font-style: italic; letter-spacing: 0.3px;" class="">admin@querencia.es</span><span style="font-size: 0.65rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold-dark); background: rgba(184, 147, 69, 0.15); padding: 0.15rem 0.45rem; border-radius: 12px; font-weight: 600;" class="">Admin</span></span></span>
-                <button id="logoutBtn" class="logout-btn">Cerrar Sesión</button>
-            </div>
-        </nav>
-    </header>
+    <nav>
+        <div class="brand-container">
+            <a class="brand" href="muro.html">Querencia.</a>
+            <span class="admin-badge">Administración</span>
+        </div>
+        <div class="nav-links">
+            <a class="nav-link" href="muro.html">Muro de Debates</a>
+            <a class="nav-link" href="diario.html">Diario Íntimo</a>
+            <a class="nav-link" href="velo.html">El Velo</a>
+            <a class="nav-link" href="archivo.html">El Archivo</a>
+        </div>
+        <div class="nav-actions" data-auth-header></div>
+    </nav>
 
     <main>
-        <div class="page-header">
-            <div class="header-titles">
-                <h1 class="">Gobierno y Almas del Refugio</h1>
-                <p class="subtitle">Gestión soberana de oyentes, privilegios y accesos a Querencia.</p>
-            </div>
-            <div class="header-metrics">
-                <div class="metric-item">
-                    <div class="metric-value" id="totalUsersCount">--</div>
-                    <div class="metric-label">Oyentes Registrados</div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-value">Seguro</div>
-                    <div class="metric-label">Estado del Servidor</div>
-                </div>
-            </div>
-        </div>
+        <header class="page-header">
+            <h1>Administración</h1>
+            <p class="subtitle">Los oyentes de Querencia y la cola de El Velo, en un solo lugar.</p>
+        </header>
 
-        <p id="errorMessage"></p>
-
-        <div class="table-toolbar">
-            <div class="search-box">
-                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="userSearchInput" class="search-input" placeholder="Filtrar por correo o rol..." autocomplete="off">
-            </div>
-            <span class="table-legend">Registros en tiempo real sincronizados con la API</span>
-        </div>
-
-        <div class="table-card">
-            <table id="usersTable">
-                <thead>
-                    <tr>
-                        <th class="">Email / Alma</th>
-                        <th class="">Rol Asignado</th>
-                        <th class="">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="usersTableBody">
-                    <!-- Se rellena dinámicamente mediante admin.js -->
-                </tbody>
-            </table>
-            
-            <div class="table-footer">
-                <span id="tableStatusText" class="">Cargando oyentes desde el refugio...</span>
-            </div>
-        </div>
-
-        <section class="velo-admin-section" aria-labelledby="veloQueueTitle">
-            <div class="section-heading">
-                <div>
-                    <h2 id="veloQueueTitle">La Cola del Velo</h2>
-                    <p>Programa la escucha ciega de hoy y de los próximos días. Una pista por fecha.</p>
-                </div>
-                <span id="veloQueueStatus" class="queue-status">Cargando la cola...</span>
-            </div>
-
-            <form id="veloTrackForm" class="velo-form table-card">
-                <input type="hidden" id="veloTrackId">
-                <div class="form-grid">
-                    <label for="veloReleaseDate">
-                        Fecha de publicación
-                        <input type="date" id="veloReleaseDate" required>
-                    </label>
-                    <label for="veloTitle">
-                        Título
-                        <input type="text" id="veloTitle" maxlength="120" autocomplete="off" required>
-                    </label>
-                    <label for="veloArtist">
-                        Artista
-                        <input type="text" id="veloArtist" maxlength="120" autocomplete="off" required>
-                    </label>
-                    <label for="veloAudioUrl">
-                        URL del audio o iframe
-                        <input type="url" id="veloAudioUrl" maxlength="2048" placeholder="https://.../pista.mp3" autocomplete="off" required>
-                    </label>
-                    <label for="veloCoverUrl">
-                        URL de la portada (opcional)
-                        <input type="url" id="veloCoverUrl" maxlength="2048" placeholder="https://.../portada.jpg" autocomplete="off">
-                    </label>
-                    <div class="velo-vinyl-picker" id="veloVinylPicker"></div>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" id="veloSubmitBtn" class="btn-primary">Programar pista</button>
-                    <button type="button" id="veloCancelEditBtn" class="btn-secondary" hidden>Cancelar edición</button>
-                </div>
-                <p id="veloFormMessage" class="form-message" role="status"></p>
-            </form>
-
-            <p class="queue-hint">Arrastra las pistas futuras para cambiar su orden. La pista de hoy y las pasadas permanecen fijas.</p>
-
-            <div class="table-card velo-table-card">
-                <table id="veloTracksTable">
-                    <thead>
-                        <tr>
-                            <th class="drag-column" aria-label="Orden"></th>
-                            <th>Fecha</th>
-                            <th>Pista</th>
-                            <th>Reflexiones</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="veloTracksBody">
-                        <tr>
-                            <td colspan="6" class="queue-empty">Cargando la cola del Velo...</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <div class="table-footer">
-                    <span id="veloQueueFooter">Sincronizando con la API...</span>
-                </div>
-            </div>
+        <section id="adminGate" class="admin-notice" role="alert" hidden>
+            <h2 id="adminGateTitle">Acceso reservado</h2>
+            <p id="adminGateText">Esta sala solo se abre a quien administra Querencia.</p>
+            <a class="btn-secondary" href="muro.html">Volver al Muro</a>
         </section>
+
+        <div id="adminContent">
+            <dl class="admin-metrics" aria-label="Resumen del panel">
+                <div class="metric">
+                    <dt>Oyentes</dt>
+                    <dd id="metricUsers">—</dd>
+                </div>
+                <div class="metric">
+                    <dt>Administradores</dt>
+                    <dd id="metricAdmins">—</dd>
+                </div>
+                <div class="metric">
+                    <dt>Sin verificar</dt>
+                    <dd id="metricPending">—</dd>
+                </div>
+                <div class="metric">
+                    <dt>Pistas por sonar</dt>
+                    <dd id="metricQueue">—</dd>
+                </div>
+            </dl>
+
+            <section class="admin-section" aria-labelledby="usersTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="usersTitle">Oyentes</h2>
+                        <p>Cuentas registradas, su rol y si ya verificaron el correo.</p>
+                    </div>
+                    <span id="usersCount" class="pill">Cargando…</span>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-toolbar">
+                        <label class="search-box" for="userSearchInput">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="search" id="userSearchInput" class="search-input" placeholder="Buscar por correo, rol o estado" autocomplete="off" aria-label="Buscar oyentes">
+                        </label>
+                    </div>
+                    <div id="usersState" class="panel-state" role="status" aria-live="polite">
+                        <span id="usersStateText">Cargando oyentes…</span>
+                        <button type="button" id="usersRetryBtn" class="btn-action" hidden>Reintentar</button>
+                    </div>
+                    <ul id="usersList" class="user-list" aria-labelledby="usersTitle"></ul>
+                </div>
+            </section>
+
+            <section class="admin-section" aria-labelledby="veloQueueTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="veloQueueTitle">La Cola del Velo</h2>
+                        <p>Programa la escucha ciega de hoy y de los próximos días. Una pista por fecha.</p>
+                    </div>
+                    <span id="veloQueueStatus" class="pill">Cargando la cola…</span>
+                </div>
+
+                <form id="veloTrackForm" class="panel velo-form">
+                    <input type="hidden" id="veloTrackId">
+                    <div class="form-grid">
+                        <label for="veloReleaseDate">
+                            Fecha de publicación
+                            <input type="date" id="veloReleaseDate" required>
+                        </label>
+                        <label for="veloTitle">
+                            Título
+                            <input type="text" id="veloTitle" maxlength="120" autocomplete="off" required>
+                        </label>
+                        <label for="veloArtist">
+                            Artista
+                            <input type="text" id="veloArtist" maxlength="120" autocomplete="off" required>
+                        </label>
+                        <label for="veloAudioUrl">
+                            URL del audio o iframe
+                            <input type="url" id="veloAudioUrl" maxlength="2048" placeholder="https://.../pista.mp3" autocomplete="off" required>
+                        </label>
+                        <label for="veloCoverUrl">
+                            URL de la portada (opcional)
+                            <input type="url" id="veloCoverUrl" maxlength="2048" placeholder="https://.../portada.jpg" autocomplete="off">
+                        </label>
+                        <div class="velo-vinyl-picker" id="veloVinylPicker"></div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" id="veloSubmitBtn" class="btn-primary">Programar pista</button>
+                        <button type="button" id="veloCancelEditBtn" class="btn-secondary" hidden>Cancelar edición</button>
+                    </div>
+                    <p id="veloFormMessage" class="form-message" role="status"></p>
+                </form>
+
+                <p class="queue-hint">En escritorio, arrastra las pistas futuras para cambiar su orden. La pista de hoy y las pasadas permanecen fijas.</p>
+
+                <div class="panel">
+                    <table id="veloTracksTable">
+                        <thead>
+                            <tr>
+                                <th class="drag-column" aria-label="Orden"></th>
+                                <th>Fecha</th>
+                                <th>Pista</th>
+                                <th>Reflexiones</th>
+                                <th>Estado</th>
+                                <th class="actions-cell">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="veloTracksBody">
+                            <tr class="queue-empty-row">
+                                <td colspan="6" class="queue-empty">Cargando la cola del Velo…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="panel-footer">
+                        <span id="veloQueueFooter">Sincronizando con la API…</span>
+                        <button type="button" id="veloRetryBtn" class="btn-action" hidden>Reintentar</button>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <!-- Lienzo dinámico de humo y olas vivas (mismo algoritmo y matices que index/muro) -->
+    <div id="confirmModal" class="admin-modal" hidden>
+        <div class="admin-modal-backdrop" data-confirm-dismiss></div>
+        <div class="admin-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+            <h2 id="confirmTitle">Eliminar oyente</h2>
+            <p id="confirmText"></p>
+            <div class="dialog-actions">
+                <button type="button" id="confirmCancelBtn" class="btn-secondary" data-confirm-dismiss>Cancelar</button>
+                <button type="button" id="confirmAcceptBtn" class="btn-danger">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <p id="adminToast" class="admin-toast" role="status" aria-live="polite" hidden></p>
+
+    <!-- Ondas de fondo: el mismo trazo que en el Muro y el Diario. -->
     <script>
         const canvas = document.getElementById('soulCanvas');
         const ctx = canvas.getContext('2d');
-        
-        let width, height;
+        let width;
+        let height;
         let time = 0;
 
         const waves = [
@@ -1037,97 +949,40 @@
             height = canvas.height = window.innerHeight;
         }
 
-        window.addEventListener('resize', resize);
-        resize();
-
-        function animate() {
+        function draw() {
             ctx.clearRect(0, 0, width, height);
-            time += 1;
             ctx.filter = 'blur(16px)';
-
-            waves.forEach(wave => {
+            waves.forEach((wave) => {
                 ctx.beginPath();
                 ctx.moveTo(0, height * 0.8 + wave.offset);
-
                 for (let x = 0; x < width; x += 25) {
-                    let y = Math.sin((x * wave.length) + (time * wave.speed)) * wave.amplitude;
-                    let y2 = Math.cos((x * wave.length * 0.35) + (time * wave.speed * 0.65)) * (wave.amplitude * 0.35);
+                    const y = Math.sin((x * wave.length) + (time * wave.speed)) * wave.amplitude;
+                    const y2 = Math.cos((x * wave.length * 0.35) + (time * wave.speed * 0.65)) * (wave.amplitude * 0.35);
                     ctx.lineTo(x, (height * 0.8) + y + y2 + wave.offset);
                 }
                 ctx.strokeStyle = wave.color;
                 ctx.lineWidth = wave.width;
                 ctx.stroke();
             });
+        }
 
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function animate() {
+            time += 1;
+            draw();
             requestAnimationFrame(animate);
         }
 
-        animate();
-
-        // Filtro visual en vivo para agilizar la búsqueda sin interferir con admin.js
-        const searchInput = document.getElementById('userSearchInput');
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const query = e.target.value.toLowerCase();
-                const rows = document.querySelectorAll('#usersTableBody tr');
-                let visibleCount = 0;
-                rows.forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    if (text.includes(query)) {
-                        row.style.display = '';
-                        visibleCount++;
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-                const statusText = document.getElementById('tableStatusText');
-                if (statusText && rows.length > 0) {
-                    statusText.textContent = `Mostrando ${visibleCount} de ${rows.length} almas`;
-                }
-            });
-        }
-
-        // Observer para embellecer automáticamente los elementos que renderice admin.js
-        const tbody = document.getElementById('usersTableBody');
-        if (tbody) {
-            const observer = new MutationObserver(() => {
-                const rows = tbody.querySelectorAll('tr');
-                const totalCounter = document.getElementById('totalUsersCount');
-                const statusText = document.getElementById('tableStatusText');
-                
-                if (totalCounter) totalCounter.textContent = rows.length;
-                if (statusText) statusText.textContent = `${rows.length} usuarios cargados`;
-
-                rows.forEach(row => {
-                    // Si tiene botones, añadirles la clase poética
-                    const btns = row.querySelectorAll('button');
-                    btns.forEach(btn => {
-                        if (!btn.classList.contains('btn-action')) {
-                            btn.classList.add('btn-action');
-                            if (btn.textContent.toLowerCase().includes('eliminar') || btn.textContent.toLowerCase().includes('borrar')) {
-                                btn.classList.add('btn-danger');
-                            }
-                        }
-                    });
-
-                    // Si tiene select de rol, añadir clase
-                    const selects = row.querySelectorAll('select');
-                    selects.forEach(sel => {
-                        if (!sel.classList.contains('role-select')) {
-                            sel.classList.add('role-select');
-                        }
-                    });
-                });
-            });
-
-            observer.observe(tbody, { childList: true, subtree: true });
+        window.addEventListener('resize', () => { resize(); draw(); });
+        resize();
+        if (reduceMotion) {
+            draw();
+        } else {
+            animate();
         }
     </script>
-
-    <!-- Enlace a tu script original -->
     <script type="module" src="js/auth.js"></script>
     <script type="module" src="js/admin.js"></script>
-
-
-
-</body></html>
+</body>
+</html>

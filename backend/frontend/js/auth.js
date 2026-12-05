@@ -105,6 +105,19 @@ export function renderHeader() {
         <button class="logout-btn" id="logoutBtn" type="button">Cerrar sesión</button>
     `;
 
+    // Para un administrador, la insignia de perfil es la entrada al panel de administración.
+    const badge = container.querySelector('#userProfileBadge');
+    const isAdminPage = window.location.pathname.endsWith('admin.html');
+    if (isAdmin && badge && !isAdminPage) {
+        const link = document.createElement('a');
+        link.href = 'admin.html';
+        link.id = badge.id;
+        link.title = 'Abrir el panel de administración';
+        link.setAttribute('style', `${badge.getAttribute('style')} text-decoration: none;`);
+        link.append(...badge.childNodes);
+        badge.replaceWith(link);
+    }
+
     const initialElement = container.querySelector('[data-user-initial]');
     const roleElement = container.querySelector('[data-user-role]');
     const emailElement = container.querySelector('#currentUserEmail');
