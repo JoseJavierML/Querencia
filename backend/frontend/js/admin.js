@@ -1,9 +1,27 @@
-import { fetchAutenticado } from './auth.js';
+import { obtenerUsuarioActual } from './auth.js';
 import { api } from './api.js';
 import { createVinylPicker } from './vinylPicker.js';
 import { TIME_ZONE } from './constants.js';
+import { handleFocusTrap } from './modal.js';
 
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const TOAST_DURATION_MS = 4200;
+
+const STATUS_LABELS = {
+    today: 'Hoy',
+    future: 'Programada',
+    past: 'Pasada'
+};
+
+const ROLE_LABELS = {
+    admin: 'Administrador',
+    usuario: 'Oyente'
+};
+
+const ACCOUNT_LABELS = {
+    activo: 'Verificado',
+    pendiente: 'Sin verificar'
+};
 
 const buildYouTubeUrl = (videoId) => {
     const id = String(videoId || '').trim();
@@ -20,11 +38,8 @@ const getTodayKey = () => {
         day: '2-digit'
     }).formatToParts(new Date());
 
-    const year = parts.find((part) => part.type === 'year').value;
-    const month = parts.find((part) => part.type === 'month').value;
-    const day = parts.find((part) => part.type === 'day').value;
-
-    return `${year}-${month}-${day}`;
+    const pick = (type) => parts.find((part) => part.type === type).value;
+    return `${pick('year')}-${pick('month')}-${pick('day')}`;
 };
 
 const formatTrackDate = (releaseDate) => {
@@ -41,104 +56,283 @@ const formatTrackDate = (releaseDate) => {
     });
 };
 
-const STATUS_LABELS = {
-    today: 'Hoy',
-    future: 'Programada',
-    past: 'Pasada'
+const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`;
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+export const roleLabel = (role) => ROLE_LABELS[role] || ROLE_LABELS.usuario;
+export const accountLabel = (status) => ACCOUNT_LABELS[status] || ACCOUNT_LABELS.pendiente;
+
+export const summarizeUsers = (users) => ({
+    total: users.length,
+    admins: users.filter((user) => user.role === 'admin').length,
+    pending: users.filter((user) => user.status !== 'activo').length
+});
+
+export const filterUsers = (users, query) => {
+    const needle = String(query || '').trim().toLowerCase();
+    if (!needle) {
+        return users;
+    }
+
+    return users.filter((user) => [user.email, roleLabel(user.role), accountLabel(user.status)]
+        .some((value) => String(value || '').toLowerCase().includes(needle)));
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    const token = localStorage.getItem('token') || localStorage.getItem('querencia_token');
-    const tableBody = document.getElementById('usersTableBody');
-    const errorMessage = document.getElementById('errorMessage');
+function initAdminPage() {
+    const $ = (id) => document.getElementById(id);
 
-    if (!token) {
+    const adminGate = $('adminGate');
+    const adminGateText = $('adminGateText');
+    const adminContent = $('adminContent');
+    const usersList = $('usersList');
+
+    if (!adminContent || !usersList) {
+        return;
+    }
+
+    const currentUser = obtenerUsuarioActual();
+    if (!currentUser) {
         window.location.href = 'index.html';
         return;
     }
 
-    async function fetchUsers() {
-        try {
-            const response = await fetchAutenticado('/api/users', {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' }
-            });
+    const currentEmail = normalizeEmail(currentUser.email);
+    const metrics = {
+        users: $('metricUsers'),
+        admins: $('metricAdmins'),
+        pending: $('metricPending'),
+        queue: $('metricQueue')
+    };
 
-            if (!response.ok) {
-                if (response.status === 403) {
-                    throw new Error('Acceso denegado: Se requieren permisos de administrador.');
-                }
-                throw new Error('Error al obtener la lista de usuarios.');
-            }
+    // --- Avisos ---
+    const toast = $('adminToast');
+    let toastTimer = null;
 
-            const users = await response.json();
-            renderUsersTable(users);
-        } catch (error) {
-            errorMessage.textContent = error.message;
+    const showToast = (message, type = 'success') => {
+        toast.textContent = message;
+        toast.classList.toggle('is-error', type === 'error');
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+            toast.hidden = true;
+        }, TOAST_DURATION_MS);
+    };
+
+    const showGate = (title, message) => {
+        adminContent.hidden = true;
+        adminGate.hidden = false;
+        $('adminGateTitle').textContent = title;
+        adminGateText.textContent = message;
+    };
+
+    // --- Confirmación integrada para acciones destructivas ---
+    const confirmModal = $('confirmModal');
+    const confirmDialog = confirmModal.querySelector('[role="alertdialog"]');
+    const confirmTitle = $('confirmTitle');
+    const confirmText = $('confirmText');
+    const confirmAcceptBtn = $('confirmAcceptBtn');
+    const confirmCancelBtn = $('confirmCancelBtn');
+    let confirmResolver = null;
+    let confirmReturnFocus = null;
+
+    const closeConfirm = (accepted) => {
+        if (confirmModal.hidden) {
+            return;
         }
-    }
+        confirmModal.hidden = true;
+        document.body.classList.remove('admin-modal-open');
+        const resolve = confirmResolver;
+        confirmResolver = null;
+        if (confirmReturnFocus && document.contains(confirmReturnFocus)) {
+            confirmReturnFocus.focus();
+        }
+        if (resolve) {
+            resolve(accepted);
+        }
+    };
 
-    function renderUsersTable(users) {
-        tableBody.replaceChildren();
+    const askConfirmation = ({ title, before, subject, after, acceptLabel }) => new Promise((resolve) => {
+        confirmResolver = resolve;
+        confirmReturnFocus = document.activeElement;
+        confirmTitle.textContent = title;
+        const strong = document.createElement('strong');
+        strong.textContent = subject;
+        confirmText.replaceChildren(before, strong, after);
+        confirmAcceptBtn.textContent = acceptLabel;
+        confirmAcceptBtn.disabled = false;
+        confirmModal.hidden = false;
+        document.body.classList.add('admin-modal-open');
+        confirmCancelBtn.focus();
+    });
 
-        users.forEach((user) => {
-            const email = user.email || '';
-            const tr = document.createElement('tr');
+    confirmModal.querySelectorAll('[data-confirm-dismiss]').forEach((element) => {
+        element.addEventListener('click', () => closeConfirm(false));
+    });
+    confirmAcceptBtn.addEventListener('click', () => closeConfirm(true));
+    confirmModal.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeConfirm(false);
+            return;
+        }
+        handleFocusTrap(event, confirmDialog);
+    });
 
-            const emailCell = document.createElement('td');
-            emailCell.textContent = email;
+    // --- Oyentes ---
+    const usersState = $('usersState');
+    const usersStateText = $('usersStateText');
+    const usersRetryBtn = $('usersRetryBtn');
+    const usersCount = $('usersCount');
+    const userSearchInput = $('userSearchInput');
+    let users = [];
 
-            const roleCell = document.createElement('td');
-            roleCell.textContent = user.role || 'user';
+    const setUsersState = (message, { error = false, retry = false } = {}) => {
+        usersState.hidden = !message;
+        usersStateText.textContent = message || '';
+        usersState.classList.toggle('is-error', error);
+        usersRetryBtn.hidden = !retry;
+    };
 
-            const actionsCell = document.createElement('td');
+    const updateUserMetrics = () => {
+        const summary = summarizeUsers(users);
+        metrics.users.textContent = String(summary.total);
+        metrics.admins.textContent = String(summary.admins);
+        metrics.pending.textContent = String(summary.pending);
+        usersCount.textContent = plural(summary.total, 'cuenta', 'cuentas');
+    };
+
+    const createTag = (text, className) => {
+        const tag = document.createElement('span');
+        tag.className = `tag ${className}`;
+        tag.textContent = text;
+        return tag;
+    };
+
+    const buildUserRow = (user) => {
+        const email = user.email || '';
+        const isSelf = normalizeEmail(email) === currentEmail;
+
+        const row = document.createElement('li');
+        row.className = 'user-row';
+        row.dataset.email = email;
+
+        const avatar = document.createElement('span');
+        avatar.className = 'user-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = (email.charAt(0) || '?').toUpperCase();
+
+        const info = document.createElement('div');
+        const emailLabel = document.createElement('span');
+        emailLabel.className = 'user-email';
+        emailLabel.textContent = email;
+        const meta = document.createElement('div');
+        meta.className = 'user-meta';
+        meta.append(
+            createTag(roleLabel(user.role), user.role === 'admin' ? 'tag-admin' : 'tag-role'),
+            createTag(accountLabel(user.status), user.status === 'activo' ? 'tag-active' : 'tag-pending')
+        );
+        if (isSelf) {
+            meta.append(createTag('Tu cuenta', 'tag-self'));
+        }
+        info.append(emailLabel, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'user-actions';
+        if (!isSelf) {
             const deleteButton = document.createElement('button');
-            deleteButton.className = 'delete-btn';
+            deleteButton.type = 'button';
+            deleteButton.className = 'btn-action is-danger';
             deleteButton.textContent = 'Eliminar';
-            deleteButton.addEventListener('click', () => deleteUser(email));
-            actionsCell.appendChild(deleteButton);
+            deleteButton.setAttribute('aria-label', `Eliminar la cuenta ${email}`);
+            deleteButton.addEventListener('click', () => deleteUser(email, deleteButton));
+            actions.append(deleteButton);
+        }
 
-            tr.append(emailCell, roleCell, actionsCell);
-            tableBody.appendChild(tr);
-        });
-    }
+        row.append(avatar, info, actions);
+        return row;
+    };
 
-    async function deleteUser(email) {
-        if (!confirm(`¿Seguro que deseas eliminar al usuario ${email}?`)) return;
+    const renderUsers = () => {
+        const visible = filterUsers(users, userSearchInput.value);
+        usersList.replaceChildren(...visible.map(buildUserRow));
+
+        if (users.length === 0) {
+            setUsersState('Todavía no hay oyentes registrados.');
+        } else if (visible.length === 0) {
+            setUsersState('Ningún oyente coincide con la búsqueda.');
+        } else {
+            setUsersState('');
+        }
+
+        if (userSearchInput.value.trim() && users.length > 0) {
+            usersCount.textContent = `${visible.length} de ${plural(users.length, 'cuenta', 'cuentas')}`;
+        } else {
+            updateUserMetrics();
+        }
+    };
+
+    const loadUsers = async () => {
+        usersList.replaceChildren();
+        setUsersState('Cargando oyentes…');
+        usersCount.textContent = 'Cargando…';
 
         try {
-            const response = await fetchAutenticado(`/api/users/${encodeURIComponent(email)}`, {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' }
-            });
-
-            if (!response.ok) throw new Error('No se pudo eliminar al usuario.');
-            fetchUsers();
+            const data = await api.listarUsuarios();
+            users = Array.isArray(data) ? data : [];
+            updateUserMetrics();
+            renderUsers();
         } catch (error) {
-            alert(error.message);
+            users = [];
+            usersCount.textContent = 'Sin datos';
+            setUsersState(error.message || 'No se pudo cargar la lista de oyentes.', { error: true, retry: true });
+        }
+    };
+
+    async function deleteUser(email, button) {
+        const accepted = await askConfirmation({
+            title: 'Eliminar oyente',
+            before: 'Vas a eliminar la cuenta ',
+            subject: email,
+            after: '. Perderá el acceso a Querencia y esta acción no se puede deshacer.',
+            acceptLabel: 'Eliminar cuenta'
+        });
+
+        if (!accepted) {
+            return;
+        }
+
+        button.disabled = true;
+        try {
+            await api.eliminarUsuario(email);
+            users = users.filter((user) => normalizeEmail(user.email) !== normalizeEmail(email));
+            updateUserMetrics();
+            renderUsers();
+            showToast(`La cuenta ${email} se ha eliminado.`);
+        } catch (error) {
+            button.disabled = false;
+            showToast(error.message || 'No se pudo eliminar la cuenta.', 'error');
         }
     }
 
-    fetchUsers();
+    userSearchInput.addEventListener('input', renderUsers);
+    usersRetryBtn.addEventListener('click', loadUsers);
 
     // --- La Cola del Velo ---
-    const veloForm = document.getElementById('veloTrackForm');
-    const veloTrackId = document.getElementById('veloTrackId');
-    const veloReleaseDate = document.getElementById('veloReleaseDate');
-    const veloTitle = document.getElementById('veloTitle');
-    const veloArtist = document.getElementById('veloArtist');
-    const veloAudioUrl = document.getElementById('veloAudioUrl');
-    const veloCoverUrl = document.getElementById('veloCoverUrl');
-    const veloSubmitBtn = document.getElementById('veloSubmitBtn');
-    const veloCancelEditBtn = document.getElementById('veloCancelEditBtn');
-    const veloFormMessage = document.getElementById('veloFormMessage');
-    const veloTracksBody = document.getElementById('veloTracksBody');
-    const veloQueueStatus = document.getElementById('veloQueueStatus');
-    const veloQueueFooter = document.getElementById('veloQueueFooter');
-
-    if (!veloForm || !veloTracksBody) {
-        return;
-    }
+    const veloForm = $('veloTrackForm');
+    const veloTrackId = $('veloTrackId');
+    const veloReleaseDate = $('veloReleaseDate');
+    const veloTitle = $('veloTitle');
+    const veloArtist = $('veloArtist');
+    const veloAudioUrl = $('veloAudioUrl');
+    const veloCoverUrl = $('veloCoverUrl');
+    const veloSubmitBtn = $('veloSubmitBtn');
+    const veloCancelEditBtn = $('veloCancelEditBtn');
+    const veloFormMessage = $('veloFormMessage');
+    const veloTracksBody = $('veloTracksBody');
+    const veloQueueStatus = $('veloQueueStatus');
+    const veloQueueFooter = $('veloQueueFooter');
+    const veloRetryBtn = $('veloRetryBtn');
 
     veloReleaseDate.min = getTodayKey();
 
@@ -148,19 +342,12 @@ document.addEventListener('DOMContentLoaded', () => {
         veloVinylFields.forEach((field) => {
             field.readOnly = locked;
             field.setAttribute('aria-readonly', String(locked));
-            field.classList.toggle('is-locked', locked);
-        });
-    };
-
-    const clearVeloVinylFields = () => {
-        veloVinylFields.forEach((field) => {
-            field.value = '';
         });
     };
 
     const applyVinylToVeloForm = (vinyl) => {
         if (!vinyl) {
-            clearVeloVinylFields();
+            veloVinylFields.forEach((field) => { field.value = ''; });
             setVeloVinylFieldsLocked(false);
             return;
         }
@@ -180,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const veloVinylPicker = createVinylPicker({
-        container: document.getElementById('veloVinylPicker'),
+        container: $('veloVinylPicker'),
         label: 'Vinilo de El Archivo (opcional)',
         hint: 'Enlaza la pista velada con su ficha oficial de El Archivo.',
         emptyMessage: 'El Archivo aún está vacío. Busca discos en su sección para enlazarlos aquí.',
@@ -209,19 +396,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeCount = tracks.filter((track) => track.status !== 'past').length;
         const reflectionTotal = tracks.reduce((total, track) => total + (track.reflectionCount || 0), 0);
 
-        veloQueueStatus.textContent = `${tracks.length} ${tracks.length === 1 ? 'pista' : 'pistas'} en la cola`;
-        veloQueueFooter.textContent = `${activeCount} ${activeCount === 1 ? 'pista activa o futura' : 'pistas activas o futuras'} · ${reflectionTotal} ${reflectionTotal === 1 ? 'reflexión' : 'reflexiones'}`;
+        metrics.queue.textContent = String(activeCount);
+        veloQueueStatus.textContent = `${plural(tracks.length, 'pista', 'pistas')} en la cola`;
+        veloQueueFooter.textContent = `${plural(activeCount, 'pista activa o futura', 'pistas activas o futuras')} · ${plural(reflectionTotal, 'reflexión', 'reflexiones')}`;
+        veloRetryBtn.hidden = true;
     };
 
     const renderEmptyQueue = (message) => {
-        veloTracksBody.innerHTML = '';
         const row = document.createElement('tr');
+        row.className = 'queue-empty-row';
         const cell = document.createElement('td');
         cell.colSpan = 6;
         cell.className = 'queue-empty';
         cell.textContent = message;
         row.appendChild(cell);
-        veloTracksBody.appendChild(row);
+        veloTracksBody.replaceChildren(row);
     };
 
     let draggedRow = null;
@@ -350,18 +539,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         dropCommitted = true;
         isSavingOrder = true;
-        veloQueueStatus.textContent = 'Guardando el orden...';
+        veloQueueStatus.textContent = 'Guardando el orden…';
 
         try {
             const tracks = await api.reordenarPistasVelo(orderedIds);
             const queue = Array.isArray(tracks) ? tracks : [];
             applyReorderedDates(queue);
             updateQueueSummary(queue);
-            setVeloMessage('Orden de la cola actualizado.', 'success');
+            showToast('Orden de la cola actualizado.');
         } catch (error) {
             restoreFutureRows(previousOrder);
             veloQueueStatus.textContent = 'Error al reordenar';
-            veloQueueFooter.textContent = error.message || 'No se pudo guardar el nuevo orden.';
+            showToast(error.message || 'No se pudo guardar el nuevo orden.', 'error');
         } finally {
             isSavingOrder = false;
             cleanupDragState();
@@ -378,103 +567,106 @@ document.addEventListener('DOMContentLoaded', () => {
     veloTracksBody.addEventListener('dragover', handleDragOver);
     veloTracksBody.addEventListener('drop', handleDrop);
 
-    const renderVeloTracks = (tracks) => {
-        veloTracksBody.innerHTML = '';
+    const createCell = (className, content) => {
+        const cell = document.createElement('td');
+        cell.className = className;
+        if (typeof content === 'string') {
+            cell.textContent = content;
+        } else if (content) {
+            cell.appendChild(content);
+        }
+        return cell;
+    };
 
+    const createDragHandle = () => {
+        const handle = document.createElement('span');
+        handle.className = 'drag-handle';
+        handle.title = 'Arrastrar para reordenar';
+        handle.setAttribute('aria-hidden', 'true');
+        handle.innerHTML = `
+            <svg viewBox="0 0 12 20">
+                <circle cx="4" cy="4" r="1.3"></circle>
+                <circle cx="8" cy="4" r="1.3"></circle>
+                <circle cx="4" cy="10" r="1.3"></circle>
+                <circle cx="8" cy="10" r="1.3"></circle>
+                <circle cx="4" cy="16" r="1.3"></circle>
+                <circle cx="8" cy="16" r="1.3"></circle>
+            </svg>
+        `;
+        return handle;
+    };
+
+    const renderVeloTracks = (tracks) => {
         if (!Array.isArray(tracks) || tracks.length === 0) {
-            renderEmptyQueue('No hay pistas programadas todavía.');
+            renderEmptyQueue('No hay pistas programadas. Usa el formulario para programar la primera.');
             return;
         }
 
         veloTracksById = new Map(tracks.map((track) => [String(track._id), track]));
         const canReorder = tracks.filter((track) => track.status === 'future').length > 1;
 
-        tracks.forEach((track) => {
+        const rows = tracks.map((track) => {
             const row = document.createElement('tr');
             row.dataset.trackId = track._id;
             row.dataset.status = track.status;
 
-            const dragCell = document.createElement('td');
-            dragCell.className = 'drag-cell';
-
+            let dragContent;
             if (track.status === 'future' && canReorder) {
                 row.draggable = true;
                 row.classList.add('is-draggable');
-
-                const handle = document.createElement('span');
-                handle.className = 'drag-handle';
-                handle.title = 'Arrastrar para reordenar';
-                handle.setAttribute('aria-hidden', 'true');
-                handle.innerHTML = `
-                    <svg viewBox="0 0 12 20">
-                        <circle cx="4" cy="4" r="1.3"></circle>
-                        <circle cx="8" cy="4" r="1.3"></circle>
-                        <circle cx="4" cy="10" r="1.3"></circle>
-                        <circle cx="8" cy="10" r="1.3"></circle>
-                        <circle cx="4" cy="16" r="1.3"></circle>
-                        <circle cx="8" cy="16" r="1.3"></circle>
-                    </svg>
-                `;
-                dragCell.appendChild(handle);
-
                 row.addEventListener('dragstart', handleDragStart);
                 row.addEventListener('dragend', handleDragEnd);
+                dragContent = createDragHandle();
             } else {
-                const locked = document.createElement('span');
-                locked.className = 'drag-locked';
-                locked.textContent = '—';
-                locked.setAttribute('aria-hidden', 'true');
-                dragCell.appendChild(locked);
+                dragContent = document.createElement('span');
+                dragContent.className = 'drag-locked';
+                dragContent.textContent = '—';
+                dragContent.setAttribute('aria-hidden', 'true');
             }
-            row.appendChild(dragCell);
 
-            const dateCell = document.createElement('td');
-            dateCell.className = 'release-date-cell';
-            dateCell.textContent = formatTrackDate(track.releaseDate);
-            row.appendChild(dateCell);
-
-            const trackCell = document.createElement('td');
-            trackCell.className = 'track-cell';
+            const trackInfo = document.createDocumentFragment();
             const trackTitle = document.createElement('strong');
             trackTitle.textContent = track.title;
             const trackArtist = document.createElement('span');
             trackArtist.textContent = track.artist;
-            trackCell.appendChild(trackTitle);
-            trackCell.appendChild(trackArtist);
-            row.appendChild(trackCell);
+            trackInfo.append(trackTitle, trackArtist);
 
-            const reflectionsCell = document.createElement('td');
-            reflectionsCell.textContent = String(track.reflectionCount || 0);
-            row.appendChild(reflectionsCell);
+            const reflectionsCell = createCell('reflections-cell', String(track.reflectionCount || 0));
+            reflectionsCell.dataset.label = 'Reflexiones';
 
-            const statusCell = document.createElement('td');
-            const status = document.createElement('span');
             const statusKey = STATUS_LABELS[track.status] ? track.status : 'future';
+            const status = document.createElement('span');
             status.className = `status-badge status-${statusKey}`;
             status.textContent = STATUS_LABELS[statusKey];
-            statusCell.appendChild(status);
-            row.appendChild(statusCell);
 
-            const actionsCell = document.createElement('td');
+            let action;
             if (track.status === 'past') {
-                const locked = document.createElement('span');
-                locked.className = 'queue-status';
-                locked.textContent = 'Histórica';
-                actionsCell.appendChild(locked);
+                action = document.createElement('span');
+                action.className = 'pill';
+                action.textContent = 'Histórica';
             } else {
-                const editButton = document.createElement('button');
-                editButton.type = 'button';
-                editButton.className = 'btn-action';
-                editButton.textContent = 'Editar';
-                editButton.addEventListener('click', () => {
+                action = document.createElement('button');
+                action.type = 'button';
+                action.className = 'btn-action';
+                action.textContent = 'Editar';
+                action.setAttribute('aria-label', `Editar la pista del ${formatTrackDate(track.releaseDate)}`);
+                action.addEventListener('click', () => {
                     startEditingTrack(veloTracksById.get(String(track._id)) || track);
                 });
-                actionsCell.appendChild(editButton);
             }
-            row.appendChild(actionsCell);
 
-            veloTracksBody.appendChild(row);
+            row.append(
+                createCell('drag-cell', dragContent),
+                createCell('release-date-cell', formatTrackDate(track.releaseDate)),
+                createCell('track-cell', trackInfo),
+                reflectionsCell,
+                createCell('status-cell', status),
+                createCell('actions-cell', action)
+            );
+            return row;
         });
+
+        veloTracksBody.replaceChildren(...rows);
     };
 
     const loadVeloTracks = async () => {
@@ -485,8 +677,10 @@ document.addEventListener('DOMContentLoaded', () => {
             updateQueueSummary(tracks);
         } catch (error) {
             renderEmptyQueue('No se pudo cargar la cola del Velo.');
+            metrics.queue.textContent = '—';
             veloQueueStatus.textContent = 'Error de sincronización';
-            veloQueueFooter.textContent = error.message;
+            veloQueueFooter.textContent = error.message || 'Comprueba la conexión e inténtalo de nuevo.';
+            veloRetryBtn.hidden = false;
         }
     };
 
@@ -518,10 +712,15 @@ document.addEventListener('DOMContentLoaded', () => {
         veloCancelEditBtn.hidden = false;
         setVeloMessage(`Editando la pista del ${formatTrackDate(track.releaseDate)}.`, 'success');
         veloForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        veloTitle.focus();
+        veloTitle.focus({ preventScroll: true });
     };
 
     veloCancelEditBtn.addEventListener('click', resetVeloForm);
+    veloRetryBtn.addEventListener('click', () => {
+        veloRetryBtn.hidden = true;
+        veloQueueFooter.textContent = 'Sincronizando con la API…';
+        loadVeloTracks();
+    });
 
     veloForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -542,7 +741,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         veloSubmitBtn.disabled = true;
-        setVeloMessage(trackId ? 'Guardando los cambios...' : 'Programando la pista...');
+        setVeloMessage(trackId ? 'Guardando los cambios…' : 'Programando la pista…');
 
         try {
             if (trackId) {
@@ -552,7 +751,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             resetVeloForm();
-            setVeloMessage(trackId ? 'Pista actualizada correctamente.' : 'Pista programada correctamente.', 'success');
+            showToast(trackId ? 'Pista actualizada.' : 'Pista programada.');
             await loadVeloTracks();
         } catch (error) {
             setVeloMessage(error.message || 'No se pudo guardar la pista.', 'error');
@@ -560,5 +759,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    loadVeloTracks();
-});
+    // --- Arranque: el backend decide si la cuenta puede entrar ---
+    const start = async () => {
+        try {
+            await api.comprobarAccesoAdmin();
+        } catch (error) {
+            if (error.status === 403) {
+                showGate('Acceso reservado', 'Tu cuenta no tiene permisos de administración. Si crees que es un error, habla con quien gestiona Querencia.');
+            } else if (error.status !== 401) {
+                showGate('No se pudo abrir el panel', error.message || 'No se pudo comprobar el acceso al panel. Inténtalo de nuevo en unos minutos.');
+            }
+            return;
+        }
+
+        loadUsers();
+        loadVeloTracks();
+    };
+
+    start();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAdminPage, { once: true });
+} else {
+    initAdminPage();
+}
