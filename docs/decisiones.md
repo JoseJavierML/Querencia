@@ -352,3 +352,11 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Por qué:** la cola es una preferencia de escucha de la sesión, no un dato del archivo compartido. Guardarla en el navegador evita un modelo, un endpoint y una migración en MongoDB, y mantiene el estante disponible aunque la API tarde en responder. Separar el modelo del pintado permite probar las reglas de la cola sin navegador, igual que `turntableMotion.js`. El ajuste del `top` es necesario porque, con el estante, la columna supera los 660 px y en una ventana de 768 px de alto el borde inferior quedaba fuera.
 
 **Estado:** vigente. La cola no se sincroniza entre navegadores ni dispositivos. Las pruebas siguen D-37 y viven en `backend/` y no en `backend/frontend/`, que se sirve como contenido público.
+
+## D-43 — El Velo en reposo responde `200` y solo revela la última pieza a quien la escuchó
+
+**Qué se decidió:** cuando no hay pieza para hoy, `GET /api/velo/today` responde `200` con `{ resting: true, lastListening }` en lugar de `404`. `lastListening` es la última entrega anterior a hoy (`VeloRepository.findLatestBefore`): si el usuario reflexionó sobre ella incluye `releaseDate`, `participated: true`, `title`, `artist`, `coverUrl` y el `vinyl` enlazado; si no, solo `releaseDate` y `participated: false`; si no hubo entregas o la consulta falla, `null`. `POST /api/velo/today/reflect` sigue respondiendo `404` sin pieza, y `velo.js` sigue tratando un `404` de `today` como reposo.
+
+**Por qué:** que no haya canción es parte del ritmo de El Velo, no un error, y el `404` dejaba dos errores en la consola del navegador en cada visita. Devolver la última entrega en la misma respuesta evita una segunda petición y que la vista cambie después de pintarse. La regla de revelado es la misma que la de la pieza del día: el título solo se conoce tras escuchar y reflexionar, de modo que el reposo no puede servir para levantar el velo de una pieza que el usuario no escuchó. Por eso, a quien no la escuchó solo se le muestra la fecha.
+
+**Estado:** vigente desde la Issue #71. Cubierto por `veloRouter.test.js`, `veloService.test.js`, `veloTrackModel.test.js` y `veloView.test.js`.

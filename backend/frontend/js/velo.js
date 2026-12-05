@@ -267,21 +267,29 @@ const renderPlayer = (container, audioUrl) => {
     container.appendChild(audio);
 };
 
-const formatReleaseDate = (releaseDate) => {
-    const date = new Date(releaseDate);
+const formatLongDate = (value) => {
+    const date = new Date(value);
     if (Number.isNaN(date.getTime())) {
         return '';
     }
 
-    const formatted = date.toLocaleDateString('es-ES', {
+    return date.toLocaleDateString('es-ES', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
         timeZone: 'UTC'
     });
-
-    return `Pista del ${formatted}`;
 };
+
+const formatReleaseDate = (releaseDate) => {
+    const formatted = formatLongDate(releaseDate);
+    return formatted ? `Pista del ${formatted}` : '';
+};
+
+// En táctil, enfocar el campo nada más cargar abriría el teclado y saltaría
+// la introducción y el reproductor.
+const prefersFinePointer = () => typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: fine)').matches;
 
 const initVeloPage = () => {
     const states = {
@@ -308,6 +316,13 @@ const initVeloPage = () => {
     const coverFallback = document.getElementById('coverFallback');
     const reflectionsWall = document.getElementById('reflectionsWall');
     const reflectionCount = document.getElementById('reflectionCount');
+    const restLast = document.getElementById('restLast');
+    const restLastLabel = document.getElementById('restLastLabel');
+    const restLastCover = document.getElementById('restLastCover');
+    const restLastFallback = document.getElementById('restLastFallback');
+    const restLastTitle = document.getElementById('restLastTitle');
+    const restLastMeta = document.getElementById('restLastMeta');
+    const restLastVinyl = document.getElementById('restLastVinyl');
 
     const showState = (name) => {
         Object.entries(states).forEach(([stateName, element]) => {
@@ -425,7 +440,61 @@ const initVeloPage = () => {
         reflectBtn.disabled = false;
         renderPlayer(blindPlayer, track.audioUrl);
 
-        window.setTimeout(() => reflectionText.focus(), 250);
+        if (prefersFinePointer()) {
+            window.setTimeout(() => reflectionText.focus({ preventScroll: true }), 250);
+        }
+    };
+
+    const resetRestCover = () => {
+        restLastCover.hidden = true;
+        restLastCover.removeAttribute('src');
+        restLastFallback.hidden = false;
+    };
+
+    const renderRestCover = (coverUrl) => {
+        resetRestCover();
+        if (!coverUrl) {
+            return;
+        }
+
+        restLastCover.addEventListener('load', () => {
+            restLastCover.hidden = false;
+            restLastFallback.hidden = true;
+        }, { once: true });
+        restLastCover.addEventListener('error', resetRestCover, { once: true });
+        restLastCover.src = coverUrl;
+    };
+
+    // Entre entregas: la pausa, la última escucha (si la hay) y otros caminos.
+    const renderResting = (lastListening) => {
+        showState('empty');
+        resetRestCover();
+        restLastVinyl.replaceChildren();
+        restLast.classList.remove('is-veiled');
+
+        const date = lastListening ? formatLongDate(lastListening.releaseDate) : '';
+        if (!date) {
+            restLast.hidden = true;
+            return;
+        }
+
+        restLast.hidden = false;
+
+        if (lastListening.participated && lastListening.title) {
+            restLastLabel.textContent = 'Tu última escucha';
+            restLastTitle.textContent = `«${lastListening.title}»`;
+            restLastMeta.textContent = lastListening.artist
+                ? `${lastListening.artist} · se reveló el ${date}`
+                : `Se reveló el ${date}`;
+            renderRestCover(lastListening.coverUrl);
+            appendMiniVinyl(restLastVinyl, lastListening);
+            return;
+        }
+
+        restLast.classList.add('is-veiled');
+        restLastLabel.textContent = 'La última entrega';
+        restLastTitle.textContent = `Llegó el ${date}`;
+        restLastMeta.textContent = 'Su nombre sigue velado: solo lo conoce quien la escuchó aquel día.';
     };
 
     const loadToday = async () => {
@@ -434,6 +503,11 @@ const initVeloPage = () => {
 
         try {
             const data = await api.obtenerVeloDelDia();
+
+            if (data && data.resting) {
+                renderResting(data.lastListening || null);
+                return;
+            }
 
             if (data && data.participated) {
                 renderRevealed(data);
@@ -449,7 +523,7 @@ const initVeloPage = () => {
             loadError.textContent = 'La respuesta del servidor no contiene una pista válida.';
         } catch (error) {
             if (error.status === 404) {
-                showState('empty');
+                renderResting(null);
                 return;
             }
 

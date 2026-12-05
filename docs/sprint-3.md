@@ -15,7 +15,9 @@ La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-arc
 
 La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco. T11 (Issue #67, rama `fix/vistas-movil`) revisa todas las vistas en móvil y corrige los desbordamientos, la navegación cortada y los controles demasiado pequeños. T12 (Pull Request #70, rama `feat/estante-cola-tocadiscos`) añade bajo el tocadiscos un estante de escucha con la cola de discos en espera.
 
-La suite automatizada queda en **24 suites y 331 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+T13 (Issue #71, rama `feat/velo-estado-reposo`) audita El Velo y le da un estado propio entre entregas: una pausa explicada, la última escucha y caminos para seguir por Querencia. T11 y T12 corresponden a los Pull Requests #68 y #70, fusionados antes.
+
+La suite automatizada queda en **25 suites y 348 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -282,6 +284,25 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** [listeningShelf.test.js](../backend/listeningShelf.test.js) cubre la cola (añadir, duplicados, discos sin audio, límite, reordenar, retirar, avance, persistencia, sincronización con el catálogo y almacenamiento bloqueado) y el pintado. [archivoView.test.js](../backend/archivoView.test.js) añade diez casos: el estado vacío, el botón «+», la ficha, el arrastre de la galería al estante sin duplicados, la reordenación por botones y por arrastre, retirar, poner una funda en el plato con un toque o arrastrándola, el avance automático al terminar el disco y la persistencia al recargar. `cd backend && npm test`: 23 suites y 323 tests en su rama; 24 suites y 331 tests al combinarla con `main`, que ya incluía las ocho pruebas del Diario del PR #61. Captura de escritorio en [capturas/estante-tocadiscos.png](capturas/estante-tocadiscos.png).
 
+### T13 — El Velo entre entregas (Issue #71)
+
+**Qué se hizo:**
+
+- Auditoría en local de `velo.html` a 1440×900, 390×844 y 360×800 sin pieza activa y, con una pieza temporal, a ciegas y revelada. Se encontraron textos que prometían una canción diaria, dos errores en consola por el `404` sin pieza, la tarjeta de carga sustituida al instante por la del resultado, un salto de la página al enfocar la reflexión, el contador partido en móvil y el halo de la portada revelada fuera de la pantalla a 360 px.
+- Sin pieza, `GET /api/velo/today` responde `200` con `{ resting: true, lastListening }` (D-43). `VeloRepository.findLatestBefore` y `getLastListening` buscan la última entrega; el router solo revela su título, artista, portada y vinilo a quien reflexionó sobre ella.
+- [velo.html](../backend/frontend/velo.html) sustituye la tarjeta vacía por «El velo descansa»: la pausa explicada en serif, `#restLast` con la última escucha o la fecha de la última entrega con el nombre velado, y tres enlaces `.rest-path` a El Archivo, el Diario Íntimo y el Muro de Debates. En móvil la tarjeta pasa a una columna.
+- Cabecera «Escucha ciega» sin la promesa diaria; carga retrasada 0,45 s; en [velo.js](../backend/frontend/js/velo.js), enfoque de la reflexión con `preventScroll` y solo con puntero fino; contador sin salto de línea y halo de la portada acotado en móvil.
+
+**Criterios de aceptación:**
+
+- Sin pieza, la vista muestra la pausa, la última entrega según la participación y los tres caminos, sin errores en consola.
+- Los estados a ciegas y revelado conservan su comportamiento.
+- Sin desbordamiento horizontal propio a 390×844 ni a 360×800.
+
+**Evidencia:** [veloView.test.js](../backend/veloView.test.js) añade 11 pruebas con jsdom; 9 fallan con la vista anterior. El router, el servicio y el repositorio suman 7 pruebas nuevas y sustituyen la del `404`. `cd backend && npm test`: 23 suites y 322 tests en su rama; 25 suites y 348 tests al combinarla con `main`. Captura del reposo a 1440×900 en [velo-reposo.png](capturas/velo-reposo.png).
+
+![El Velo en reposo](capturas/velo-reposo.png)
+
 ## Métricas antes y después del rediseño
 
 | Métrica | Antes (cajones) | Después (galería y tocadiscos) |
@@ -299,7 +320,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha.; 25 suites, 348 tests y 0 fallos tras el estado entre entregas de El Velo. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -310,6 +331,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Portada de la ficha al cambiar rápido de disco | Comprobada en el navegador con las portadas de 600 px ralentizadas: al cerrar una ficha y abrir otra, solo se muestra la portada del disco abierto, primero la miniatura de la galería y después la grande. |
 | Vistas en móvil | Comprobadas a 390×844 y 360×800 con sesión de prueba: las seis vistas sin desbordamiento horizontal, con los modales del Muro, la ficha y el mini tocadiscos de El Archivo, la lista de ecos del Diario y la cola del Velo. A 1440×900, sin cambios. |
 | Estante de escucha en navegador | Comprobado en local con sesión de prueba a 1440×900: arrastre de la galería al estante, botón «+», aviso de duplicado, reordenación arrastrando, persistencia al recargar y columna del tocadiscos fija al desplazarse, sin salirse de la ventana. A 1366×768, la columna se fija por su borde inferior y no queda cortada. A 390×844 y 360×800, con emulación táctil: sin desbordamiento horizontal, controles de 30 px y sin errores en la consola. El avance automático al terminar un disco se comprobó solo con jsdom. |
+| El Velo en navegador | Comprobado en local a 1440×900, 390×844 y 360×800 con un usuario y piezas temporales, borrados al terminar: reposo con la última entrega velada, reposo con la última escucha y su vinilo, pieza a ciegas sin salto de la página y pieza revelada, sin errores en consola. Con el ajuste del menú del PR #68, ya fusionado, ningún tamaño se desplaza en horizontal. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. La revisión móvil de T11 comprueba la maquetación, no el comportamiento de los modales ni del Diario. |
 
 ## Riesgos y limitaciones
