@@ -1,7 +1,7 @@
 ---
 type: Sprint
 title: Sprint 3
-description: Refactor interno del MVP y rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM.
+description: Refactor interno del MVP, rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM, y revisión de las vistas en móvil.
 timestamp: 2026-12-02
 ---
 
@@ -13,9 +13,9 @@ El Sprint 3 tiene tres partes. La primera (T1–T5) es un refactor interno del M
 
 La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-archivo-tocadiscos`) rediseña El Archivo. Los cajones apilados se sustituyen por una galería de portadas servida por `GET /api/archivo/discos`, que reemplaza a `GET /api/archivo/cajones`, y el tocadiscos se rehace con un plato que gira a 33⅓ RPM con inercia, un brazo sincronizado con la reproducción y luz ambiental tomada de la portada. El buscador (#58), la ficha del álbum y la reproducción por YouTube (#55) conservan su comportamiento.
 
-La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco. T12 (rama `feat/estante-cola-tocadiscos`) añade bajo el tocadiscos un estante de escucha con la cola de discos en espera.
+La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco. T11 (Issue #67, rama `fix/vistas-movil`) revisa todas las vistas en móvil y corrige los desbordamientos, la navegación cortada y los controles demasiado pequeños. T12 (Pull Request #70, rama `feat/estante-cola-tocadiscos`) añade bajo el tocadiscos un estante de escucha con la cola de discos en espera.
 
-La suite automatizada queda en **23 suites y 323 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+La suite automatizada queda en **24 suites y 331 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -237,6 +237,30 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** [archivoView.test.js](../backend/archivoView.test.js) añade tres pruebas de regresión que sustituyen `Image` por una imagen simulada cuya carga se completa a voluntad; las tres fallan con el código anterior. `cd backend && npm test`: 22 suites y 305 tests. En el navegador, con las portadas grandes ralentizadas, la segunda ficha solo mostró su propia portada y no hubo errores en la consola.
 
+### T11 — Revisión y ajuste de las vistas en móvil (Issue #67)
+
+**Qué se hizo:**
+
+- Se revisaron todas las vistas (`index.html`, `muro.html`, `diario.html`, `velo.html`, `archivo.html` y `admin.html`) a 390×844 y 360×800, con y sin sesión, abriendo los modales de lectura y de nueva reflexión del Muro, la ficha del disco y el mini tocadiscos de El Archivo, la lista de ecos del Diario y el formulario y la tabla de la cola del Velo. En cada vista se midió el desbordamiento horizontal (`scrollWidth` frente a `clientWidth`), los elementos fuera de la pantalla y los controles de menos de 32 px.
+- [muro.html](../backend/frontend/muro.html): la rejilla de debates pasa de `1fr` a `minmax(0, 1fr)` en móvil. El texto sin saltos del vinilo enlazado ensanchaba la columna y la página medía 619 px. «Leer más» gana área táctil.
+- [velo.html](../backend/frontend/velo.html): los enlaces del menú, centrados y sin ajuste de línea, se cortaban por los dos lados; ahora se ajustan de línea alineados a la izquierda.
+- [muro.html](../backend/frontend/muro.html), [diario.html](../backend/frontend/diario.html) y [admin.html](../backend/frontend/admin.html): las etiquetas del menú dejan de partirse en dos líneas y los enlaces ganan alto para pulsarlos.
+- [index.html](../backend/frontend/index.html): se recorta el relleno de la tarjeta de acceso y del contenedor, para que los títulos y el botón de Google no se partan en varias líneas a 360 px, y «Olvidé mi contraseña» gana área táctil.
+- [diario.html](../backend/frontend/diario.html): el botón de borrar un eco pasa de 28 a 36 px.
+- [admin.html](../backend/frontend/admin.html): menos relleno lateral en la página y en el formulario de la cola del Velo, botones «Eliminar» de 36 px y tabla de la cola con un ancho mínimo de 40 rem que se desplaza dentro de su tarjeta en lugar de partir los títulos palabra a palabra.
+- [vinilos.css](../backend/frontend/css/vinilos.css): en el selector de vinilos compartido, la etiqueta y la ayuda pasan a dos filas, porque en paralelo se partían en tres líneas cada una.
+- [archivo.html](../backend/frontend/archivo.html) no necesitó cambios.
+
+**Criterios de aceptación:**
+
+- Ninguna vista tiene `scrollWidth` mayor que `clientWidth` a 390×844 ni a 360×800.
+- Los menús de navegación no cortan ni parten ninguna etiqueta.
+- Las tablas anchas se desplazan dentro de su tarjeta sin desbordar la página.
+- Los controles táctiles corregidos miden al menos unos 30 px de alto.
+- A 1440×900 las vistas y las medidas de sus controles no cambian.
+
+**Evidencia:** antes de los cambios, el Muro medía 619 px de ancho en los dos tamaños y El Velo 398 px a 390 y 382 px a 360. Después, las seis vistas miden exactamente el ancho de la pantalla a 390 y 360 px, con capturas de página completa de cada una. A 1440×900, los controles mantienen las medidas anteriores. Los ajustes siguen la pauta de D-41. `cd backend && npm test`: 22 suites y 305 tests.
+
 ### T12 — Estante de escucha bajo el tocadiscos
 
 **Qué se hizo:**
@@ -256,7 +280,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - La cola se conserva al recargar la página.
 - En escritorio, la columna del tocadiscos con el estante no queda cortada al desplazarse; a 390×844 y 360×800 no hay desbordamiento horizontal.
 
-**Evidencia:** [listeningShelf.test.js](../backend/listeningShelf.test.js) cubre la cola (añadir, duplicados, discos sin audio, límite, reordenar, retirar, avance, persistencia, sincronización con el catálogo y almacenamiento bloqueado) y el pintado. [archivoView.test.js](../backend/archivoView.test.js) añade diez casos: el estado vacío, el botón «+», la ficha, el arrastre de la galería al estante sin duplicados, la reordenación por botones y por arrastre, retirar, poner una funda en el plato con un toque o arrastrándola, el avance automático al terminar el disco y la persistencia al recargar. `cd backend && npm test`: 23 suites y 323 tests. Captura de escritorio en [capturas/estante-tocadiscos.png](capturas/estante-tocadiscos.png).
+**Evidencia:** [listeningShelf.test.js](../backend/listeningShelf.test.js) cubre la cola (añadir, duplicados, discos sin audio, límite, reordenar, retirar, avance, persistencia, sincronización con el catálogo y almacenamiento bloqueado) y el pintado. [archivoView.test.js](../backend/archivoView.test.js) añade diez casos: el estado vacío, el botón «+», la ficha, el arrastre de la galería al estante sin duplicados, la reordenación por botones y por arrastre, retirar, poner una funda en el plato con un toque o arrastrándola, el avance automático al terminar el disco y la persistencia al recargar. `cd backend && npm test`: 23 suites y 323 tests en su rama; 24 suites y 331 tests al combinarla con `main`, que ya incluía las ocho pruebas del Diario del PR #61. Captura de escritorio en [capturas/estante-tocadiscos.png](capturas/estante-tocadiscos.png).
 
 ## Métricas antes y después del rediseño
 
@@ -275,7 +299,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 323 tests y 0 fallos tras el estante de escucha. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -284,8 +308,9 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Lighthouse | Dos pasadas finales en escritorio y móvil, con valores estables (ver la tabla de métricas). |
 | Búsqueda real con iTunes | Comprobada en local con sesión: los discos buscados entran con portada, género, año y duración y suenan en el tocadiscos, sin errores en consola a 1440×900 ni a 390×844. Tras la migración, las 29 portadas de la galería cargan y ninguna pantalla menciona Last.fm. |
 | Portada de la ficha al cambiar rápido de disco | Comprobada en el navegador con las portadas de 600 px ralentizadas: al cerrar una ficha y abrir otra, solo se muestra la portada del disco abierto, primero la miniatura de la galería y después la grande. |
+| Vistas en móvil | Comprobadas a 390×844 y 360×800 con sesión de prueba: las seis vistas sin desbordamiento horizontal, con los modales del Muro, la ficha y el mini tocadiscos de El Archivo, la lista de ecos del Diario y la cola del Velo. A 1440×900, sin cambios. |
 | Estante de escucha en navegador | Comprobado en local con sesión de prueba a 1440×900: arrastre de la galería al estante, botón «+», aviso de duplicado, reordenación arrastrando, persistencia al recargar y columna del tocadiscos fija al desplazarse, sin salirse de la ventana. A 1366×768, la columna se fija por su borde inferior y no queda cortada. A 390×844 y 360×800, con emulación táctil: sin desbordamiento horizontal, controles de 30 px y sin errores en la consola. El avance automático al terminar un disco se comprobó solo con jsdom. |
-| Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. |
+| Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. La revisión móvil de T11 comprueba la maquetación, no el comportamiento de los modales ni del Diario. |
 
 ## Riesgos y limitaciones
 

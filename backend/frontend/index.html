@@ -327,6 +327,16 @@
             h1 { font-size: 3.5rem; }
             .google-section { max-width: 100%; }
         }
+
+        /* En pantallas estrechas se recorta el relleno para que los formularios no queden encajonados.
+           El !important es necesario porque el relleno de escritorio está en línea en cada sección. */
+        @media (max-width: 480px) {
+            .content-wrapper { padding: 1rem 0; }
+            h1 { font-size: 3rem; }
+            .google-auth-btn { padding: 0.85rem 1.2rem; font-size: 1rem; }
+            .auth-section { padding: 2rem 1.5rem !important; }
+            .forgot-link { padding: 0.5rem 0; margin-top: -1.7rem; }
+        }
     </style>
 </head>
 <body style="min-height: 100vh; overflow: hidden auto; padding: 2.5rem 1rem;">

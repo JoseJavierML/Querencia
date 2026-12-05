@@ -725,6 +725,17 @@ body,
         width: 3rem;
         height: 3rem;
     }
+
+    /* Etiqueta y ayuda del selector en dos filas: en paralelo se partían en tres líneas cada una. */
+    .qv-picker__head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    .qv-picker__status {
+        text-align: left;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,12 +1,24 @@
 # Cronología
 
+## 2026-12-05 — Diario: el borrador se conserva al volver del historial
+
+Pull Request #61, rama `fix/conservar-borrador-diario`, que cierra la Issue #59. Al consultar un eco del historial y volver al editor, [diario.js](../backend/frontend/js/diario.js) vaciaba el título, el texto y el vinilo del borrador: `mostrarEditor` limpiaba el selector de vinilo y el botón de volver borraba los tres campos. Se eliminan esas limpiezas y el borrador solo se vacía tras guardar con éxito. [diarioFrontend.test.js](../backend/diarioFrontend.test.js) añade ocho pruebas que cargan el módulo real con un DOM simulado: navegación, visitas repetidas, borrado de la entrada leída, guardado y errores. Sobre `main`, con el PR #68 ya fusionado, la suite pasa con 23 suites y 313 tests.
+
 ## 2026-12-02 — El Archivo: estante de escucha bajo el tocadiscos
 
 Rama `feat/estante-cola-tocadiscos`. Bajo el tocadiscos aparece un estante de madera oscura con canto de latón donde esperan turno los discos que se quieren escuchar después. Cada funda muestra su orden (`1.º`, `2.º`…), su título y tres controles: adelantar, retirar y retrasar. Vacío, el estante indica cómo llenarlo.
 
 Un disco llega al estante arrastrando su portada desde la galería, con el botón «+» de la funda o con «Añadir al estante» en la ficha. Si ya está en espera, no se duplica: la funda existente parpadea y un aviso lo indica. Las fundas se reordenan arrastrándolas dentro del estante, con una línea de latón que marca el hueco de destino, o con las flechas. Pulsar una funda o arrastrarla al plato la pone a sonar y la saca del estante, y cuando termina el disco que suena sube el primero de la cola. La cola se guarda en `localStorage` con la clave `querencia_estante`.
 
-El modelo de la cola vive en [listeningShelf.js](../backend/frontend/js/listeningShelf.js) y no depende del DOM. En escritorio, la columna del tocadiscos ya era `sticky`; ahora `archivo.js` ajusta su `top` para que el tocadiscos y el estante quepan juntos en la ventana. Se añaden [listeningShelf.test.js](../backend/listeningShelf.test.js) y diez casos en [archivoView.test.js](../backend/archivoView.test.js); la suite pasa con 23 suites y 323 tests (D-42).
+El modelo de la cola vive en [listeningShelf.js](../backend/frontend/js/listeningShelf.js) y no depende del DOM. En escritorio, la columna del tocadiscos ya era `sticky`; ahora `archivo.js` ajusta su `top` para que el tocadiscos y el estante quepan juntos en la ventana. Se añaden [listeningShelf.test.js](../backend/listeningShelf.test.js) y diez casos en [archivoView.test.js](../backend/archivoView.test.js); la suite pasa con 24 suites y 331 tests al combinarla con `main` (D-42).
+
+## 2026-12-02 — Vistas web corregidas en móvil
+
+Issue #67, rama `fix/vistas-movil`. Se revisaron todas las vistas a 390×844 y 360×800, con y sin sesión, abriendo los modales, los formularios y los menús. El Muro desbordaba hasta 619 px: la rejilla de debates usaba `1fr` y el texto sin saltos del vinilo enlazado ensanchaba la columna. En El Velo, los enlaces del menú, centrados y sin ajuste de línea, quedaban cortados por los dos lados. En el acceso, el relleno en línea de la tarjeta dejaba los campos en unos 165 px a 360 px de ancho.
+
+Las correcciones son reglas en `@media (max-width: 480px)` (o en las consultas móviles que ya existían) sin tocar las reglas de escritorio: la rejilla del Muro pasa a `minmax(0, 1fr)`; la navegación de Muro, Diario, El Velo y administración se ajusta de línea sin partir etiquetas; el acceso y el panel de administración recortan el relleno lateral; la tabla de la cola del Velo se desplaza dentro de su tarjeta con un ancho mínimo de 40 rem; el selector de vinilos coloca la etiqueta y la ayuda en dos filas, y los controles pequeños (borrar un eco, «Leer más», «Eliminar», enlaces del menú y «Olvidé mi contraseña») ganan área táctil. El Archivo no necesitó cambios.
+
+Tras los cambios, ninguna vista tiene `scrollWidth` mayor que `clientWidth` a 390 ni a 360 px, y a 1440×900 las medidas de los controles no cambian. La suite pasa con 22 suites y 305 tests (D-41).
 
 ## 2026-12-02 — El Archivo: la ficha ya no muestra la portada del disco anterior
 
