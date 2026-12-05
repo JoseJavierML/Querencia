@@ -118,7 +118,6 @@ function mostrarEditor() {
     entradaSeleccionada = null;
     readingView.hidden = true;
     editorView.hidden = false;
-    diaryVinylPicker.clear();
     marcarEntradaActiva();
 
     if (diaryTitle) diaryTitle.focus();
@@ -299,9 +298,6 @@ if (diaryForm) {
 
 if (backToEditorBtn) {
     backToEditorBtn.addEventListener('click', () => {
-        if (diaryText) diaryText.value = '';
-        if (diaryTitle) diaryTitle.value = '';
-        diaryVinylPicker.clear();
         mostrarEditor();
     });
 }
