@@ -2,7 +2,7 @@
 type: Decisiones
 title: Decisiones técnicas detectadas
 description: Decisiones observables en el código, el README y el historial, con las incorporaciones del Sprint 2, del refactor del Sprint 3 y del rediseño de El Archivo.
-timestamp: 2026-12-02
+timestamp: 2026-12-05
 ---
 
 # Decisiones
@@ -360,3 +360,11 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Por qué:** que no haya canción es parte del ritmo de El Velo, no un error, y el `404` dejaba dos errores en la consola del navegador en cada visita. Devolver la última entrega en la misma respuesta evita una segunda petición y que la vista cambie después de pintarse. La regla de revelado es la misma que la de la pieza del día: el título solo se conoce tras escuchar y reflexionar, de modo que el reposo no puede servir para levantar el velo de una pieza que el usuario no escuchó. Por eso, a quien no la escuchó solo se le muestra la fecha.
 
 **Estado:** vigente desde la Issue #71. Cubierto por `veloRouter.test.js`, `veloService.test.js`, `veloTrackModel.test.js` y `veloView.test.js`.
+
+## D-44 — Administración de usuarios en un router propio, sin autoborrado y con confirmación integrada
+
+**Qué se decidió:** las rutas `GET /api/admin/dashboard`, `GET /api/users` y `DELETE /api/users/:email` salen de `server.js` a `adminRouter.js` (`createAdminRouter`), con el repositorio de usuarios y los middlewares inyectados, igual que los routers de dominio. El listado devuelve solo `email`, `role` y `status`. El borrado responde `409` cuando el correo coincide, sin distinguir mayúsculas, con el del administrador que hace la petición. En el panel, las acciones destructivas se confirman en un diálogo propio y los resultados se avisan dentro de la página, sin `confirm()` ni `alert()`. Tras la revisión del PR #74: al borrar una cuenta se cierran sus sesiones abiertas (`revokeSessionsFor`, inyectada como `revokeSessions`), un correo vacío responde `400`, y borrar a otro administrador sigue permitido, pero con un aviso propio en el diálogo.
+
+**Por qué:** las rutas definidas en `server.js` no tenían pruebas y no se podían probar sin montar la aplicación completa; con la inyección se prueban con dobles, como `veloRouter.js`. Devolver el documento de Mongoose exponía `_id` y cualquier campo que se añadiera a la proyección. Un administrador que borra su propia cuenta deja Querencia sin acceso de administración, porque no hay un mecanismo para crear el primero (RF-10); la comprobación vive en el backend porque ocultar el botón no basta. Los diálogos nativos rompen la estética de la aplicación, no se pueden maquetar y bloquean la página. Las sesiones viven en memoria, así que sin cerrarlas un oyente borrado seguiría autenticado con su token hasta reiniciar el servidor. Bloquear el borrado de otros administradores impediría retirar una cuenta comprometida; como nadie puede borrar la suya, siempre queda al menos un administrador.
+
+**Estado:** vigente desde la Issue #73. Cubierto por `adminRouter.test.js`, `adminView.test.js` y `authMiddleware.test.js`. Las rutas y sus respuestas `401` y `403` no cambian.

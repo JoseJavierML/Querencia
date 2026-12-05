@@ -27,9 +27,23 @@ const deleteToken = (token) => {
     activeSessions.delete(token);
 };
 
+// Cierra todas las sesiones abiertas de una cuenta (por ejemplo, al eliminarla).
+const revokeSessionsFor = (email) => {
+    const target = String(email || '').trim().toLowerCase();
+    let revoked = 0;
+    for (const [token, user] of activeSessions) {
+        if (String((user && user.email) || '').trim().toLowerCase() === target) {
+            activeSessions.delete(token);
+            revoked += 1;
+        }
+    }
+    return revoked;
+};
+
 module.exports = {
     authMiddleware,
     generateToken,
     deleteToken,
+    revokeSessionsFor,
     activeSessions 
 };
