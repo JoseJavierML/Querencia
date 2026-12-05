@@ -342,3 +342,13 @@ timestamp: 2026-12-02
 **Por qué:** la revisión de la Issue #67 encontró que el Muro desbordaba hasta 619 px por el texto del vinilo enlazado en una rejilla `1fr`, y que El Velo cortaba los enlaces centrados por los dos lados. Limitar cada ajuste a una consulta móvil permite corregirlos sin rehacer las hojas de estilo y comprobar que a 1440×900 las medidas no cambian. Las vistas guardan los estilos en su propio `<style>`, así que cada una repite la misma pauta en lugar de compartir una regla común.
 
 **Estado:** vigente. El Archivo ya seguía esta pauta desde el rediseño del Sprint 3 (#63) y no se ha modificado. En el acceso, el relleno de la tarjeta está en línea en el HTML y la consulta móvil necesita `!important` para recortarlo.
+
+## D-42 — Cola de escucha en el cliente, persistida en `localStorage`
+
+**Qué se decidió:** el estante de escucha de El Archivo es una cola que vive solo en el navegador. [listeningShelf.js](../backend/frontend/js/listeningShelf.js) la modela sin tocar el DOM (`createListeningQueue`: `add`, `remove`, `move`, `shift` y `sync`) y la guarda en `localStorage` con la clave `querencia_estante`. Cada entrada conserva solo `_id`, título, artista, portada y `youtubeVideoId`, de modo que un disco en espera puede sonar aunque el catálogo todavía no haya llegado. Al cargar el catálogo, `sync` retira los discos que ya no existen y refresca sus datos. Solo entran discos con audio, sin duplicados y con un máximo de 12. Un disco que sube al plato sale del estante, y al recibir el estado `ENDED` de YouTube, `archivo.js` reproduce el primero de la cola.
+
+En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se calcula con `fitStickyDeck` a partir de la altura real de la columna: 106 px si el tocadiscos y el estante caben en la ventana, o un valor menor (incluso negativo) para que en pantallas bajas se fije por su borde inferior y no quede cortada.
+
+**Por qué:** la cola es una preferencia de escucha de la sesión, no un dato del archivo compartido. Guardarla en el navegador evita un modelo, un endpoint y una migración en MongoDB, y mantiene el estante disponible aunque la API tarde en responder. Separar el modelo del pintado permite probar las reglas de la cola sin navegador, igual que `turntableMotion.js`. El ajuste del `top` es necesario porque, con el estante, la columna supera los 660 px y en una ventana de 768 px de alto el borde inferior quedaba fuera.
+
+**Estado:** vigente. La cola no se sincroniza entre navegadores ni dispositivos. Las pruebas siguen D-37 y viven en `backend/` y no en `backend/frontend/`, que se sirve como contenido público.
