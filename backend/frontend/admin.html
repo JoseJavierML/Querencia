@@ -863,6 +863,17 @@
             .velo-form .form-grid { grid-template-columns: 1fr; }
             table#veloTracksTable th, table#veloTracksTable td { padding: 0.9rem 1rem; }
         }
+
+        @media (max-width: 480px) {
+            nav { padding: 1.1rem 1.2rem; }
+            .nav-links { flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem 1.2rem; }
+            .nav-link { white-space: nowrap; padding: 0.35rem 0; }
+            main { padding: 2rem 1.1rem 4rem; }
+            .velo-form { padding: 1.4rem 1.2rem; }
+            .btn-action { min-height: 2.25rem; }
+            /* La cola se desplaza dentro de su tarjeta en lugar de partir los títulos palabra a palabra. */
+            table#veloTracksTable { min-width: 40rem; }
+        }
     </style>
 </head>
 <body>
