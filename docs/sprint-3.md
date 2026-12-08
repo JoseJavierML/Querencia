@@ -1,8 +1,8 @@
 ---
 type: Sprint
 title: Sprint 3
-description: Refactor interno del MVP, rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM, y revisión de las vistas en móvil.
-timestamp: 2026-12-02
+description: Refactor interno del MVP, rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM, revisión de las vistas en móvil y puesta al día del panel de administración.
+timestamp: 2026-12-08
 ---
 
 # Sprint 3
@@ -17,7 +17,9 @@ La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix
 
 T13 (Issue #71, rama `feat/velo-estado-reposo`) audita El Velo y le da un estado propio entre entregas: una pausa explicada, la última escucha y caminos para seguir por Querencia. T11 y T12 corresponden a los Pull Requests #68 y #70, fusionados antes.
 
-La suite automatizada queda en **25 suites y 348 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+T14 (Issue #73, rama `feat/mejora-vista-admin`) audita el panel de administración y lo alinea con el resto de vistas: métricas reales, oyentes con su rol y su verificación, confirmación integrada, estados de carga, vacío y error, y rutas propias en `adminRouter.js` que impiden borrar la cuenta propia.
+
+La suite automatizada queda en **28 suites y 386 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
 
 ## Objetivo
 
@@ -303,6 +305,29 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 ![El Velo en reposo](capturas/velo-reposo.png)
 
+### T14 — Panel de administración (Issue #73)
+
+**Qué se hizo:**
+
+- Auditoría en local de `admin.html` a 1440×900, 390×844 y 360×800 con un administrador, dos oyentes y dos pistas temporales, borrados al terminar. Se encontraron métricas que no se comprobaban («Seguro», «tiempo real»), un correo de administrador escrito en el HTML, un `MutationObserver` que añadía clases a lo que pintaba `admin.js`, estilos sin uso, `confirm()` y `alert()` nativos, el rol en crudo y sin el estado de verificación, ningún reintento si fallaba la carga, ningún enlace al panel desde las demás vistas y, en móvil, el botón «Eliminar» y las acciones de la cola fuera de la vista. Además, `DELETE /api/users/:email` permitía al administrador borrar su propia cuenta.
+- [adminRouter.js](../backend/adminRouter.js) reúne `GET /api/admin/dashboard`, `GET /api/users` y `DELETE /api/users/:email`, que salen de `server.js` sin cambiar sus rutas. El listado expone solo `email`, `role` y `status` (`toPublicUser`), y el borrado de la cuenta propia responde `409` (D-44).
+- [admin.html](../backend/frontend/admin.html) usa la misma barra de navegación que el resto de vistas, una cabecera centrada en serif y un resumen con cuatro métricas calculadas en el cliente: oyentes, administradores, cuentas sin verificar y pistas por sonar. Los oyentes pasan de una tabla a la lista `#usersList`, con inicial, correo y etiquetas de rol y verificación; la cuenta propia se marca como «Tu cuenta» y no tiene botón de borrar. El buscador filtra por correo, rol o estado.
+- [admin.js](../backend/frontend/js/admin.js) comprueba el acceso con `api.comprobarAccesoAdmin()` antes de cargar nada y, con `403`, muestra `#adminGate`. Las acciones destructivas se confirman en `#confirmModal`, con trampa de foco (`handleFocusTrap`) y Escape, y los resultados se avisan en `#adminToast`. La lista y la cola tienen estados de carga, vacío, sin coincidencias y error, con `#usersRetryBtn` y `#veloRetryBtn` para reintentar. En móvil, cada pista de la cola se lee como una tarjeta con su estado y sus acciones a la vista.
+- [api.js](../backend/frontend/js/api.js) añade `comprobarAccesoAdmin`, `listarUsuarios` y `eliminarUsuario`. En [auth.js](../backend/frontend/js/auth.js), la insignia de perfil de un administrador enlaza con el panel desde las demás vistas.
+- La regla `[hidden] { display: none !important; }` corrige un fallo que apareció durante la auditoría: los botones con `display: inline-flex` seguían visibles aunque tuvieran el atributo `hidden`.
+- Tras la revisión del PR #74: borrar una cuenta cierra sus sesiones abiertas con `revokeSessionsFor` ([authMiddleware.js](../backend/authMiddleware.js)), un correo vacío responde `400`, la primera métrica pasa a llamarse «Cuentas» porque incluye a los administradores, y borrar a otro administrador muestra un aviso propio en el diálogo (D-44).
+
+**Criterios de aceptación:**
+
+- No quedan `alert()`, `confirm()`, el `MutationObserver` ni métricas sin respaldo.
+- Eliminar una cuenta pide confirmación en un diálogo propio, y la cuenta propia no se puede borrar ni desde la vista ni desde la API.
+- La lista de oyentes y la cola tienen estados de carga, vacío y error con reintento.
+- Sin desbordamiento horizontal ni errores en consola a 1440×900, 390×844 y 360×800, con todas las acciones visibles en móvil.
+
+**Evidencia:** [adminRouter.test.js](../backend/adminRouter.test.js) cubre el acceso, el listado con sus valores por defecto, el borrado, el `409` de la cuenta propia los errores, el `400` del correo vacío y el cierre de sesiones (14 pruebas). [adminView.test.js](../backend/adminView.test.js) prueba la vista con jsdom: estructura, acceso, oyentes, búsqueda, estados, confirmación, cola y el enlace de la cabecera (22 pruebas; 19 de las 21 iniciales fallan con la vista anterior). [authMiddleware.test.js](../backend/authMiddleware.test.js) prueba `revokeSessionsFor` (2 pruebas). `cd backend && npm test`: 28 suites y 386 tests. En el navegador, los tres tamaños quedan sin desbordamiento horizontal ni errores en consola; el borrado real de una cuenta temporal la quita de la lista y de la API, y el intento de borrar la propia responde `409`. Captura a 1440×900 en [admin-panel.png](capturas/admin-panel.png), con solo las cuentas temporales de la auditoría.
+
+![Panel de administración](capturas/admin-panel.png)
+
 ## Métricas antes y después del rediseño
 
 | Métrica | Antes (cajones) | Después (galería y tocadiscos) |
@@ -320,7 +345,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha.; 25 suites, 348 tests y 0 fallos tras el estado entre entregas de El Velo. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha.; 25 suites, 348 tests y 0 fallos tras el estado entre entregas de El Velo; 27 suites, 380 tests y 0 fallos tras la puesta al día del panel de administración; 28 suites, 386 tests y 0 fallos tras atender la revisión del PR #74. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -332,6 +357,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 | Vistas en móvil | Comprobadas a 390×844 y 360×800 con sesión de prueba: las seis vistas sin desbordamiento horizontal, con los modales del Muro, la ficha y el mini tocadiscos de El Archivo, la lista de ecos del Diario y la cola del Velo. A 1440×900, sin cambios. |
 | Estante de escucha en navegador | Comprobado en local con sesión de prueba a 1440×900: arrastre de la galería al estante, botón «+», aviso de duplicado, reordenación arrastrando, persistencia al recargar y columna del tocadiscos fija al desplazarse, sin salirse de la ventana. A 1366×768, la columna se fija por su borde inferior y no queda cortada. A 390×844 y 360×800, con emulación táctil: sin desbordamiento horizontal, controles de 30 px y sin errores en la consola. El avance automático al terminar un disco se comprobó solo con jsdom. |
 | El Velo en navegador | Comprobado en local a 1440×900, 390×844 y 360×800 con un usuario y piezas temporales, borrados al terminar: reposo con la última entrega velada, reposo con la última escucha y su vinilo, pieza a ciegas sin salto de la página y pieza revelada, sin errores en consola. Con el ajuste del menú del PR #68, ya fusionado, ningún tamaño se desplaza en horizontal. |
+| Panel de administración en navegador | Comprobado en local a 1440×900, 390×844 y 360×800 con cuentas y pistas temporales, borradas al terminar: sin desbordamiento horizontal ni errores en consola, confirmación integrada, borrado real de una cuenta temporal y `409` al intentar borrar la propia. |
 | Verificación manual en navegador | Pendiente en el resto de vistas: dock global, modales y Diario extraído. La revisión móvil de T11 comprueba la maquetación, no el comportamiento de los modales ni del Diario. |
 
 ## Riesgos y limitaciones

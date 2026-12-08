@@ -2,7 +2,7 @@
 type: Requisitos
 title: Requisitos del MVP (Sprint 3)
 description: Evaluación de los requisitos frente a la especificación y al repositorio, con el cierre funcional del Sprint 2, el refactor del Sprint 3 y el rediseño de El Archivo.
-timestamp: 2026-12-02
+timestamp: 2026-12-05
 ---
 
 # Requisitos
@@ -18,9 +18,9 @@ timestamp: 2026-12-02
 | RF-04 | Inicio de sesión con OAuth | hecho | Passport Google en `server.js` y callback. |
 | RF-05 | Cierre de sesión | hecho | `POST /api/logout` llama a `deleteToken`. |
 | RF-06 | Mantenimiento de la sesión entre recargas | hecho | Token en `localStorage` y consulta de `/api/session`. |
-| RF-07 | Listar usuarios (administrador) | hecho | `GET /api/users` está protegido por sesión y rol. |
-| RF-08 | Comprobar si un usuario está activo (administrador) | pendiente | Existe `UserModel.isActive`, pero no se ha encontrado un endpoint administrativo para esta operación. |
-| RF-09 | Eliminar usuario | hecho | `DELETE /api/users/:email` está protegido por sesión y rol. |
+| RF-07 | Listar usuarios (administrador) | hecho | `GET /api/users`, en `adminRouter.js`, está protegido por sesión y rol y devuelve `email`, `role` y `status`; `admin.html` lo muestra con buscador y estados de carga, vacío y error. |
+| RF-08 | Comprobar si un usuario está activo (administrador) | pendiente | Existe `UserModel.isActive`, pero no un endpoint administrativo propio. Desde T14, el panel muestra si cada cuenta está verificada a partir del `status` que devuelve `GET /api/users`. |
+| RF-09 | Eliminar usuario | hecho | `DELETE /api/users/:email` está protegido por sesión y rol y responde `409` si el administrador intenta borrar su propia cuenta y `400` si el correo llega vacío; al borrar una cuenta se cierran sus sesiones abiertas. El panel pide confirmación en un diálogo propio, con un aviso distinto si la cuenta es de otro administrador. |
 | RF-10 | Creación del primer administrador | pendiente | No se ha encontrado en el repositorio un mecanismo verificable para crear el primer administrador. |
 | RF-MVP-Diario | Diario íntimo: crear, listar y borrar entradas propias con título opcional | hecho | `POST`, `GET` y `DELETE /api/diario` protegidos por `authMiddleware`; `diaryModel.js`, `diaryService.js` y `diaryRouter.js`; título opcional de máximo 50 caracteres; 40 pruebas unitarias con dobles. |
 | RF-MVP-Diario-Frontend | Integración frontend del diario: guardado, historial “Ecos”, lectura y borrado | hecho | `diario.html` muestra el título o un extracto de 40 caracteres, abre el eco completo y permite eliminarlo; `api.js` centraliza `crearEntradaDiario(text, title, vinylId)`, `listarDiario` y `eliminarEntradaDiario`. El formulario incorpora el selector de vinilos y la lectura muestra el mini-vinilo enlazado. |
@@ -60,7 +60,7 @@ timestamp: 2026-12-02
 | RNF-03 | Hash seguro de contraseñas | hecho | `bcrypt.hash` y `bcrypt.compare` en `userModel.js`. |
 | RNF-04 | Rutas protegidas por sesión y rol | hecho | `authMiddleware` e `isAdminMiddleware` protegen las rutas privadas. |
 | RNF-05 | Despliegue en cloud con URL pública | parcial | Hay workflow y configuración de App Engine; la URL pública operativa queda por verificar. |
-| RNF-06 | Pruebas unitarias de la lógica (5 o más) | hecho | 25 suites y 348 tests pasados con `cd backend && npm test`. Cubren Diario, Muro, El Velo, El Archivo, validaciones compartidas, utilidades HTML y proyección pública de usuarios, con dobles de repositorio, autenticación y red. Desde el rediseño de El Archivo, también la vista de la galería y el tocadiscos con jsdom, el estante de escucha, la conservación del borrador del Diario y la vista de El Velo. |
+| RNF-06 | Pruebas unitarias de la lógica (5 o más) | hecho | 28 suites y 386 tests pasados con `cd backend && npm test`. Cubren Diario, Muro, El Velo, El Archivo, validaciones compartidas, utilidades HTML y proyección pública de usuarios, con dobles de repositorio, autenticación y red. Desde el rediseño de El Archivo, también la vista de la galería y el tocadiscos con jsdom, el estante de escucha, la conservación del borrador del Diario, la vista de El Velo y el panel de administración. |
 | RNF-07 | Manejo de errores con feedback al usuario | hecho | Las rutas devuelven mensajes y `api.js` propaga errores al frontend. El Sprint 3 añade errores codificados en `userModel.js`, manejadores globales JSON de `404` y error en `server.js`, y `ApiError` con estado y código en el cliente. |
 | RNF-08 | Registro de actividad (log) | hecho | Winston y Morgan se configuran en `logger.js` y `server.js`. |
 | RNF-09 | Proteger las cuotas de los proveedores externos y no exponer secretos | hecho | Las rutas de El Archivo exigen `authMiddleware`; la búsqueda con iTunes no necesita clave; `LASTFM_API_KEY` y `YOUTUBE_API_KEY` solo se leen en el servidor y llegan al despliegue desde los secretos de GitHub; un fallo de configuración responde `503` sin nombres internos; `.gitignore` bloquea `.env` y `.env.*`, y `.env.example` declara las variables sin valores reales. |

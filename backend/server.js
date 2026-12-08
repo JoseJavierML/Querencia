@@ -8,7 +8,7 @@ const logger = require('./logger');
 const express = require('express');
 const cors = require('cors');
 const userModel = require('./userModel');
-const { authMiddleware, generateToken, deleteToken } = require('./authMiddleware');
+const { authMiddleware, generateToken, deleteToken, revokeSessionsFor } = require('./authMiddleware');
 const isAdminMiddleware = require('./adminMiddleware');
 const connectDB = require('./database.js');
 const passport = require('passport');
@@ -30,6 +30,7 @@ const { createVeloRouter } = require('./veloRouter');
 const { VinylRepository } = require('./vinylModel');
 const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
+const { createAdminRouter } = require('./adminRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -83,6 +84,13 @@ const archivoRouter = createArchivoRouter({
     authMiddleware
 });
 
+const adminRouter = createAdminRouter({
+    userRepository: userModel,
+    authMiddleware,
+    adminMiddleware: isAdminMiddleware,
+    revokeSessions: revokeSessionsFor
+});
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'frontend')));
@@ -97,6 +105,7 @@ app.use('/api/diario', diaryRouter);
 app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
 app.use('/api/archivo', archivoRouter);
+app.use('/api', adminRouter);
 
 if (googleOAuthConfigured) {
     passport.use(new GoogleStrategy({
@@ -248,35 +257,6 @@ app.get('/api/session', authMiddleware, (req, res) => {
         authenticated: true,
         user: req.user
     });
-});
-
-app.get('/api/admin/dashboard', authMiddleware, isAdminMiddleware, (req, res) => {
-    res.status(200).json({ message: 'Bienvenido al panel de administración', user: req.user });
-});
-
-app.delete('/api/users/:email', authMiddleware, isAdminMiddleware, async (req, res) => {
-    try {
-        const { email } = req.params;
-        await userModel.delete(email);
-        res.status(200).json({ message: `Usuario ${email} eliminado correctamente por el administrador` });
-    } catch (error) {
-        if (error.code === 'USER_NOT_FOUND') {
-            return res.status(404).json({ message: error.message });
-        }
-
-        logger.error(`Error al eliminar el usuario: ${error.stack || error.message}`);
-        return res.status(500).json({ message: 'No se pudo eliminar el usuario.' });
-    }
-});
-
-app.get('/api/users', authMiddleware, isAdminMiddleware, async (req, res) => {
-    try {
-        const users = await userModel.getAll();
-        res.status(200).json(users);
-    } catch (error) {
-        logger.error(`Error al listar usuarios: ${error.stack || error.message}`);
-        res.status(500).json({ message: 'No se pudo obtener la lista de usuarios.' });
-    }
 });
 
 app.post('/api/prueba/dominio', (req, res) => {

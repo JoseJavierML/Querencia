@@ -122,6 +122,14 @@ export const api = {
         }
     ),
 
+    comprobarAccesoAdmin: () => fetchAPI('/admin/dashboard', { method: 'GET' }),
+
+    listarUsuarios: () => fetchAPI('/users', { method: 'GET' }),
+
+    eliminarUsuario: (email) => fetchAPI(`/users/${encodeURIComponent(email)}`, {
+        method: 'DELETE'
+    }),
+
     listarCatalogoArchivo: ({ genre, artist } = {}) => {
         const params = new URLSearchParams();
         if (genre) params.set('genero', genre);
