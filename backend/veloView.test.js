@@ -233,7 +233,7 @@ describe('Vista de El Velo: con pieza publicada', () => {
     });
 
     test('al reflexionar retira el velo y muestra las voces sin interpretar HTML', async () => {
-        await bootPage({ audioUrl: 'https://example.com/pista.mp3' });
+        await bootPage({ _id: 'pista-1', audioUrl: 'https://example.com/pista.mp3' });
         api.reflexionarVelo.mockResolvedValue(REVEALED_TRACK);
 
         $('#reflectBtn').click();
@@ -245,7 +245,7 @@ describe('Vista de El Velo: con pieza publicada', () => {
         $('#reflectBtn').click();
         await flush();
 
-        expect(api.reflexionarVelo).toHaveBeenCalledWith('Una voz que vuelve');
+        expect(api.reflexionarVelo).toHaveBeenCalledWith('Una voz que vuelve', 'pista-1');
         expect(visibleStates()).toEqual(['revealedState']);
         expect($('#trackTitle').textContent).toBe('Volver');
         expect($('#trackArtist').textContent).toBe('Estrella Morente');
@@ -257,6 +257,30 @@ describe('Vista de El Velo: con pieza publicada', () => {
         expect(cards[0].classList.contains('is-mine')).toBe(true);
         expect(cards[1].querySelector('b')).toBeNull();
         expect(cards[1].querySelector('.reflection-text').textContent).toBe('<b>Otra</b> escucha');
+    });
+
+    test('si la pista cambió al enviar (medianoche) carga la nueva y conserva el texto (#60)', async () => {
+        await bootPage({ _id: 'pista-1', audioUrl: 'https://example.com/pista.mp3' });
+        api.reflexionarVelo.mockRejectedValue(Object.assign(
+            apiError(409, 'Ha empezado un nuevo día en El Velo y la pista ha cambiado.'),
+            { code: 'TRACK_CHANGED' }
+        ));
+        api.obtenerVeloDelDia.mockResolvedValue({ _id: 'pista-2', audioUrl: 'https://example.com/otra.mp3' });
+
+        $('#reflectionText').value = 'Escrita antes de medianoche';
+        $('#reflectBtn').click();
+        await flush();
+
+        expect(api.reflexionarVelo).toHaveBeenCalledWith('Escrita antes de medianoche', 'pista-1');
+        expect(visibleStates()).toEqual(['blindState']);
+        expect($('#reflectionText').value).toBe('Escrita antes de medianoche');
+        expect($('#blindError').hidden).toBe(false);
+        expect($('#blindError').textContent).toMatch(/tu texto sigue aquí/);
+
+        api.reflexionarVelo.mockResolvedValue(REVEALED_TRACK);
+        $('#reflectBtn').click();
+        await flush();
+        expect(api.reflexionarVelo).toHaveBeenLastCalledWith('Escrita antes de medianoche', 'pista-2');
     });
 
     test('quien ya participó entra directamente en la pieza revelada', async () => {

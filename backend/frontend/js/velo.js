@@ -431,8 +431,12 @@ const initVeloPage = () => {
         }
     };
 
+    // Pista que el usuario está escuchando a ciegas: se envía con la reflexión (issue #60).
+    let blindTrackId;
+
     const renderBlind = (track) => {
         showState('blind');
+        blindTrackId = track._id ? String(track._id) : undefined;
 
         reflectionText.value = '';
         updateCounter();
@@ -546,9 +550,20 @@ const initVeloPage = () => {
         reflectBtn.textContent = 'Retirando el velo...';
 
         try {
-            const track = await api.reflexionarVelo(text);
+            const track = await api.reflexionarVelo(text, blindTrackId);
             renderRevealed(track, true);
         } catch (error) {
+            if (error.code === 'TRACK_CHANGED') {
+                // Ha cambiado el día: se carga la pista nueva sin perder lo que el usuario escribió.
+                reflectBtn.innerHTML = originalMarkup;
+                await loadToday();
+                if (states.blind && !states.blind.hidden) {
+                    reflectionText.value = text;
+                    updateCounter();
+                    showError(`${error.message} Escucha la pista nueva antes de enviarla; tu texto sigue aquí.`);
+                }
+                return;
+            }
             if (error.status === 409) {
                 await loadToday();
                 return;

@@ -5,6 +5,7 @@ const {
     VeloValidationError,
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
+    VeloTrackChangedError,
     VeloDuplicateDateError
 } = require('./veloService');
 
@@ -248,6 +249,26 @@ describe('Rutas del Velo', () => {
 
         expect(status).toBe(400);
         expect(body).toEqual({ message: 'La reflexión no puede estar vacía' });
+    });
+
+    test('POST /today/reflect pasa la pista escuchada y responde 409 TRACK_CHANGED si ya no es la de hoy', async () => {
+        const reflect = jest.fn().mockRejectedValue(new VeloTrackChangedError());
+        server = await startServer(createService({ reflect }));
+
+        const { status, body } = await request('/api/velo/today/reflect', {
+            method: 'POST',
+            headers: jsonHeaders(USER_TOKEN),
+            body: JSON.stringify({ text: 'Escrita antes de medianoche', trackId: 'pista-1' })
+        });
+
+        expect(reflect).toHaveBeenCalledWith({
+            email: 'ana@uclm.es',
+            text: 'Escrita antes de medianoche',
+            trackId: 'pista-1'
+        });
+        expect(status).toBe(409);
+        expect(body.code).toBe('TRACK_CHANGED');
+        expect(body.message).toMatch(/nuevo día/);
     });
 
     test('POST /today/reflect devuelve 409 si el usuario ya había participado', async () => {
