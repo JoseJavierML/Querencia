@@ -429,4 +429,4 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 
 **Limitaciones:** un vídeo puede retirarse o dejar de permitir la incrustación después de la comprobación, hecha el 22/12/2026. La carga no corrige los discos que ya estaban guardados.
 
-**Estado:** vigente desde el Sprint 4 ([PR #85](https://github.com/JoseJavierML/Querencia/pull/85)). Probado en una MongoDB local con una copia de los 31 discos; la carga en producción está pendiente. Cubierto por `catalogoVinilos.test.js`.
+**Estado:** vigente desde el Sprint 4 ([PR #85](https://github.com/JoseJavierML/Querencia/pull/85)). Probado en una MongoDB local con una copia de los 31 discos y cargado en producción el 22/12/2026: 120 insertados, 0 fallidos y los 31 anteriores sin cambios. Cubierto por `catalogoVinilos.test.js`.
