@@ -50,8 +50,9 @@ const createAdminRouter = ({ userRepository, authMiddleware, adminMiddleware, re
         }
 
         try {
+            // Primero las sesiones: si fallara el cierre, la cuenta sigue ahí y se puede reintentar.
+            await revokeSessions(email);
             await userRepository.delete(email);
-            revokeSessions(email);
             return res.status(200).json({ message: `Usuario ${email} eliminado correctamente por el administrador` });
         } catch (error) {
             if (error.code === 'USER_NOT_FOUND') {

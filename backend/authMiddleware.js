@@ -1,49 +1,40 @@
-const activeSessions = new Map();
-
-const authMiddleware = (req, res, next) => {
+const getBearerToken = (req) => {
     const authHeader = req.headers.authorization;
+    return authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice('Bearer '.length).trim()
+        : null;
+};
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ authenticated: false, message: 'Acceso denegado: No hay token' });
+const createAuthMiddleware = ({ sessionService }) => {
+    if (!sessionService) {
+        throw new Error('sessionService es obligatorio');
     }
 
-    const token = authHeader.split(' ')[1];
-    const session = activeSessions.get(token);
+    return async (req, res, next) => {
+        const token = getBearerToken(req);
 
-    if (!session) {
-        return res.status(401).json({ authenticated: false, message: 'Sesión inválida o expirada' });
-    }
-    req.user = session; 
-    next(); // 
-};
-
-const generateToken = (user) => {
-    const token = `token_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    activeSessions.set(token, user);
-    return token;
-};
-
-const deleteToken = (token) => {
-    activeSessions.delete(token);
-};
-
-// Cierra todas las sesiones abiertas de una cuenta (por ejemplo, al eliminarla).
-const revokeSessionsFor = (email) => {
-    const target = String(email || '').trim().toLowerCase();
-    let revoked = 0;
-    for (const [token, user] of activeSessions) {
-        if (String((user && user.email) || '').trim().toLowerCase() === target) {
-            activeSessions.delete(token);
-            revoked += 1;
+        if (token === null) {
+            return res.status(401).json({ authenticated: false, message: 'Acceso denegado: No hay token' });
         }
-    }
-    return revoked;
+
+        let user;
+        try {
+            user = await sessionService.findUser(token);
+        } catch (error) {
+            // Un fallo de la base no es una sesión inválida: con un 401 el cliente borraría su token.
+            return next(error);
+        }
+
+        if (!user) {
+            return res.status(401).json({ authenticated: false, message: 'Sesión inválida o expirada' });
+        }
+
+        req.user = user;
+        return next();
+    };
 };
 
 module.exports = {
-    authMiddleware,
-    generateToken,
-    deleteToken,
-    revokeSessionsFor,
-    activeSessions 
+    createAuthMiddleware,
+    getBearerToken
 };

@@ -8,7 +8,9 @@ const logger = require('./logger');
 const express = require('express');
 const cors = require('cors');
 const userModel = require('./userModel');
-const { authMiddleware, generateToken, deleteToken, revokeSessionsFor } = require('./authMiddleware');
+const { createAuthMiddleware, getBearerToken } = require('./authMiddleware');
+const { SessionRepository } = require('./sessionModel');
+const { createSessionService } = require('./sessionService');
 const isAdminMiddleware = require('./adminMiddleware');
 const connectDB = require('./database.js');
 const passport = require('passport');
@@ -38,6 +40,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const googleOAuthConfigured = Boolean(
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
 );
+
+const sessionService = createSessionService({ sessionRepository: SessionRepository });
+const authMiddleware = createAuthMiddleware({ sessionService });
 
 const diaryService = createDiaryService({
     diaryRepository: DiaryRepository,
@@ -88,7 +93,7 @@ const adminRouter = createAdminRouter({
     userRepository: userModel,
     authMiddleware,
     adminMiddleware: isAdminMiddleware,
-    revokeSessions: revokeSessionsFor
+    revokeSessions: sessionService.closeAllFor
 });
 
 app.use(cors());
@@ -140,8 +145,8 @@ app.get('/api/auth/google', requireGoogleOAuth({
 
 app.get('/api/auth/google/callback',
     requireGoogleOAuth({ failureRedirect: '/index.html', session: false }),
-    (req, res) => {
-        const token = generateToken({ email: req.user.email, role: req.user.role });
+    async (req, res) => {
+        const token = await sessionService.create({ email: req.user.email, role: req.user.role });
         const tokenLiteral = serializeForInlineScript(token);
         const emailLiteral = serializeForInlineScript(req.user.email);
         const roleLiteral = serializeForInlineScript(req.user.role);
@@ -226,7 +231,7 @@ app.post('/api/login', async (req, res) => {
 
     try {
         const usuario = await userModel.login(email.trim(), password);
-        const token = generateToken({ email: usuario.email, role: usuario.role });
+        const token = await sessionService.create({ email: usuario.email, role: usuario.role });
 
         res.status(200).json({
             message: 'Inicio de sesión correcto',
@@ -243,12 +248,8 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-app.post('/api/logout', (req, res) => {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.split(' ')[1];
-        deleteToken(token);
-    }
+app.post('/api/logout', async (req, res) => {
+    await sessionService.close(getBearerToken(req));
     res.status(200).json({ message: 'Sesión cerrada correctamente' });
 });
 

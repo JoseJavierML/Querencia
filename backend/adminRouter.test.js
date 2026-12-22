@@ -135,12 +135,23 @@ describe('DELETE /api/users/:email', () => {
         expect(revokeSessions).toHaveBeenCalledWith('ana@uclm.es');
     });
 
-    test('no cierra sesiones si el borrado falla', async () => {
-        userRepository.delete.mockRejectedValue(Object.assign(new Error('Usuario no encontrado'), { code: 'USER_NOT_FOUND' }));
+    test('cierra las sesiones antes de borrar la cuenta', async () => {
+        const order = [];
+        revokeSessions.mockImplementation(async () => { order.push('sesiones'); });
+        userRepository.delete.mockImplementation(async () => { order.push('cuenta'); });
 
-        await request('/api/users/nadie%40uclm.es', { token: ADMIN_TOKEN, method: 'DELETE' });
+        await request('/api/users/ana%40uclm.es', { token: ADMIN_TOKEN, method: 'DELETE' });
 
-        expect(revokeSessions).not.toHaveBeenCalled();
+        expect(order).toEqual(['sesiones', 'cuenta']);
+    });
+
+    test('no borra la cuenta si no se pueden cerrar sus sesiones', async () => {
+        revokeSessions.mockRejectedValue(new Error('sin conexión'));
+
+        const { status } = await request('/api/users/ana%40uclm.es', { token: ADMIN_TOKEN, method: 'DELETE' });
+
+        expect(status).toBe(500);
+        expect(userRepository.delete).not.toHaveBeenCalled();
     });
 
     test('responde 400 si el correo llega vacío', async () => {
