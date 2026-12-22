@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **33 suites y 485 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **35 suites y 507 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -17,7 +17,7 @@ https://querencia-511207.ew.r.appspot.com
 - **Frontend (Vanilla JS / HTML):** Asegura una estricta separación de la capa de presentación sin la sobrecarga de compilación de *frameworks* complejos en la etapa inicial.
 - **Metadatos y audio (iTunes Search API + YouTube):** iTunes Search API aporta la ficha del vinilo sin necesidad de clave, con Last.fm como respaldo opcional desactivado por defecto, y YouTube resuelve la reproducción sin asumir el coste de un catálogo musical propietario. MongoDB actúa como caché persistente para reducir llamadas y proteger las cuotas gratuitas.
 - **Pruebas (Jest):** Facilita la creación de pruebas unitarias automatizadas con aserciones claras y se integra nativamente con herramientas de CI.
-- **CI/CD (GitHub Actions & Google App Engine):** GitHub Actions automatiza la ejecución de los tests en cada *pull request*, mientras que Google App Engine facilita el despliegue continuo de la rama principal a una URL pública.
+- **CI/CD (GitHub Actions & Google App Engine):** GitHub Actions automatiza la ejecución de los tests en cada *pull request*, mientras que Google App Engine facilita el despliegue continuo de la rama principal a una [URL pública](https://querencia-511207.ew.r.appspot.com). Después de cada despliegue, el workflow comprueba que la versión publicada es la nueva y que responde bien.
 
 ## Instrucciones de Ejecución
 
@@ -32,6 +32,7 @@ Copia `backend/.env.example` a `backend/.env` y completa los valores. `BACKEND_U
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sí para OAuth | Credenciales de Google. Sin ellas, las rutas de OAuth responden `503`. |
 | `EMAIL_USER`, `EMAIL_PASS` | Sí para el correo | Cuenta de Gmail que envía la verificación. |
 | `PORT` | No | Puerto local; por defecto `3000`. App Engine lo inyecta. |
+| `COMMIT_SHA` | No | Commit que devuelve `GET /api/health`. Lo escribe el workflow al desplegar; en local no hace falta y la ruta devuelve `local`. |
 | `DIARY_MAX_TEXT_LENGTH` | No | Reduce el límite de 5000 caracteres del diario. |
 | `LASTFM_API_KEY` | No | Clave del respaldo opcional con Last.fm; solo se usa si `ARCHIVO_LASTFM_ENABLED` es `true`. |
 | `YOUTUBE_API_KEY` | No | Activa YouTube Data API; si falta, se usa el scraping. |
@@ -57,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 33 suites y 485 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 35 suites y 507 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -300,7 +301,7 @@ cd backend
 npm test
 ```
 
-Resultado: 33 suites, 485 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta con cada fusión en `main`.
+Resultado: 35 suites, 507 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -355,3 +356,13 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **T13 — El Velo entre entregas:** pausa explicada y última escucha.
 - [x] **T14 — Panel de administración:** métricas reales, confirmación integrada y cierre de sesiones al borrar una cuenta. 28 suites / 386 tests.
 - [ ] **Pendiente:** verificación manual en navegador del dock global, los modales y el Diario.
+
+## Estado Actual (Sprint 4, en curso)
+
+- [x] **Dependencias:** `npm audit --omit=dev` sin avisos.
+- [x] **Sesiones:** guardadas en MongoDB; un despliegue no las cierra.
+- [x] **Acceso:** límite de intentos fallidos y de altas, y CORS restringido.
+- [x] **El Archivo:** elegir el disco que ya suena no lo corta.
+- [x] **Limpieza:** código sin uso retirado y documentación al día.
+- [x] **Despliegue:** `GET /api/health` y verificación automática tras cada despliegue. 35 suites / 507 tests.
+- [ ] **Pendiente:** revisión manual en producción. La lista está en [docs/sprint-4.md](docs/sprint-4.md).

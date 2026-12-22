@@ -1,0 +1,78 @@
+---
+type: Sprint
+title: Sprint 4
+description: Seguridad del acceso, sesiones persistentes, limpieza y verificación automática del despliegue.
+timestamp: 2026-12-22
+---
+
+# Sprint 4
+
+## Estado general
+
+El sprint está en curso. Los siete cambios previstos están hechos; falta la revisión manual en producción y el cierre.
+
+No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
+
+## Cambios
+
+| Orden | PR | Qué cambia | Suite después |
+|---|---|---|---|
+| 1 | [#79](https://github.com/JoseJavierML/Querencia/pull/79) | Dependencias de producción sin avisos de seguridad en `npm audit` | 28 suites / 392 tests |
+| 2 | [#80](https://github.com/JoseJavierML/Querencia/pull/80) | Sesiones en MongoDB, con el token guardado como hash y 7 días de duración (D-45) | 30 / 416 |
+| 3 | [#81](https://github.com/JoseJavierML/Querencia/pull/81) | Límite de intentos de inicio de sesión, IP real en App Engine y CORS restringido (D-46) | 33 / 452 |
+| 4 | [#82](https://github.com/JoseJavierML/Querencia/pull/82) | En El Archivo, elegir el disco que ya suena no lo corta (Issue #76) | 33 / 462 |
+| 5 | [#83](https://github.com/JoseJavierML/Querencia/pull/83) | La prueba del Diario admite imports de varias líneas | 33 / 474 |
+| 6 | [#84](https://github.com/JoseJavierML/Querencia/pull/84) | Límite de altas por red (D-48), retirada de `ALLOWED_DOMAINS` (D-47) y documentación al día | 33 / 485 |
+| 7 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | `GET /api/health` y verificación automática del despliegue (D-49) | 35 / 507 |
+
+## Decisiones
+
+Están explicadas en [decisiones.md](decisiones.md):
+
+- **D-45:** las sesiones van a MongoDB. Un despliegue ya no las cierra, y cerrar sesión o eliminar una cuenta las revoca en todas las instancias.
+- **D-46:** 5 inicios de sesión fallidos por cuenta y red, y 50 por red, cada 15 minutos. CORS solo admite el origen propio.
+- **D-47:** el registro queda abierto a cualquier correo. `ALLOWED_DOMAINS` no se usaba y se retira.
+- **D-48:** 50 altas por red cada 24 horas, porque cada una envía un correo.
+- **D-49:** cada despliegue se verifica de forma automática, sin vuelta atrás automática.
+
+## Protección de `main`
+
+Desde el 22/12/2026, `main` solo admite cambios con el check «Pruebas y Validación (CI)» en verde. La regla se aplica también a los administradores, y no se permite el force push ni borrar la rama.
+
+## Verificación del despliegue
+
+Después de desplegar, el job «Verificación del Despliegue» comprueba la aplicación publicada:
+
+1. `GET /api/health` devuelve el commit que se acaba de desplegar y confirma que MongoDB responde.
+2. Las seis páginas y todos sus scripts, módulos y estilos responden `200`.
+3. Las rutas privadas responden `401` sin sesión.
+4. El Muro responde `200` con una lista JSON.
+5. Una ruta inexistente responde `404`.
+6. CORS admite el origen propio y rechaza uno ajeno.
+
+**Si algo falla, el workflow queda en rojo, pero no hay vuelta atrás automática.** La versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine. El detalle está en [procesos.md](procesos.md#despliegue-continuo).
+
+## Revisión manual pendiente
+
+La verificación automática no inicia sesión, no recibe correos y no pasa por Google. Esto se comprueba a mano en producción:
+
+- [ ] Registrarse con un correo real, recibir el mensaje, abrir el enlace y entrar.
+- [ ] Entrar con Google.
+- [ ] Iniciar sesión antes de un despliegue y comprobar que sigue abierta después.
+- [ ] Diario: guardar, leer y borrar un eco, y adjuntar un vinilo.
+- [ ] Muro, El Velo y El Archivo: abrir y cerrar los modales, usar el dock y elegir dos veces el mismo disco.
+- [ ] Repetir lo básico en un móvil.
+- [ ] Abrir el panel con una cuenta de administrador.
+
+## Riesgos y limitaciones
+
+- Un ataque repartido entre muchas redes no lo frenan los límites de acceso ni de altas (D-46, D-48).
+- Quien comparta una red que ya llegó al límite de altas tiene que esperar o entrar con Google.
+- Si la verificación falla, los usuarios siguen viendo la versión desplegada mientras se corrige (D-49).
+
+## Trabajo abierto
+
+- Hacer la revisión manual y corregir lo que aparezca. De ella depende pasar `RF-02`, la confirmación por correo, a «hecho».
+- Actualizar el tablero de DoneTonic cuando vuelva a estar disponible.
+- Resolver o descartar `RF-08` y `RF-10`, que siguen pendientes en [requisitos.md](requisitos.md).
+- Escribir la retrospectiva al cerrar el sprint.

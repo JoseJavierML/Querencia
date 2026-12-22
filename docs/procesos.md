@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **33 suites y 485 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **35 suites y 507 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -63,10 +63,25 @@ El seed se verifica con `node backend/seedDebate.js` desde la raíz o con `cd ba
 
 ## Despliegue continuo
 
-El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. Desde el Sprint 3, el workflow escribe además `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio. Cada fusión del Sprint 4 se ha desplegado y comprobado después: la web responde `200` y la API sin sesión, `401`.
+El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. Desde el Sprint 3, el workflow escribe además `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio. Los despliegues van de uno en uno y en orden.
+
+El workflow escribe también `COMMIT_SHA` con el commit desplegado, y el job `verify` comprueba después la aplicación publicada con [verificarDespliegue.js](../backend/scripts/verificarDespliegue.js):
+
+- **Versión:** `GET /api/health` devuelve exactamente ese commit y confirma que MongoDB responde. Lo intenta hasta 18 veces, con 10 segundos entre intentos.
+- **Web:** las seis páginas y todos sus scripts, módulos y estilos responden `200` con el tipo correcto.
+- **API:** seis rutas privadas responden `401` sin sesión, `GET /api/debates` responde `200` con una lista JSON y una ruta inexistente, `404`.
+- **CORS:** el origen propio recibe la cabecera `Access-Control-Allow-Origin` y un origen ajeno no.
+
+Un corte de red o un error `5xx` se reintenta dos veces. Si algo falla, el workflow queda en rojo, pero **no hay vuelta atrás automática**: la versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine (D-49).
+
+La misma comprobación se puede lanzar a mano, sin instalar dependencias:
+
+```bash
+node backend/scripts/verificarDespliegue.js https://querencia-511207.ew.r.appspot.com <commit>
+```
 
 ## Variables de entorno
 
-Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY`, `ARCHIVO_LASTFM_ENABLED`, `LASTFM_API_KEY` y `LASTFM_API_URL`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`.
+Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY`, `ARCHIVO_LASTFM_ENABLED`, `LASTFM_API_KEY` y `LASTFM_API_URL`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`. `COMMIT_SHA` no está en la plantilla porque solo la escribe el despliegue.
 
 `BACKEND_URL` es obligatoria para que `mailer.js` construya el enlace de verificación; en local se usa `http://localhost:3000` y en App Engine debe coincidir con el origen público. `DIARY_MAX_TEXT_LENGTH` es opcional y solo reduce el límite de 5000 caracteres del diario. Las variables de El Archivo son opcionales: la búsqueda usa iTunes, que no necesita clave, y `LASTFM_API_KEY` solo interviene si `ARCHIVO_LASTFM_ENABLED` habilita el respaldo; `npm run seed:vinilos` tampoco la necesita. En el despliegue, el workflow escribe `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio.

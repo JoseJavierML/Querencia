@@ -1,5 +1,16 @@
 # Cronología
 
+## 2026-12-22 — Verificación automática del despliegue
+
+Pull Request #85, rama `ci/verificacion-despliegue`.
+
+- **Salud.** `GET /api/health` devuelve el commit en marcha y si MongoDB responde, con [healthRouter.js](../backend/healthRouter.js).
+- **Verificación.** Después de cada despliegue, [verificarDespliegue.js](../backend/scripts/verificarDespliegue.js) comprueba la versión, las páginas con sus scripts, las rutas privadas, el Muro, una ruta inexistente y CORS. Si falla, el workflow queda en rojo, sin vuelta atrás automática (D-49).
+- **GitHub Actions.** `checkout` y `setup-node` pasan a la versión 7 y `auth` a la 3, porque las anteriores usaban Node.js 20, ya retirado. El check obligatorio conserva su nombre.
+- **Documentación.** Se crea [sprint-4.md](sprint-4.md), y `RNF-05` y `PRO-03` pasan a «hecho».
+
+La suite suma 2 suites y 22 tests, y queda en 35 suites y 507 tests.
+
 ## 2026-12-22 — Límite de altas y limpieza del Sprint 4
 
 Rama `chore/limpieza-sprint-4`.

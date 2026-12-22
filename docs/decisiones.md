@@ -406,3 +406,15 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** un ataque repartido entre muchas redes no se bloquea y podría agotar la cuota de correo. Quien comparta una red que ya ha llegado al límite tiene que esperar o entrar con Google, que no envía correo. Los contadores están en MongoDB, no en memoria, así que un despliegue no los reinicia.
 
 **Estado:** vigente desde el Sprint 4. Cubierto por `signupLimiter.test.js` y `accessSecurity.test.js`.
+
+## D-49 — Verificación automática tras cada despliegue, sin vuelta atrás automática
+
+**Qué se decidió:** añadir la ruta pública `GET /api/health`, que devuelve `{ status, commit, db }`, y un job que comprueba la aplicación publicada después de cada despliegue. Si la comprobación falla, el workflow queda en rojo y la versión desplegada sigue en producción.
+
+**Por qué:** que `gcloud app deploy` termine bien no demuestra que la aplicación funcione, y hasta ahora se comprobaba a mano. Una respuesta `200` tampoco demuestra que sea la versión nueva, así que se compara el commit exacto. App Engine no recibe el repositorio Git: el workflow lo pasa en `COMMIT_SHA`. Los despliegues van de uno en uno para que cada verificación compruebe su propia versión.
+
+**Qué expone la ruta:** el commit, que ya es público en GitHub, y si la base de datos responde. No incluye el motivo de un fallo, cadenas de conexión, recuentos ni versiones de dependencias.
+
+**Limitaciones:** la verificación no inicia sesión, no envía correos y no prueba Google, así que esos recorridos siguen siendo manuales. No se vuelve sola a la versión anterior, porque un fallo puede venir de MongoDB o de la red y no del código nuevo. Mientras se corrige, los usuarios ven la versión desplegada.
+
+**Estado:** vigente desde el Sprint 4. Cubierto por `healthRouter.test.js`, `sessionPersistence.test.js`, que prueba la ruta con una MongoDB real, y `verificarDespliegue.test.js`.
