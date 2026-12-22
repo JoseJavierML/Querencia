@@ -1,4 +1,5 @@
 const os = require('os');
+const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 require('dotenv').config();
 const UserModel = require('./userModel');
@@ -99,5 +100,27 @@ describe('Gestión de Usuarios (Persistencia en MongoDB con Bcrypt)', () => {
         await expect(
             UserModel.login('login@correo.com', 'claveFalsa')
         ).rejects.toThrow('Credenciales incorrectas');
+    });
+
+    test('7. Una cuenta creada con Google recibe una contraseña aleatoria de 32 bytes', async () => {
+        const hash = jest.spyOn(bcrypt, 'hash');
+
+        const user = await UserModel.loginConGoogle('google@correo.com');
+        await UserModel.loginConGoogle('otra@correo.com');
+        const passwords = hash.mock.calls.map(([password]) => password);
+        hash.mockRestore();
+
+        expect(user).toMatchObject({ role: 'usuario', status: 'activo' });
+        passwords.forEach((password) => expect(password).toMatch(/^[0-9a-f]{64}$/));
+        expect(new Set(passwords).size).toBe(2);
+        await expect(bcrypt.compare(passwords[0], user.password)).resolves.toBe(true);
+    });
+
+    test('8. Entrar otra vez con Google no cambia la cuenta existente', async () => {
+        const first = await UserModel.loginConGoogle('google@correo.com');
+        const second = await UserModel.loginConGoogle('google@correo.com');
+
+        expect(String(second._id)).toBe(String(first._id));
+        expect(second.password).toBe(first.password);
     });
 });

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
@@ -62,7 +63,9 @@ const UserModel = {
         let user = await User.findOne({ email });
         
         if (!user) {
-            const randomPassword = Math.random().toString(36).slice(-10);
+            // Nadie llega a conocerla: la cuenta entra con Google. Son 64 caracteres, por debajo
+            // de los 72 bytes que admite bcrypt.
+            const randomPassword = crypto.randomBytes(32).toString('hex');
             const hashedPassword = await bcrypt.hash(randomPassword, SALT_ROUNDS);
 
             user = new User({ 

@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js` y `sessionPersistence.test.js`, que prueban los usuarios y las sesiones contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -305,6 +305,10 @@ Resultado: 28 suites, 386 tests, 0 fallos. `node -e "require('./server')"` impor
 ### Sesiones
 
 Las sesiones se guardan en MongoDB y duran 7 días desde el inicio de sesión. El navegador recibe un token aleatorio y la base conserva solo su hash SHA-256. Cerrar sesión o eliminar una cuenta las revoca en todas las instancias, y un despliegue no las cierra. Ver D-45 en [docs/decisiones.md](docs/decisiones.md).
+
+### Límite de intentos y CORS
+
+Tras 5 inicios de sesión fallidos en 15 minutos, la cuenta queda bloqueada para esa red y la API responde `429` con `Retry-After`. Una misma red admite 50 fallos en total. CORS solo admite el origen de `BACKEND_URL`; en local, `http://localhost:3000`. Ver D-46 en [docs/decisiones.md](docs/decisiones.md).
 
 ## Estado Actual (Sprint 1)
 - [x] **Hito 1:** Esqueleto, backend (lógica en memoria), API, pruebas automatizadas, pipeline de Integración Continua (CI) y Despliegue Continuo (CD).

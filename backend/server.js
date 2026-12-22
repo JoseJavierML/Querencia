@@ -11,6 +11,9 @@ const userModel = require('./userModel');
 const { createAuthMiddleware, getBearerToken } = require('./authMiddleware');
 const { SessionRepository } = require('./sessionModel');
 const { createSessionService } = require('./sessionService');
+const { LoginAttemptRepository } = require('./loginAttemptModel');
+const { createLoginLimiter } = require('./loginLimiter');
+const { getClientIp, isAppEngine } = require('./clientIp');
 const isAdminMiddleware = require('./adminMiddleware');
 const connectDB = require('./database.js');
 const passport = require('passport');
@@ -36,6 +39,7 @@ const { createAdminRouter } = require('./adminRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PUBLIC_URL = process.env.BACKEND_URL || `http://localhost:${PORT}`;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const googleOAuthConfigured = Boolean(
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -43,6 +47,7 @@ const googleOAuthConfigured = Boolean(
 
 const sessionService = createSessionService({ sessionRepository: SessionRepository });
 const authMiddleware = createAuthMiddleware({ sessionService });
+const loginLimiter = createLoginLimiter({ attemptRepository: LoginAttemptRepository });
 
 const diaryService = createDiaryService({
     diaryRepository: DiaryRepository,
@@ -96,7 +101,18 @@ const adminRouter = createAdminRouter({
     revokeSessions: sessionService.closeAllFor
 });
 
-app.use(cors());
+if (isAppEngine()) {
+    // Respaldo de getClientIp: X-Forwarded-For termina en «cliente, balanceador». Con `true`,
+    // Express tomaría la primera entrada, que puede inventar el cliente.
+    app.set('trust proxy', 2);
+}
+
+// La web y la API comparten origen, así que el navegador no necesita permisos CORS para usarla.
+// Solo se concede el origen propio: BACKEND_URL en producción y localhost en local.
+app.use(cors({
+    origin: [new URL(PUBLIC_URL).origin],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'frontend')));
 
@@ -116,7 +132,7 @@ if (googleOAuthConfigured) {
     passport.use(new GoogleStrategy({
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL: `${process.env.BACKEND_URL || 'http://localhost:3000'}/api/auth/google/callback`
+        callbackURL: `${PUBLIC_URL}/api/auth/google/callback`
     },
     async (accessToken, refreshToken, profile, done) => {
         try {
@@ -229,9 +245,21 @@ app.post('/api/login', async (req, res) => {
         return res.status(400).json({ message: 'Todos los campos son obligatorios' });
     }
 
+    let attempt;
     try {
+        attempt = await loginLimiter.begin({ ip: getClientIp(req), email });
+        if (attempt.blocked) {
+            const minutes = Math.ceil(attempt.retryAfterSeconds / 60);
+            logger.warn('Inicio de sesión bloqueado por exceso de intentos');
+            return res.status(429).set('Retry-After', String(attempt.retryAfterSeconds)).json({
+                message: `Demasiados intentos. Vuelve a probar en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`,
+                code: 'TOO_MANY_ATTEMPTS'
+            });
+        }
+
         const usuario = await userModel.login(email.trim(), password);
         const token = await sessionService.create({ email: usuario.email, role: usuario.role });
+        await attempt.succeed();
 
         res.status(200).json({
             message: 'Inicio de sesión correcto',
@@ -239,7 +267,14 @@ app.post('/api/login', async (req, res) => {
             user: { email: usuario.email, role: usuario.role }
         });
     } catch (error) {
-        if (error.code === 'INVALID_CREDENTIALS' || error.code === 'EMAIL_NOT_VERIFIED') {
+        if (error.code === 'INVALID_CREDENTIALS') {
+            return res.status(401).json({ message: error.message });
+        }
+
+        // El resto no son fallos de contraseña y no cuentan para el límite.
+        await attempt?.discard().catch(() => {});
+
+        if (error.code === 'EMAIL_NOT_VERIFIED') {
             return res.status(401).json({ message: error.message });
         }
 
