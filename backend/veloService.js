@@ -42,6 +42,15 @@ class VeloAlreadyReflectedError extends Error {
     }
 }
 
+// La reflexión se escribió para una pista que ya no es la del día (p. ej. se envía pasada la
+// medianoche): no se publica en la pista nueva (issue #60).
+class VeloTrackChangedError extends Error {
+    constructor(message = 'Ha empezado un nuevo día en El Velo y la pista ha cambiado. Tu reflexión no se ha publicado.') {
+        super(message);
+        this.name = 'VeloTrackChangedError';
+    }
+}
+
 class VeloDuplicateDateError extends Error {
     constructor(message = 'Ya existe una pista programada para esa fecha') {
         super(message);
@@ -249,14 +258,21 @@ const createVeloService = ({
         return { track, participated, viewerId };
     };
 
-    const reflect = async ({ email, text } = {}) => {
+    const reflect = async ({ email, text, trackId } = {}) => {
         const normalizedText = normalizeReflection(text);
+        if (trackId !== undefined && (typeof trackId !== 'string' || !trackId.trim() || trackId.length > 100)) {
+            throw new VeloValidationError('La pista indicada no es válida');
+        }
         const viewerId = await resolveUserId(email);
         const todayStart = getTodayStart();
         const track = await veloRepository.findByReleaseDate(todayStart);
 
         if (!track) {
             throw new VeloTrackNotFoundError();
+        }
+        // El cliente indica qué pista escuchó; si ya no es la de hoy, no se guarda en la nueva.
+        if (trackId !== undefined && String(track._id) !== trackId) {
+            throw new VeloTrackChangedError();
         }
 
         const alreadyReflected = (track.reflections || []).some(
@@ -516,6 +532,7 @@ module.exports = {
     VeloUserNotFoundError,
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
+    VeloTrackChangedError,
     VeloDuplicateDateError,
     getDateKeyInTimeZone,
     normalizeReleaseDate

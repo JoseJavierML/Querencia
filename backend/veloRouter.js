@@ -4,6 +4,7 @@ const {
     VeloUserNotFoundError,
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
+    VeloTrackChangedError,
     VeloDuplicateDateError
 } = require('./veloService');
 const { resolveVinylSummary } = require('./vinylResponse');
@@ -86,6 +87,9 @@ const respondWithError = (res, error, fallbackMessage) => {
     if (error instanceof VeloAlreadyReflectedError) {
         return res.status(409).json({ message: error.message });
     }
+    if (error instanceof VeloTrackChangedError) {
+        return res.status(409).json({ message: error.message, code: 'TRACK_CHANGED' });
+    }
     if (error instanceof VeloDuplicateDateError) {
         return res.status(409).json({ message: error.message });
     }
@@ -127,7 +131,7 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
             });
 
             if (!hasReflected) {
-                return res.status(200).json({ audioUrl: track.audioUrl });
+                return res.status(200).json({ _id: track._id, audioUrl: track.audioUrl });
             }
 
             return res.status(200).json(toRevealedTrackResponse(track, viewerId));
@@ -143,7 +147,8 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
         try {
             const { track, viewerId } = await veloService.reflect({
                 email: req.user.email,
-                text: req.body ? req.body.text : undefined
+                text: req.body ? req.body.text : undefined,
+                trackId: req.body ? req.body.trackId : undefined
             });
 
             return res.status(200).json(toRevealedTrackResponse(track, viewerId));

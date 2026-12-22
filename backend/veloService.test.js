@@ -4,6 +4,7 @@ const {
     VeloUserNotFoundError,
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
+    VeloTrackChangedError,
     VeloDuplicateDateError,
     getDateKeyInTimeZone
 } = require('./veloService');
@@ -196,6 +197,38 @@ describe('Servicio del Velo', () => {
                 text: '   '
             })).rejects.toBeInstanceOf(VeloValidationError);
             expect(userRepository.findByEmail).not.toHaveBeenCalled();
+        });
+
+        test('guarda la reflexión si la pista indicada sigue siendo la de hoy', async () => {
+            userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-1' });
+            veloRepository.findByReleaseDate.mockResolvedValue(createTrack());
+            veloRepository.addReflection.mockResolvedValue({ track: createTrack(), alreadyReflected: false });
+
+            await service.reflect({ email: 'ana@uclm.es', text: 'Una reflexión', trackId: 'pista-1' });
+
+            expect(veloRepository.addReflection).toHaveBeenCalledWith('pista-1', 'usuario-1', 'Una reflexión');
+        });
+
+        test('no publica en la pista nueva una reflexión escrita para la del día anterior (#60)', async () => {
+            userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-1' });
+            // Pasada la medianoche, la pista de "hoy" ya es otra.
+            veloRepository.findByReleaseDate.mockResolvedValue(createTrack({ _id: 'pista-2' }));
+
+            await expect(service.reflect({
+                email: 'ana@uclm.es',
+                text: 'Escrita antes de medianoche',
+                trackId: 'pista-1'
+            })).rejects.toBeInstanceOf(VeloTrackChangedError);
+            expect(veloRepository.addReflection).not.toHaveBeenCalled();
+        });
+
+        test('rechaza un identificador de pista que no es texto', async () => {
+            await expect(service.reflect({
+                email: 'ana@uclm.es',
+                text: 'Una reflexión',
+                trackId: { $ne: null }
+            })).rejects.toBeInstanceOf(VeloValidationError);
+            expect(veloRepository.addReflection).not.toHaveBeenCalled();
         });
 
         test('lanza un error de pista cuando no hay pista hoy', async () => {

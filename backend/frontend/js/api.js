@@ -36,7 +36,7 @@ async function fetchAPI(endpoint, options = {}) {
             const message = data && (data.message || data.error)
                 ? (data.message || data.error)
                 : 'Error en la petición al servidor.';
-            throw new ApiError(response.status, message);
+            throw new ApiError(response.status, message, data && data.code ? data.code : undefined);
         }
 
         return data;
@@ -97,9 +97,9 @@ export const api = {
 
     obtenerVeloDelDia: () => fetchAPI('/velo/today', { method: 'GET' }),
 
-    reflexionarVelo: (text) => fetchAPI('/velo/today/reflect', {
+    reflexionarVelo: (text, trackId) => fetchAPI('/velo/today/reflect', {
         method: 'POST',
-        body: JSON.stringify({ text })
+        body: JSON.stringify({ text, trackId })
     }),
 
     crearPistaVelo: ({ releaseDate, audioUrl, title, artist, coverUrl, vinylId }) => fetchAPI('/velo/tracks', {
