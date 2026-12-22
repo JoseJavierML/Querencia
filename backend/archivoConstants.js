@@ -186,6 +186,11 @@ const GENRE_DEFINITIONS = Object.freeze([
             'folk rock',
             'musica tradicional',
             'musica del mundo',
+            // Nombres con los que la tienda española de iTunes devuelve esta familia.
+            'musicas del mundo',
+            'raices',
+            'europa',
+            'iberia',
             'afrobeat',
             'reggae'
         ])
