@@ -1,5 +1,20 @@
 # Cronología
 
+## 2026-12-23 — Discos, calendario y debates desde el panel
+
+Pull Request #92, rama `feat/cms-editorial`. `admin.html` pasa a tener cuatro secciones: Oyentes, El Archivo, El Velo y El Muro. El contenido se crea, corrige y programa ahí, sin scripts (D-55).
+
+- **El Archivo.** Alta, edición y borrado de discos, búsqueda en iTunes, prueba del vídeo antes de guardar, aviso de duplicados y lista «Por completar».
+- **El Velo.** Calendario mensual con arrastrar y soltar, y con clic o teclado como alternativa. Avisa si quedan menos de 7 días seguidos programados.
+- **El Muro.** Borradores y publicación programada en hora de Madrid. Los 12 debates anteriores se siguen viendo igual, sin migrar datos.
+- **API.** 14 rutas nuevas bajo `/api/admin`, todas con sesión y rol de administrador. La verificación del despliegue comprueba tres de ellas sin sesión.
+
+Se revisó en local, contra la base de pruebas, a 1440, 390 y 360 px: sin desbordamiento horizontal ni errores en la consola. Se probaron en el navegador el arrastre, el intercambio, el teclado, la prueba de vídeos y el ciclo completo de un debate, comprobando en cada paso que la API pública no lo enseñaba antes de tiempo.
+
+Los tres discos antiguos pendientes («Lágrimas Negras», «La Marca» y «El primer rayo de luz (Tangos)») no se han tocado: quedan para corregirlos desde el panel. La revisión en producción con una cuenta de administrador sigue pendiente.
+
+Se añaden 7 suites y 211 tests. La suite queda en 45 suites y 761 tests.
+
 ## 2026-12-22 — Contenido de El Muro y El Velo cargado en producción
 
 Rama `docs/contenido-cargado`. `cargarContenido.js --aplicar` publicó los 9 debates y programó las 25 pistas, sin fallos (D-54). El Muro pasa de 3 a 12 debates y El Velo de 10 a 35 pistas, con una por día hasta el 15/01/2027.
