@@ -1,21 +1,21 @@
 ---
 type: Proceso
 title: Flujo de trabajo, CI y despliegue
-description: Proceso observable en el historial y en el workflow de GitHub Actions, actualizado tras el refactor del Sprint 3.
-timestamp: 2026-11-22
+description: Proceso observable en el historial y en el workflow de GitHub Actions, actualizado en el Sprint 4.
+timestamp: 2026-12-22
 ---
 
 # Procesos
 
 ## Flujo de trabajo
 
-El historial local muestra ramas de funcionalidad, documentación y corrección integradas mediante commits de merge en `main`. No hay etiquetas Git en el repositorio local. La confirmación de que cada integración pasó por un pull request requiere revisar Pull requests de GitHub: **Por verificar**, porque `gh` no estaba autenticado. El refactor del Sprint 3 se prepara en la rama `refactor/sprint-3` y se entrega en un único Pull Request hacia `main`; las cinco tareas del refactor se agrupan en ese PR para revisar el conjunto y no fragmentar la validación.
+Cada cambio se prepara en una rama de funcionalidad, corrección, documentación o mantenimiento y llega a `main` con un pull request y un commit de merge. Desde el 22/12/2026, `main` está protegida: exige que el check «Pruebas y Validación (CI)» esté en verde, también para los administradores, y no admite force push ni borrado. No hay etiquetas Git. El refactor del Sprint 3 (T1–T5) se entregó en un único pull request, para revisarlo en conjunto.
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última comprobación local observada es: **16 suites pasadas, 222 tests pasados, 0 snapshots**. Las pruebas del diario, del muro, de El Velo, de El Archivo y del refactor usan dobles de repositorios, autenticación y red, sin MongoDB ni llamadas externas.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **33 suites y 485 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
-El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). La extracción de módulos del frontend no añade pruebas de navegador a Jest.
+El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
 ## Verificación del refactor
 
@@ -33,9 +33,9 @@ cd backend
 node -e "const { app, start } = require('./server'); console.log(Boolean(app), typeof start);"
 ```
 
-La salida esperada es `true function`, sin conexión a MongoDB ni puerto abierto. Los módulos de `backend/frontend/js` se validan con `node --input-type=module --check`; los trece archivos pasan la comprobación de sintaxis.
+La salida esperada es `true function`, sin conexión a MongoDB ni puerto abierto. Los módulos de `backend/frontend/js` se validan con `node --input-type=module --check`; los 19 archivos pasan la comprobación de sintaxis.
 
-Queda pendiente la verificación manual en navegador: iniciar sesión, arrastrar un vinilo de El Archivo al tocadiscos, abrir los modales del Muro y de El Archivo, y recorrer el Diario extraído a `js/diario.js` (guardar, leer, borrar y adjuntar vinilo). El despliegue en Google App Engine tampoco se ha vuelto a ejecutar después del refactor.
+Queda pendiente la verificación manual en navegador: iniciar sesión, arrastrar un vinilo de El Archivo al tocadiscos, abrir los modales del Muro y de El Archivo, y recorrer el Diario extraído a `js/diario.js` (guardar, leer, borrar y adjuntar vinilo).
 
 ## Verificación manual del diario
 
@@ -53,7 +53,7 @@ El Velo se comprueba con una sesión de administrador y otra de oyente. El admin
 
 ## Verificación manual de El Archivo
 
-La vista de cajones debe cargar con `GET /api/archivo/cajones`, alternar entre género y artista sin que una respuesta antigua pise a una nueva, y mostrar los estados de carga, vacío, error y reintento. Un clic simple debe abrir la ficha con los datos de Last.fm y cerrarse con la “X”, el fondo o `Escape`, devolviendo el foco a la portada. El arrastre nativo debe llevar el vinilo al plato y reproducirlo; si no tiene `youtubeVideoId`, debe mostrarse el aviso sin romper la página. El MIME compartido es `application/x-querencia-vinilo` y el dock global debe aceptar tanto ese tipo como `text/plain`.
+La galería debe cargar con `GET /api/archivo/discos`, filtrar por género sin repetir la consulta y mostrar los estados de carga, vacío, error y reintento. Un clic simple debe abrir la ficha con los datos del catálogo musical y cerrarse con la “X”, el fondo o `Escape`, devolviendo el foco a la portada. El botón «Poner en el tocadiscos» y el arrastre deben llevar el vinilo al plato y reproducirlo. Elegirlo otra vez no debe cortarlo: si suena, sigue; si está en pausa, continúa donde iba; si ha terminado, empieza de nuevo. Si no tiene `youtubeVideoId`, debe mostrarse el aviso sin romper la página. El MIME compartido es `application/x-querencia-vinilo` y el dock global debe aceptar tanto ese tipo como `text/plain`.
 
 ## Redirección y seed
 
@@ -63,10 +63,10 @@ El seed se verifica con `node backend/seedDebate.js` desde la raíz o con `cd ba
 
 ## Despliegue continuo
 
-El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. Desde el Sprint 3, el workflow escribe además `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio. Las fusiones de los Pull Requests #64 y #65 se desplegaron con éxito y la URL pública sirvió la versión nueva de El Archivo.
+El job `deploy` depende de `test` y solo se ejecuta en `push` a `main`. Reconstruye `backend/app.yaml`, autentica en Google Cloud y ejecuta `gcloud app deploy`. Desde el Sprint 3, el workflow escribe además `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio. Cada fusión del Sprint 4 se ha desplegado y comprobado después: la web responde `200` y la API sin sesión, `401`.
 
 ## Variables de entorno
 
-Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `ALLOWED_DOMAINS`, `LASTFM_API_KEY`, `LASTFM_API_URL`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY` y `ARCHIVO_LASTFM_ENABLED`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`.
+Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY`, `ARCHIVO_LASTFM_ENABLED`, `LASTFM_API_KEY` y `LASTFM_API_URL`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`.
 
-`BACKEND_URL` es obligatoria para que `mailer.js` construya el enlace de verificación; en local se usa `http://localhost:3000` y en App Engine debe coincidir con el origen público. `DIARY_MAX_TEXT_LENGTH` es opcional y solo reduce el límite de 5000 caracteres del diario. Las variables de El Archivo son opcionales: la búsqueda usa iTunes, que no necesita clave, y `LASTFM_API_KEY` solo interviene si `ARCHIVO_LASTFM_ENABLED` habilita el respaldo. En el despliegue, el workflow escribe `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio.
+`BACKEND_URL` es obligatoria para que `mailer.js` construya el enlace de verificación; en local se usa `http://localhost:3000` y en App Engine debe coincidir con el origen público. `DIARY_MAX_TEXT_LENGTH` es opcional y solo reduce el límite de 5000 caracteres del diario. Las variables de El Archivo son opcionales: la búsqueda usa iTunes, que no necesita clave, y `LASTFM_API_KEY` solo interviene si `ARCHIVO_LASTFM_ENABLED` habilita el respaldo; `npm run seed:vinilos` tampoco la necesita. En el despliegue, el workflow escribe `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio.

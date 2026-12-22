@@ -5,9 +5,9 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **Diario Íntimo:** un espacio privado donde cada usuario escribe y conserva sus escuchas. Las entradas están aisladas por usuario: nadie más puede listarlas ni borrarlas.
 - **Muro de Debates:** el espacio público de reflexión musical. Los administradores publican hilos con portada opcional y anonimato; la comunidad los lee y reacciona con tres etiquetas semánticas: Profundo, Melancólico y Rompe esquemas.
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
-- **El Archivo:** una discoteca interactiva organizada en cajones de vinilos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
+- **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **28 suites y 386 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **33 suites y 485 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -31,10 +31,9 @@ Copia `backend/.env.example` a `backend/.env` y completa los valores. `BACKEND_U
 | `BACKEND_URL` | Sí para el correo | Origen público o local del backend; se usa en el enlace de verificación. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sí para OAuth | Credenciales de Google. Sin ellas, las rutas de OAuth responden `503`. |
 | `EMAIL_USER`, `EMAIL_PASS` | Sí para el correo | Cuenta de Gmail que envía la verificación. |
-| `ALLOWED_DOMAINS` | Sí | Dominios admitidos en el registro, separados por comas. |
 | `PORT` | No | Puerto local; por defecto `3000`. App Engine lo inyecta. |
 | `DIARY_MAX_TEXT_LENGTH` | No | Reduce el límite de 5000 caracteres del diario. |
-| `LASTFM_API_KEY` | No | Clave del respaldo opcional con Last.fm; solo se usa si `ARCHIVO_LASTFM_ENABLED` es `true`. El script `npm run seed:vinilos` todavía exige que esté definida. |
+| `LASTFM_API_KEY` | No | Clave del respaldo opcional con Last.fm; solo se usa si `ARCHIVO_LASTFM_ENABLED` es `true`. |
 | `YOUTUBE_API_KEY` | No | Activa YouTube Data API; si falta, se usa el scraping. |
 | `LASTFM_API_URL`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL` | No | Endpoints alternativos para pruebas o proxies. |
 | `YOUTUBE_SCRAPING_ENABLED` | No | `true` por defecto; permite desactivar el fallback. |
@@ -58,7 +57,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 33 suites y 485 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -144,7 +143,7 @@ npm run seed:vinilos   # El Archivo: flamenco clásico, La Plazuela, Israel Fern
 npm run seed           # El Muro: reflexiones iniciales
 ```
 
-`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (iTunes y YouTube) y reutiliza la caché si ya existe. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
+`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (iTunes y YouTube) y reutiliza la caché si ya existe. Solo necesita `MONGO_URI`; si falta `YOUTUBE_API_KEY`, busca el audio con el respaldo de scraping. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
 
 También puede ejecutarse con `cd backend && npm run seed`. El script requiere `MONGO_URI` en `backend/.env`. Para elegir el autor, usa `SEED_AUTHOR_EMAIL`; si no se define, reutiliza el primer usuario con rol `admin`. Si no hay ningún administrador, crea un autor técnico `seed@querencia.local` con rol `admin`, estado activo y una contraseña aleatoria que no se imprime. Ese autor es solo para datos de desarrollo y no está pensado para iniciar sesión.
 
@@ -165,8 +164,8 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/api/velo/today` | — | `200` con `{ "audioUrl": "..." }` si el usuario no ha participado; `200` con la pista y las reflexiones si ya participó; `404` si no hay pista hoy |
-| POST | `/api/velo/today/reflect` | `{ "text": "..." }` | `200` con la pista revelada y todas las reflexiones; `400` si el texto no es válido; `409` si ya se había enviado una reflexión |
+| GET | `/api/velo/today` | — | `200` con `{ "_id": "...", "audioUrl": "..." }` si el usuario no ha participado; `200` con la pista y las reflexiones si ya participó; `200` con `{ "resting": true, "lastListening": ... }` si no hay pista hoy |
+| POST | `/api/velo/today/reflect` | `{ "text": "...", "trackId": "..." }`; `trackId` es opcional e indica la pista escuchada | `200` con la pista revelada y todas las reflexiones; `400` si el texto no es válido; `404` si no hay pista hoy; `409` si ya se había enviado una reflexión o, con `code: "TRACK_CHANGED"`, si `trackId` ya no es la pista de hoy |
 | POST | `/api/velo/tracks` | `{ "releaseDate": "2026-11-06", "audioUrl": "https://...", "title": "...", "artist": "...", "coverUrl": "https://..." }` | `201` con la pista creada; solo administradores |
 | GET | `/api/velo/tracks` | — | `200` con la cola ordenada por fecha, su estado (`past`, `today`, `future`) y el número de reflexiones; solo administradores |
 | PUT | `/api/velo/tracks/:id` | Cualquier subconjunto de los campos anteriores | `200` con la pista actualizada; solo administradores; las pistas pasadas son inmutables |
@@ -183,16 +182,17 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 ## El Archivo — Discoteca Interactiva
 
-El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La unidad de navegación no es una lista plana, sino un conjunto de cajones: agrupaciones por género o por artista que conservan la metáfora física de una discoteca y permiten recorrer el fondo musical. Un buscador complementa los cajones cuando el disco no está a la vista.
+El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella.
 
-La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), presenta la colección como una estantería de cajones y un buscador de consulta libre. Las portadas se superponen dentro de cada cajón y la colección puede agruparse por género o por artista. Un clic simple abre la ficha del disco; arrastrar una portada hasta el tocadiscos fijo inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
+La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), reúne el buscador, la galería, el tocadiscos y el estante de escucha. Un clic en la portada abre la ficha del disco; arrastrarla hasta el plato o pulsar «Poner en el tocadiscos» inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
 
 ### La discoteca en el navegador
 
-- **Cajones (T4).** Al cargar la página se consulta `GET /api/archivo/cajones` mediante `api.listarCajonesArchivo(agrupacion)`. Cada cajón muestra su etiqueta, su número de discos y una fila de portadas superpuestas con sombras, `z-index` y transformaciones. El conmutador «Por género» / «Por artista» repite la consulta con `?agrupar=genero` o `?agrupar=artista`. La fila puede recorrerse horizontalmente cuando el cajón contiene muchos vinilos.
-- **Buscador.** El formulario sobre los cajones envía una consulta libre a `POST /api/archivo/buscar` mediante `api.buscarArchivo({ query })`. El mismo cliente admite `{ artist, title }` cuando se indican los dos juntos. El disco devuelto se muestra con portada, título y artista; un clic abre la ficha existente y la portada se arrastra al tocadiscos como el resto. Si la respuesta crea o reutiliza la caché, los cajones se actualizan. Los estados de carga, vacío, error y reintento muestran el `message` del servidor cuando existe.
+- **Galería.** Al cargar la página se consulta una vez `GET /api/archivo/discos` mediante `api.listarCatalogoArchivo()`. Cada disco muestra su portada en carga diferida, el título, el artista, el género y el año. Los filtros por género se aplican en el navegador, sin repetir la consulta.
+- **Buscador.** El formulario sobre la galería envía una consulta libre a `POST /api/archivo/buscar` mediante `api.buscarArchivo({ query })`. El mismo cliente admite `{ artist, title }` cuando se indican los dos juntos. El disco devuelto se incorpora resaltado a la galería y se comporta como el resto. Los estados de carga, vacío, error y reintento muestran el `message` del servidor cuando existe.
 - **Ficha detallada (T5).** Un clic simple, sin arrastre, abre un diálogo con la carátula a un lado y la información del disco al otro. La ficha se solicita con `GET /api/archivo/disco/:id` mediante `api.obtenerDiscoArchivo(id)` y muestra título, artista, álbum, género, etiquetas, duración, año de publicación y enlace a Apple Music. La sinopsis, los oyentes y las reproducciones solo aparecen si la ficha los tiene, porque iTunes no los ofrece. El modal se cierra con la «X», el fondo o `Escape`, devuelve el foco a la portada de origen y permite reintentar si la consulta falla.
-- **Tocadiscos y arrastre (T6).** Los vinilos son `draggable="true"`. Los eventos nativos `dragstart`, `dragover`, `drop` y `dragend` transportan el identificador y el `youtubeVideoId` del disco. Al soltarlo sobre el plato se carga la YouTube Iframe API en un reproductor oculto, se inicia el vídeo y el disco gira con `@keyframes spin`. El tocadiscos permanece fijo en la esquina inferior derecha, permite pausar y reanudar, y avisa cuando un vinilo no tiene audio disponible.
+- **Tocadiscos y arrastre (T6).** Un disco llega al plato con el botón «Poner en el tocadiscos», desde su ficha o arrastrando la portada. La YouTube Iframe API lo reproduce en un reproductor oculto, y el plato gira a 33⅓ RPM con el brazo sincronizado. Se puede pausar y reanudar, y se avisa cuando un vinilo no tiene audio. Elegir otra vez el disco que ya suena no lo corta.
+- **Estante de escucha (T12).** Guarda hasta 12 discos en espera, que se conservan en el navegador. Al terminar uno, suena el primero del estante.
 - **Estética y accesibilidad.** La vista mantiene el fondo oscuro, el glassmorphism, los acentos dorados y las tipografías con remates de Querencia, sin emojis. Las portadas son botones accesibles por teclado, el modal atrapa el foco mientras está abierto y los datos del proveedor se insertan con `textContent`.
 
 ### Modelo de datos
@@ -205,7 +205,7 @@ El modelo `Vinyl` vive en [backend/vinylModel.js](backend/vinylModel.js) y se ap
 | `artist` | `String` | Intérprete o autor, obligatorio, recortado y limitado a 200 caracteres. |
 | `album` | `String` | Álbum o publicación de referencia, opcional. |
 | `coverUrl` | `String` | Portada externa validada; se admite una URL `http` o `https` de hasta 2048 caracteres. |
-| `genre` | `String` | Género normalizado para construir los cajones; por defecto “Sin clasificar”. |
+| `genre` | `String` | Género normalizado para los filtros de la galería; por defecto “Sin clasificar”. |
 | `youtubeVideoId` | `String` | Identificador de once caracteres del vídeo de YouTube; puede ser nulo si el audio no se resuelve. |
 | `lastFmInfo` | `Object` | Ficha cultural normalizada, sea cual sea el proveedor; conserva el nombre original para no cambiar el modelo: `mbid`, URL de la ficha, oyentes, reproducciones, duración, publicación, resumen, etiquetas, álbum y fecha de extracción. |
 | `catalogKey` | `String` | Clave estable y única generada a partir de artista y título normalizados. |
@@ -233,13 +233,13 @@ Todas las rutas exigen la cabecera `Authorization: Bearer <token>` y se montan b
 
 | Método | Ruta | Cuerpo o parámetros | Respuesta |
 |---|---|---|---|
-| GET | `/api/archivo/cajones` | `?agrupar=genero` o `?agrupar=artista`; también `?genero=...` y `?artista=...` | `200` con `{ agrupacion, total, cajones }`. Cada cajón contiene `clave`, `etiqueta`, `total` y `vinilos`. |
+| GET | `/api/archivo/discos` | Filtros opcionales `?genero=...` y `?artista=...` | `200` con `{ total, generos, discos }`. Cada disco es un resumen con su año de publicación, y `generos` trae el total de cada uno. |
 | GET | `/api/archivo/disco/:id` | Identificador `ObjectId` | `200` con la ficha completa; `400` si el identificador no es válido; `404` si no existe. |
 | POST | `/api/archivo/buscar` | `{ "query": "..." }` o `{ "artist": "...", "title": "..." }` | `201` si crea la ficha; `200` si reutiliza la caché; `400` si la entrada no es válida; `502`, `503` o `504` si falla un proveedor externo. |
 
 La respuesta de búsqueda tiene la forma `{ disco, cached, created, stale }`. El campo `disco` contiene la ficha completa, incluida `lastFmInfo`; `cached` indica que se reutilizó un documento; `created` indica que se insertó uno nuevo; `stale` indica que se devolvió una copia caducada porque el refresco externo no fue posible.
 
-Los cajones se construyen en el servicio, no en el cliente. La agrupación por género usa el campo normalizado `genre`; la agrupación por artista usa `artist`. Dentro de cada cajón los vinilos se ordenan por artista y título, y los cajones se ordenan por su etiqueta visible en español. Esta decisión mantiene el contrato estable si en el futuro se añade paginación o filtros adicionales.
+Los discos se ordenan por artista y título con el orden alfabético español, y los géneros, de más a menos discos. La agrupación visual es cosa del cliente (D-35).
 
 ### Variables de entorno
 
@@ -300,7 +300,7 @@ cd backend
 npm test
 ```
 
-Resultado: 28 suites, 386 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta con cada fusión en `main`; el último, tras el #74, terminó con éxito.
+Resultado: 33 suites, 485 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta con cada fusión en `main`.
 
 ### Sesiones
 
@@ -308,7 +308,7 @@ Las sesiones se guardan en MongoDB y duran 7 días desde el inicio de sesión. E
 
 ### Límite de intentos y CORS
 
-Tras 5 inicios de sesión fallidos en 15 minutos, la cuenta queda bloqueada para esa red y la API responde `429` con `Retry-After`. Una misma red admite 50 fallos en total. CORS solo admite el origen de `BACKEND_URL`; en local, `http://localhost:3000`. Ver D-46 en [docs/decisiones.md](docs/decisiones.md).
+Tras 5 inicios de sesión fallidos en 15 minutos, la cuenta queda bloqueada para esa red y la API responde `429` con `Retry-After`. Una misma red admite 50 fallos en total. El registro admite 50 altas por red cada 24 horas, porque cada una envía un correo. Los contadores se guardan en MongoDB, así que un despliegue no los reinicia. CORS solo admite el origen de `BACKEND_URL`; en local, `http://localhost:3000`. Ver D-46 y D-48 en [docs/decisiones.md](docs/decisiones.md).
 
 ## Estado Actual (Sprint 1)
 - [x] **Hito 1:** Esqueleto, backend (lógica en memoria), API, pruebas automatizadas, pipeline de Integración Continua (CI) y Despliegue Continuo (CD).
