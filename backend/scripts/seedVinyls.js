@@ -4,7 +4,8 @@
  * Inserta una selección de discos clave del flamenco y la fusión (con especial
  * atención a La Plazuela e Israel Fernández) usando el
  * servicio real de El Archivo: iTunes (Apple Music) para metadatos, carátula y géneros, y
- * YouTube Data API v3 (con fallback de scraping) para resolver el audio.
+ * YouTube Data API v3 (con fallback de scraping) para resolver el audio. Al final añade la
+ * ampliación de catalogoVinilos.js, que ya trae sus identificadores comprobados.
  *
  * Ejecuta desde la raíz del repositorio:
  *   node backend/scripts/seedVinyls.js
@@ -23,6 +24,8 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const mongoose = require('mongoose');
 const { createArchivoService } = require('../archivoService');
 const { VinylRepository } = require('../vinylModel');
+const { createHttpJsonClient } = require('../httpJsonClient');
+const { cargarCatalogo, mostrarResumen } = require('./cargarCatalogo');
 
 const SEED_VINYLS = [
     {
@@ -254,6 +257,16 @@ const ejecutarSeed = async () => {
         }
     }
 
+    console.log('\n[seed] Añadiendo la ampliación del catálogo...');
+    const { requestJson } = createHttpJsonClient({ fetchImpl: fetch, timeoutMs: 30000 });
+    const ampliacion = await cargarCatalogo({
+        vinylRepository: VinylRepository,
+        requestJson,
+        country: process.env.ARCHIVO_ITUNES_COUNTRY || undefined,
+        aplicar: true
+    });
+    mostrarResumen(ampliacion, { aplicar: true, prefijo: '[seed]' });
+
     const catalog = await service.getCatalog();
     const resumenGeneros = catalog.generos
         .map((genero) => `${genero.etiqueta} (${genero.total})`)
@@ -264,21 +277,25 @@ const ejecutarSeed = async () => {
     console.log(`[seed]   vinilos en El Archivo: ${catalog.total}`);
     console.log(`[seed]   géneros: ${resumenGeneros || 'sin vinilos'}`);
 
-    if (failures.length > 0) {
+    if (failures.length > 0 || ampliacion.fallidos.length > 0) {
         console.warn('[seed] Algunos discos no se pudieron insertar. Revisa los avisos anteriores.');
         process.exitCode = 1;
     }
 };
 
-ejecutarSeed()
-    .catch((error) => {
-        console.error(`[seed] Error: ${error.message}`);
-        process.exitCode = 1;
-    })
-    .finally(async () => {
-        try {
-            await mongoose.connection.close();
-        } catch (error) {
-            console.error(`[seed] No se pudo cerrar la conexión: ${error.message}`);
-        }
-    });
+if (require.main === module) {
+    ejecutarSeed()
+        .catch((error) => {
+            console.error(`[seed] Error: ${error.message}`);
+            process.exitCode = 1;
+        })
+        .finally(async () => {
+            try {
+                await mongoose.connection.close();
+            } catch (error) {
+                console.error(`[seed] No se pudo cerrar la conexión: ${error.message}`);
+            }
+        });
+}
+
+module.exports = { SEED_VINYLS };

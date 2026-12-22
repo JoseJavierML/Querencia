@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **35 suites y 507 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **36 suites y 518 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 35 suites y 507 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 36 suites y 518 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -140,13 +140,21 @@ El poblado se hace en dos pasos y en este orden, porque las reflexiones del Muro
 
 ```bash
 cd backend
-npm run seed:vinilos   # El Archivo: flamenco clásico, La Plazuela, Israel Fernández y Rosalía
+npm run seed:vinilos   # El Archivo: discos iniciales y catálogo ampliado
 npm run seed           # El Muro: reflexiones iniciales
 ```
 
-`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (iTunes y YouTube) y reutiliza la caché si ya existe. Solo necesita `MONGO_URI`; si falta `YOUTUBE_API_KEY`, busca el audio con el respaldo de scraping. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
+`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (iTunes y YouTube) y reutiliza la caché si ya existe. Solo necesita `MONGO_URI`; si falta `YOUTUBE_API_KEY`, busca el audio con el respaldo de scraping. Al terminar, añade los 120 discos de `backend/scripts/catalogoVinilos.js`. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
 
-También puede ejecutarse con `cd backend && npm run seed`. El script requiere `MONGO_URI` en `backend/.env`. Para elegir el autor, usa `SEED_AUTHOR_EMAIL`; si no se define, reutiliza el primer usuario con rol `admin`. Si no hay ningún administrador, crea un autor técnico `seed@querencia.local` con rol `admin`, estado activo y una contraseña aleatoria que no se imprime. Ese autor es solo para datos de desarrollo y no está pensado para iniciar sesión.
+Para ampliar un catálogo que ya está en uso, como el de producción, se usa solo `cargarCatalogo.js`. Inserta los discos que faltan y no modifica los guardados, así que se puede repetir (D-50):
+
+```bash
+cd backend
+node scripts/cargarCatalogo.js            # simula: indica qué añadiría, sin guardar
+node scripts/cargarCatalogo.js --aplicar  # guarda los discos que faltan
+```
+
+El poblado del Muro también puede ejecutarse con `cd backend && npm run seed`. El script requiere `MONGO_URI` en `backend/.env`. Para elegir el autor, usa `SEED_AUTHOR_EMAIL`; si no se define, reutiliza el primer usuario con rol `admin`. Si no hay ningún administrador, crea un autor técnico `seed@querencia.local` con rol `admin`, estado activo y una contraseña aleatoria que no se imprime. Ese autor es solo para datos de desarrollo y no está pensado para iniciar sesión.
 
 ## El Velo — Escucha Ciega Diaria
 
@@ -183,7 +191,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 ## El Archivo — Discoteca Interactiva
 
-El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella.
+El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella. La ampliación del Sprint 4 añade 120 discos a los 31 que había en producción: serán 151 cuando se ejecute la carga, que está pendiente.
 
 La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), reúne el buscador, la galería, el tocadiscos y el estante de escucha. Un clic en la portada abre la ficha del disco; arrastrarla hasta el plato o pulsar «Poner en el tocadiscos» inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
 
@@ -301,7 +309,7 @@ cd backend
 npm test
 ```
 
-Resultado: 35 suites, 507 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 36 suites, 518 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -364,5 +372,7 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Acceso:** límite de intentos fallidos y de altas, y CORS restringido.
 - [x] **El Archivo:** elegir el disco que ya suena no lo corta.
 - [x] **Limpieza:** código sin uso retirado y documentación al día.
-- [x] **Despliegue:** `GET /api/health` y verificación automática tras cada despliegue. 35 suites / 507 tests.
+- [x] **Despliegue:** `GET /api/health` y verificación automática tras cada despliegue.
+- [x] **Catálogo de El Archivo:** 120 discos nuevos listos para cargar. 36 suites / 518 tests.
+- [ ] **Pendiente:** cargar esos discos en producción, de 31 a 151.
 - [ ] **Pendiente:** revisión manual en producción. La lista está en [docs/sprint-4.md](docs/sprint-4.md).
