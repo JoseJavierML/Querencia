@@ -322,6 +322,22 @@ const createItunesClient = ({
         return normalizeAlbum(album, { durationMs });
     };
 
+    // Varias opciones para que una persona elija. A diferencia de findCandidate, no decide cuál
+    // es la buena ni consulta la duración de cada álbum.
+    const searchCatalog = async ({ term, type = 'song', limit = ITUNES_SEARCH_LIMIT }) => {
+        const isAlbum = type === 'album';
+        const data = await requestItunes(searchUrl, {
+            term,
+            media: 'music',
+            entity: isAlbum ? 'album' : 'song',
+            limit
+        });
+
+        return asArray(data && data.results)
+            .map((item) => (isAlbum ? normalizeAlbum(item) : normalizeSong(item)))
+            .filter(Boolean);
+    };
+
     const refreshSong = async (trackId) => {
         const data = await requestItunes(lookupUrl, { id: trackId });
         const song = asArray(data && data.results).find((item) => item && item.wrapperType === 'track');
@@ -368,6 +384,7 @@ const createItunesClient = ({
     return {
         findCandidate,
         findExactMatch,
+        searchCatalog,
         refreshCandidate,
         normalizeAlbum,
         normalizeSong
@@ -379,5 +396,7 @@ module.exports = {
     cleanAlbumTitle,
     isSameTitle: sameTitle,
     isItunesVinyl,
-    toLargeArtwork
+    toLargeArtwork,
+    cleanStoreUrl,
+    ITUNES_HOSTS
 };

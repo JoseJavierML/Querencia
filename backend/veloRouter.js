@@ -59,7 +59,7 @@ const toLastListeningResponse = ({ track, participated } = {}) => {
     }, track);
 };
 
-const toAdminTrackResponse =(track, status = track.status) => {
+const toAdminTrackResponse = (track, status = track.status) => {
     const reflections = Array.isArray(track.reflections) ? track.reflections : [];
 
     return withVinyl({
@@ -218,4 +218,4 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
     return router;
 };
 
-module.exports = { createVeloRouter };
+module.exports = { createVeloRouter, toAdminTrackResponse };

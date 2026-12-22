@@ -1,7 +1,8 @@
 const { createArchivoService } = require('./archivoService');
-const { cleanAlbumTitle, isItunesVinyl, isSameTitle, toLargeArtwork } = require('./itunesClient');
+const { cleanAlbumTitle, createItunesClient, isItunesVinyl, isSameTitle, toLargeArtwork } = require('./itunesClient');
 const { buildCatalogKey } = require('./archivoUtils');
-const { ArchivoConfigurationError, ArchivoNotFoundError } = require('./archivoErrors');
+const { ArchivoConfigurationError, ArchivoNotFoundError, ArchivoTimeoutError, ArchivoUpstreamError } = require('./archivoErrors');
+const { createHttpJsonClient } = require('./httpJsonClient');
 
 const NOW = new Date('2026-12-02T10:00:00.000Z');
 const VIDEO_ID = 'abc123DEF45';
@@ -394,5 +395,53 @@ describe('iTunes como proveedor principal y Last.fm como respaldo', () => {
         expect(result.vinyl.lastFmInfo.duration).toBe(300000);
         expect(repo.updateById).not.toHaveBeenCalled();
         expect(callsTo(fetchImpl, 'ws.audioscrobbler.com')).toHaveLength(0);
+    });
+});
+
+describe('Buscador de iTunes del panel', () => {
+    const createClient = (fetchImpl, timeoutMs = 1000) => createItunesClient({
+        ...createHttpJsonClient({ fetchImpl, timeoutMs }),
+        now: () => NOW
+    });
+
+    test('devuelve canciones con la portada grande y el género agrupado, sin elegir ninguna', async () => {
+        const songs = { results: [SONG, { ...SONG, trackId: 2, trackName: 'Otra', primaryGenreName: 'Iberia' }, { wrapperType: 'artist' }] };
+        const fetchImpl = createFetch({ songs });
+
+        const results = await createClient(fetchImpl).searchCatalog({ term: 'paco de lucía' });
+
+        expect(results.map(({ title, genre }) => [title, genre])).toEqual([
+            ['Entre Dos Aguas', 'Flamenco'], ['Otra', 'Músicas del mundo']
+        ]);
+        expect(results[0]).toMatchObject({ album: 'Fuente y Caudal', coverUrl: `${ART}/600x600bb.jpg` });
+        expect(callsTo(fetchImpl, 'itunes.apple.com')).toHaveLength(1);
+    });
+
+    test.each(['Raíces', 'Europa', 'Iberia'])('«%s» pasa a «Músicas del mundo» (D-50)', async (primaryGenreName) => {
+        const client = createClient(createFetch({ songs: { results: [{ ...SONG, primaryGenreName }] } }));
+        expect((await client.searchCatalog({ term: 'x' }))[0].genre).toBe('Músicas del mundo');
+    });
+
+    test('también busca álbumes, con una sola consulta', async () => {
+        const fetchImpl = createFetch();
+
+        const results = await createClient(fetchImpl).searchCatalog({ term: 'la leyenda del tiempo', type: 'album' });
+
+        expect(results).toHaveLength(3);
+        expect(callsTo(fetchImpl, 'itunes.apple.com').map(({ searchParams }) => searchParams.get('entity'))).toEqual(['album']);
+    });
+
+    test('sin resultados devuelve una lista vacía', async () => {
+        expect(await createClient(createFetch({ songs: { results: [] } })).searchCatalog({ term: 'zzz' })).toEqual([]);
+    });
+
+    test('corta la espera si iTunes no responde y explica un estado de error', async () => {
+        const hanging = (_url, { signal }) => new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new DOMException('cancelada', 'AbortError')));
+        });
+
+        await expect(createClient(hanging, 20).searchCatalog({ term: 'x' })).rejects.toBeInstanceOf(ArchivoTimeoutError);
+        await expect(createClient(async () => jsonResponse({}, { ok: false, status: 403 })).searchCatalog({ term: 'x' }))
+            .rejects.toBeInstanceOf(ArchivoUpstreamError);
     });
 });

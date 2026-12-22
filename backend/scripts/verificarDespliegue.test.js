@@ -39,7 +39,7 @@ const withBroken = (path, respond) => (url, options) => (
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 beforeAll(async () => {
-    jest.spyOn(DebateRepository, 'findAll').mockResolvedValue([]);
+    jest.spyOn(DebateRepository, 'findPublished').mockResolvedValue([]);
     await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
     localUrl = `http://127.0.0.1:${server.address().port}`;
 });

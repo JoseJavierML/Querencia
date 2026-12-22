@@ -257,7 +257,7 @@ const extractYouTubeVideoId = (value) => {
             return candidate;
         }
 
-        const embedMatch = url.pathname.match(/\/embed\/([A-Za-z0-9_-]{11})/);
+        const embedMatch = url.pathname.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/);
         return embedMatch ? embedMatch[1] : null;
     } catch (error) {
         return null;

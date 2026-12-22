@@ -149,6 +149,11 @@ const vinylSchema = new mongoose.Schema(
             type: Date,
             default: Date.now
         },
+        // Ficha revisada a mano en el panel: la caché no la vuelve a pisar con datos del proveedor.
+        curatedAt: {
+            type: Date,
+            default: null
+        },
         lastAccessedAt: {
             type: Date,
             default: null
@@ -252,6 +257,14 @@ const VinylRepository = {
             },
             { new: true, runValidators: true }
         ).lean();
+    },
+
+    deleteById: async (id) => {
+        if (!mongoose.isValidObjectId(id)) {
+            return null;
+        }
+
+        return Vinyl.findByIdAndDelete(id).lean();
     },
 
     touchById: async (id) => {
