@@ -2,13 +2,15 @@
 
 ## 2026-12-22 — Ampliación del catálogo de El Archivo
 
-Rama `feat/ampliar-catalogo-archivo`. [catalogoVinilos.js](../backend/scripts/catalogoVinilos.js) añade 120 discos de 81 artistas, de 1974 a 2025, en la línea de los que ya había: cante y toque de raíz, rock andaluz, nuevo flamenco, rumba, flamenco y jazz, mestizaje y flamenco actual con pop, rock y electrónica.
+Pull Request #85, rama `feat/ampliar-catalogo-archivo`. [catalogoVinilos.js](../backend/scripts/catalogoVinilos.js) añade 120 discos de 81 artistas, de 1974 a 2025, en la línea de los que ya había: cante y toque de raíz, rock andaluz, nuevo flamenco, rumba, flamenco y jazz, mestizaje y flamenco actual con pop, rock y electrónica.
 
 - **Datos comprobados.** Cada disco guarda el identificador de su canción en iTunes y el de un vídeo de un canal oficial de YouTube. Los 120 vídeos se comprobaron con la YouTube Data API (públicos, visibles en España y con *embed*) y sonaron en el reproductor incrustado.
-- **Carga.** [cargarCatalogo.js](../backend/scripts/cargarCatalogo.js) pide las fichas a iTunes por lotes y no consulta YouTube, porque buscar los discos uno a uno superaría la cuota diaria. Solo inserta los que faltan y no modifica los guardados. Por defecto simula; con `--aplicar` guarda. `npm run seed:vinilos` también la incluye.
+- **Carga.** [cargarCatalogo.js](../backend/scripts/cargarCatalogo.js) pide las fichas a iTunes por lotes y no consulta YouTube, porque buscar los discos uno a uno superaría la cuota diaria. Solo inserta los que faltan y no modifica los guardados. Por defecto simula; con `--aplicar` guarda. `npm run seed:vinilos` también la incluye (D-50).
 - **Géneros.** iTunes devuelve en español «Músicas del mundo», «Raíces», «Europa» e «Iberia». Ahora caen en el filtro «Músicas del mundo» en lugar de abrir otros nuevos.
 
-La carga se probó en una MongoDB local con una copia de los 31 discos guardados: entraron los 120, los anteriores no cambiaron y repetirla no añadió nada. La producción no se ha tocado. La suite pasa con 34 suites y 496 tests.
+La carga se probó en una MongoDB local con una copia de los 31 discos guardados: entraron los 120, los anteriores no cambiaron y repetirla no añadió nada. La carga en producción, que pasará de 31 a 151 discos, está pendiente.
+
+La suite suma 1 suite y 11 tests, y queda en 36 suites y 518 tests.
 
 ## 2026-12-22 — Verificación automática del despliegue
 

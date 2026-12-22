@@ -418,3 +418,15 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** la verificación no inicia sesión, no envía correos y no prueba Google, así que esos recorridos siguen siendo manuales. No se vuelve sola a la versión anterior, porque un fallo puede venir de MongoDB o de la red y no del código nuevo. Mientras se corrige, los usuarios ven la versión desplegada.
 
 **Estado:** vigente desde el Sprint 4. Cubierto por `healthRouter.test.js`, `sessionPersistence.test.js`, que prueba la ruta con una MongoDB real, y `verificarDespliegue.test.js`.
+
+## D-50 — Catálogo ampliado con discos comprobados y una carga que solo añade
+
+**Qué se decidió:** ampliar El Archivo con 120 discos, de 31 a 151 en producción. La lista está en [catalogoVinilos.js](../backend/scripts/catalogoVinilos.js), con el identificador de la canción en iTunes y el del vídeo de YouTube de cada disco. [cargarCatalogo.js](../backend/scripts/cargarCatalogo.js) pide las fichas a iTunes por lotes e inserta solo los discos que faltan. Por defecto simula; guarda con `--aplicar`. Los géneros «Raíces», «Europa» e «Iberia» de iTunes pasan al filtro «Músicas del mundo».
+
+**Por qué:** buscar 120 discos uno a uno gasta 100 unidades de la YouTube Data API por búsqueda y supera la cuota diaria de 10.000. Además, el primer resultado puede ser una versión, un directo o un vídeo que no permite incrustarse. Con los identificadores fijados, cada vídeo se comprueba antes y la carga no consulta YouTube. Sin la agrupación, cada uno de esos géneros abriría su propio filtro en la galería.
+
+**Por qué no `seed:vinilos` en producción:** ese script está pensado para poblar una base vacía. También repasa los discos iniciales: actualiza su fecha de último acceso, puede refrescar las fichas caducadas y crearía «Tercer Cielo», que no está en producción. `cargarCatalogo.js` no modifica ningún disco guardado y repetirlo no añade nada. Reconoce los que ya están por su `catalogKey`, por el identificador de iTunes o por artista y título.
+
+**Limitaciones:** un vídeo puede retirarse o dejar de permitir la incrustación después de la comprobación, hecha el 22/12/2026. La carga no corrige los discos que ya estaban guardados.
+
+**Estado:** vigente desde el Sprint 4 ([PR #85](https://github.com/JoseJavierML/Querencia/pull/85)). Probado en una MongoDB local con una copia de los 31 discos; la carga en producción está pendiente. Cubierto por `catalogoVinilos.test.js`.
