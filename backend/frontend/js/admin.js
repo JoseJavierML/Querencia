@@ -292,14 +292,14 @@ function initAdminPage() {
     async function deleteUser(email, button, isAdminAccount = false) {
         const accepted = await askConfirmation(isAdminAccount
             ? {
-                title: 'Eliminar administrador',
+                title: 'Eliminar administrador.',
                 before: 'Vas a eliminar a un administrador: ',
                 subject: email,
                 after: '. Perderá el acceso al panel y a Querencia, y esta acción no se puede deshacer.',
                 acceptLabel: 'Eliminar administrador'
             }
             : {
-                title: 'Eliminar oyente',
+                title: 'Eliminar oyente.',
                 before: 'Vas a eliminar la cuenta ',
                 subject: email,
                 after: '. Perderá el acceso a Querencia y esta acción no se puede deshacer.',
@@ -326,7 +326,7 @@ function initAdminPage() {
     userSearchInput.addEventListener('input', renderUsers);
     usersRetryBtn.addEventListener('click', loadUsers);
 
-    // --- La Cola del Velo ---
+    // --- La cola de El Velo ---
     const veloForm = $('veloTrackForm');
     const veloTrackId = $('veloTrackId');
     const veloReleaseDate = $('veloReleaseDate');
@@ -684,7 +684,7 @@ function initAdminPage() {
             renderVeloTracks(tracks);
             updateQueueSummary(tracks);
         } catch (error) {
-            renderEmptyQueue('No se pudo cargar la cola del Velo.');
+            renderEmptyQueue('No se pudo cargar la cola de El Velo.');
             metrics.queue.textContent = '—';
             veloQueueStatus.textContent = 'Error de sincronización';
             veloQueueFooter.textContent = error.message || 'Comprueba la conexión e inténtalo de nuevo.';
@@ -773,9 +773,9 @@ function initAdminPage() {
             await api.comprobarAccesoAdmin();
         } catch (error) {
             if (error.status === 403) {
-                showGate('Acceso reservado', 'Tu cuenta no tiene permisos de administración. Si crees que es un error, habla con quien gestiona Querencia.');
+                showGate('Acceso reservado.', 'Tu cuenta no tiene permisos de administración. Si crees que es un error, habla con quien gestiona Querencia.');
             } else if (error.status !== 401) {
-                showGate('No se pudo abrir el panel', error.message || 'No se pudo comprobar el acceso al panel. Inténtalo de nuevo en unos minutos.');
+                showGate('No se pudo abrir el panel.', error.message || 'No se pudo comprobar el acceso al panel. Inténtalo de nuevo en unos minutos.');
             }
             return;
         }

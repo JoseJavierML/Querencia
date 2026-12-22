@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Querencia — Administración</title>
+    <title>Administración. | Querencia.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&amp;family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
@@ -460,7 +460,7 @@
 
         .btn-danger:hover:not(:disabled) { border-color: var(--danger); background: rgba(107, 20, 20, 0.55); }
 
-        /* --- Cola del Velo --- */
+        /* --- Cola de El Velo --- */
         .velo-form { padding: 2rem; margin-bottom: 1.25rem; }
 
         .velo-form .form-grid {
@@ -771,6 +771,11 @@
         @media (prefers-reduced-motion: reduce) {
             .admin-dialog { animation: none; }
         }
+
+        /* En los móviles más estrechos las cuatro vistas siguen cabiendo en una línea. */
+        @media (max-width: 380px) {
+            .nav-links { column-gap: 0.55rem; }
+        }
     </style>
 </head>
 <body>
@@ -782,24 +787,24 @@
             <span class="admin-badge">Administración</span>
         </div>
         <div class="nav-links">
-            <a class="nav-link" href="muro.html">Muro de Debates</a>
-            <a class="nav-link" href="diario.html">Diario Íntimo</a>
-            <a class="nav-link" href="velo.html">El Velo</a>
-            <a class="nav-link" href="archivo.html">El Archivo</a>
+            <a class="nav-link" href="muro.html">El Muro.</a>
+            <a class="nav-link" href="diario.html">El Diario.</a>
+            <a class="nav-link" href="velo.html">El Velo.</a>
+            <a class="nav-link" href="archivo.html">El Archivo.</a>
         </div>
         <div class="nav-actions" data-auth-header></div>
     </nav>
 
     <main>
         <header class="page-header">
-            <h1>Administración</h1>
+            <h1>Administración.</h1>
             <p class="subtitle">Los oyentes de Querencia y la cola de El Velo, en un solo lugar.</p>
         </header>
 
         <section id="adminGate" class="admin-notice" role="alert" hidden>
-            <h2 id="adminGateTitle">Acceso reservado</h2>
+            <h2 id="adminGateTitle">Acceso reservado.</h2>
             <p id="adminGateText">Esta sala solo se abre a quien administra Querencia.</p>
-            <a class="btn-secondary" href="muro.html">Volver al Muro</a>
+            <a class="btn-secondary" href="muro.html">Volver a El Muro</a>
         </section>
 
         <div id="adminContent">
@@ -825,7 +830,7 @@
             <section class="admin-section" aria-labelledby="usersTitle">
                 <div class="section-heading">
                     <div>
-                        <h2 id="usersTitle">Oyentes</h2>
+                        <h2 id="usersTitle">Oyentes.</h2>
                         <p>Cuentas registradas, su rol y si ya verificaron el correo.</p>
                     </div>
                     <span id="usersCount" class="pill">Cargando…</span>
@@ -849,7 +854,7 @@
             <section class="admin-section" aria-labelledby="veloQueueTitle">
                 <div class="section-heading">
                     <div>
-                        <h2 id="veloQueueTitle">La Cola del Velo</h2>
+                        <h2 id="veloQueueTitle">La cola de El Velo.</h2>
                         <p>Programa la escucha ciega de hoy y de los próximos días. Una pista por fecha.</p>
                     </div>
                     <span id="veloQueueStatus" class="pill">Cargando la cola…</span>
@@ -903,7 +908,7 @@
                         </thead>
                         <tbody id="veloTracksBody">
                             <tr class="queue-empty-row">
-                                <td colspan="6" class="queue-empty">Cargando la cola del Velo…</td>
+                                <td colspan="6" class="queue-empty">Cargando la cola de El Velo…</td>
                             </tr>
                         </tbody>
                     </table>
@@ -919,7 +924,7 @@
     <div id="confirmModal" class="admin-modal" hidden>
         <div class="admin-modal-backdrop" data-confirm-dismiss></div>
         <div class="admin-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
-            <h2 id="confirmTitle">Eliminar oyente</h2>
+            <h2 id="confirmTitle">Eliminar oyente.</h2>
             <p id="confirmText"></p>
             <div class="dialog-actions">
                 <button type="button" id="confirmCancelBtn" class="btn-secondary" data-confirm-dismiss>Cancelar</button>

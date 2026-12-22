@@ -106,10 +106,10 @@ describe('Catálogo de la galería de El Archivo', () => {
     });
 
     test('resume el catálogo según el filtro activo', () => {
-        expect(describeCatalog({ total: 0, visible: 0, genre: '' })).toBe('El archivo todavía está vacío.');
-        expect(describeCatalog({ total: 1, visible: 1, genre: '' })).toBe('1 disco en el archivo.');
-        expect(describeCatalog({ total: 29, visible: 29, genre: '' })).toBe('29 discos en el archivo.');
-        expect(describeCatalog({ total: 29, visible: 3, genre: 'Jazz' })).toBe('3 discos de Jazz, de 29 en el archivo.');
+        expect(describeCatalog({ total: 0, visible: 0, genre: '' })).toBe('El Archivo todavía está vacío.');
+        expect(describeCatalog({ total: 1, visible: 1, genre: '' })).toBe('1 disco en El Archivo.');
+        expect(describeCatalog({ total: 29, visible: 29, genre: '' })).toBe('29 discos en El Archivo.');
+        expect(describeCatalog({ total: 29, visible: 3, genre: 'Jazz' })).toBe('3 discos de Jazz, de 29 en El Archivo.');
     });
 });
 
