@@ -1,8 +1,8 @@
 ---
 type: Decisiones
 title: Decisiones técnicas detectadas
-description: Decisiones observables en el código, el README y el historial, con las incorporaciones del Sprint 2, del refactor del Sprint 3 y del rediseño de El Archivo.
-timestamp: 2026-12-05
+description: Decisiones observables en el código, el README y el historial, con las incorporaciones del Sprint 2, del refactor del Sprint 3, del rediseño de El Archivo y del Sprint 4.
+timestamp: 2026-12-22
 ---
 
 # Decisiones
@@ -49,7 +49,7 @@ timestamp: 2026-12-05
 
 **Debate abierto:** migrar a un JWT firmado con `jsonwebtoken` (ya declarado en `package.json`) permitiría validar al usuario en cualquier instancia sin memoria compartida. Habría que decidir el secreto, la expiración, la revocación, la compatibilidad con los tokens actuales y el almacenamiento en `localStorage`. La decisión se deja para una historia específica y se plantea en el Pull Request del Sprint 3.
 
-**Estado:** limitación documentada y aplazada; el código sigue usando sesiones en memoria.
+**Estado:** cerrada en el Sprint 4 y sustituida por D-45. Las sesiones se guardan en MongoDB y se descarta JWT.
 
 ## D-06 — CI y despliegue desde GitHub Actions
 
@@ -273,7 +273,7 @@ timestamp: 2026-12-05
 
 **Por qué:** el refactor debía preservar el comportamiento del MVP y no invalidar sesiones existentes. La migración a JWT requiere una historia propia, una prueba de despliegue multiinstancia y una decisión sobre revocación y expiración. Forzarla dentro del refactor habría mezclado un cambio funcional con la reorganización interna.
 
-**Estado:** vigente durante el Sprint 3; el debate queda abierto para el siguiente sprint.
+**Estado:** aplicada durante el Sprint 3; el debate se cierra en el Sprint 4 con D-45.
 
 ## D-34 — Portada en la galleta central del vinilo, no como *picture disc*
 
@@ -368,3 +368,13 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Por qué:** las rutas definidas en `server.js` no tenían pruebas y no se podían probar sin montar la aplicación completa; con la inyección se prueban con dobles, como `veloRouter.js`. Devolver el documento de Mongoose exponía `_id` y cualquier campo que se añadiera a la proyección. Un administrador que borra su propia cuenta deja Querencia sin acceso de administración, porque no hay un mecanismo para crear el primero (RF-10); la comprobación vive en el backend porque ocultar el botón no basta. Los diálogos nativos rompen la estética de la aplicación, no se pueden maquetar y bloquean la página. Las sesiones viven en memoria, así que sin cerrarlas un oyente borrado seguiría autenticado con su token hasta reiniciar el servidor. Bloquear el borrado de otros administradores impediría retirar una cuenta comprometida; como nadie puede borrar la suya, siempre queda al menos un administrador.
 
 **Estado:** vigente desde la Issue #73. Cubierto por `adminRouter.test.js`, `adminView.test.js` y `authMiddleware.test.js`. Las rutas y sus respuestas `401` y `403` no cambian.
+
+## D-45 — Sesiones en MongoDB con token opaco y caducidad de 7 días
+
+**Qué se decidió:** guardar las sesiones en la colección `sessions` de MongoDB y retirar el `Map` en memoria. Al iniciar sesión, [sessionService.js](../backend/sessionService.js) genera un token con `crypto.randomBytes(32)` y [sessionModel.js](../backend/sessionModel.js) guarda solo su hash SHA-256, junto con el correo, el rol y la fecha de caducidad. La sesión dura 7 días desde el inicio y usarla no la prolonga. Un índice TTL borra las caducadas y, además, cada petición comprueba la fecha. Cerrar sesión borra ese token; eliminar una cuenta borra todos los suyos, y lo hace antes de borrar la cuenta. Se descarta JWT y se retira `jsonwebtoken`, que ningún archivo usaba.
+
+**Por qué:** el `Map` perdía las sesiones con cada despliegue o reinicio, no servía si App Engine repartía las peticiones entre varias instancias y no caducaba nunca (D-05). La propuesta de MongoDB con un índice TTL surgió en la [Discussion #53](https://github.com/JoseJavierML/Querencia/discussions/53). Pesa sobre todo la revocación: un JWT sin estado seguiría siendo válido tras cerrar sesión o eliminar la cuenta, salvo que se mantuviera una lista de tokens revocados. MongoDB ya forma parte del proyecto, así que no añade infraestructura. `Math.random()` no es adecuado para generar credenciales; `crypto` sí. Con solo el hash guardado, una copia de la base no permite suplantar a nadie. La fecha se comprueba al leer porque el borrado del índice TTL no es inmediato. Las sesiones se cierran antes de borrar la cuenta para que, si ese paso falla, la cuenta siga existiendo y se pueda reintentar.
+
+**Limitaciones:** hay una consulta más por cada petición con sesión. El rol se copia al iniciar sesión: si se cambia a mano en la base de datos, no se aplica hasta que la persona vuelva a entrar. Los tokens anteriores a este cambio responden `401` y obligan a iniciar sesión una vez.
+
+**Estado:** vigente desde el Sprint 4 ([PR #80](https://github.com/JoseJavierML/Querencia/pull/80)). Sustituye a D-05 y cierra el debate de D-33. Cubierto por `sessionService.test.js`, `authMiddleware.test.js`, `adminRouter.test.js` y `sessionPersistence.test.js`, que arranca el servidor contra una MongoDB real.

@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-22 — Sesiones en MongoDB
+
+Rama `feat/sesiones-mongodb`. Las sesiones dejan el `Map` en memoria de [authMiddleware.js](../backend/authMiddleware.js) y pasan a MongoDB, con [sessionModel.js](../backend/sessionModel.js) y [sessionService.js](../backend/sessionService.js) (D-45, que cierra D-05). El token se genera con `crypto.randomBytes(32)`, la base guarda solo su hash SHA-256 y cada sesión caduca a los 7 días. Cerrar sesión o eliminar una cuenta la revoca en todas las instancias. Se retira `jsonwebtoken`, que no usaba ningún archivo. La idea surgió en la Discussion #53.
+
+[sessionPersistence.test.js](../backend/sessionPersistence.test.js) arranca el servidor contra una MongoDB real y comprueba la caducidad, el cierre de sesión, el borrado de una cuenta, los tokens alterados o del formato anterior y que la sesión sobrevive a un reinicio. La suite pasa con 30 suites y 416 tests.
+
+## 2026-12-22 — Dependencias de producción sin avisos
+
+Pull Request #79, rama `chore/dependencias-seguridad`. `npm audit --omit=dev` señalaba 6 paquetes: `mongoose` y `mongodb` (críticos), `body-parser` (alto) y `nodemailer`, `qs` y `semver` (moderados). `npm audit fix --omit=dev` los actualiza dentro de los rangos de `package.json` y deja 0 avisos en producción. Jest y las demás herramientas de pruebas no cambian de versión.
+
 ## 2026-12-08 — Panel de administración: fusión y despliegue del PR #74
 
 El PR #74 se fusiona en `main` (`1f3eb46`) y cierra la Issue #73. El pipeline de `main` pasa las pruebas y despliega en App Engine con éxito, así que el panel rediseñado y el cierre de sesiones al borrar una cuenta quedan en producción. Es la última fusión del Sprint 3, con 28 suites y 386 tests.
