@@ -186,11 +186,6 @@ const validateEnvironment = () => {
     if (typeof globalThis.fetch !== 'function') {
         throw new Error('Este script necesita fetch nativo. Usa Node.js 18 o superior.');
     }
-    if (!hasValue(process.env.LASTFM_API_KEY)) {
-        throw new Error(
-            'LASTFM_API_KEY no está definida. Crea una clave gratuita en https://www.last.fm/api/account/create y añádela a backend/.env.'
-        );
-    }
     if (!hasValue(process.env.YOUTUBE_API_KEY)) {
         console.warn(
             '[seed] Aviso: YOUTUBE_API_KEY no está definida. Se intentará resolver el audio con el fallback de búsqueda en YouTube.'

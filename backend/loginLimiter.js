@@ -8,6 +8,10 @@ const MAX_PER_ACCOUNT = 5;
 const MAX_PER_NETWORK = 50;
 
 const hashKey = (...parts) => crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const blockedUntil = (expiresAt, startedAt) => ({
+    blocked: true,
+    retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - startedAt) / 1000))
+});
 const networkKey = (ip) => hashKey('red', toNetwork(ip));
 const accountKey = (ip, email) => hashKey('cuenta', toNetwork(ip), String(email).trim().toLowerCase());
 
@@ -24,23 +28,19 @@ const createLoginLimiter = ({ attemptRepository, now = () => new Date() }) => {
     const begin = async ({ ip, email }) => {
         const startedAt = now();
         const limits = { now: startedAt, expiresAt: new Date(startedAt.getTime() + WINDOW_MS) };
-        const blockedUntil = (expiresAt) => ({
-            blocked: true,
-            retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - startedAt) / 1000))
-        });
         const byNetwork = networkKey(ip);
         const byAccount = accountKey(ip, email);
 
         const network = await attemptRepository.hit(byNetwork, limits);
         if (network.count > MAX_PER_NETWORK) {
-            return blockedUntil(network.expiresAt);
+            return blockedUntil(network.expiresAt, startedAt);
         }
 
         const account = await attemptRepository.hit(byAccount, limits);
         if (account.count > MAX_PER_ACCOUNT) {
             // Insistir en una cuenta bloqueada no debe acabar bloqueando a toda la red.
             await attemptRepository.release(byNetwork);
-            return blockedUntil(account.expiresAt);
+            return blockedUntil(account.expiresAt, startedAt);
         }
 
         return {
@@ -63,6 +63,8 @@ const createLoginLimiter = ({ attemptRepository, now = () => new Date() }) => {
 
 module.exports = {
     createLoginLimiter,
+    hashKey,
+    blockedUntil,
     networkKey,
     accountKey,
     WINDOW_MS,

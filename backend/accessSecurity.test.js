@@ -15,11 +15,14 @@ jest.mock('./loginAttemptModel', () => ({
     }
 }));
 jest.mock('./sessionModel', () => ({ SessionRepository: { create: jest.fn() } }));
-jest.mock('./userModel', () => ({ login: jest.fn() }));
+jest.mock('./userModel', () => ({ login: jest.fn(), create: jest.fn(), delete: jest.fn() }));
+jest.mock('./mailer', () => ({ sendVerificationEmail: jest.fn() }));
 
 const userModel = require('./userModel');
+const { sendVerificationEmail } = require('./mailer');
 const { getClientIp } = require('./clientIp');
 const { networkKey, MAX_PER_ACCOUNT } = require('./loginLimiter');
+const { signupKey, MAX_SIGNUPS_PER_NETWORK } = require('./signupLimiter');
 const { app } = require('./server');
 
 const codedError = (code) => Object.assign(new Error('Credenciales incorrectas'), { code });
@@ -116,6 +119,80 @@ describe('Límite de intentos en POST /api/login', () => {
         expect(getClientIp(req)).toBe('203.0.113.7');
         process.env.GAE_ENV = 'standard';
     });
+});
+
+describe('Límite de altas en POST /api/registro', () => {
+    const signUp = (headers = {}, body = { email: 'nueva@uclm.es', password: 'clave' }) => fetch(`${url}/api/registro`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Appengine-User-IP': '203.0.113.7', ...headers },
+        body: JSON.stringify(body)
+    });
+    const signUpMany = async (times, headersFor = () => ({})) => {
+        for (let i = 0; i < times; i += 1) {
+            expect((await signUp(headersFor(i))).status).toBe(201);
+        }
+    };
+
+    beforeEach(() => {
+        userModel.create.mockReset().mockImplementation(async (email) => ({ email, role: 'usuario' }));
+        userModel.delete.mockReset().mockResolvedValue(true);
+        sendVerificationEmail.mockReset().mockResolvedValue({});
+    });
+
+    test('la primera alta que supera el límite responde 429, sin crear la cuenta ni enviar el correo', async () => {
+        expect(MAX_SIGNUPS_PER_NETWORK).toBe(50);
+        await signUpMany(MAX_SIGNUPS_PER_NETWORK);
+
+        const response = await signUp();
+
+        expect(response.status).toBe(429);
+        expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(23 * 60 * 60);
+        expect(await response.json()).toEqual({
+            message: 'Demasiadas cuentas nuevas desde esta red. Vuelve a probar en 24 horas.',
+            code: 'TOO_MANY_SIGNUPS'
+        });
+        expect(userModel.create).toHaveBeenCalledTimes(MAX_SIGNUPS_PER_NETWORK);
+        expect(sendVerificationEmail).toHaveBeenCalledTimes(MAX_SIGNUPS_PER_NETWORK);
+    });
+
+    test('cambiar X-Forwarded-For en cada alta no evita el bloqueo', async () => {
+        await signUpMany(MAX_SIGNUPS_PER_NETWORK, (i) => ({ 'X-Forwarded-For': `192.0.2.${i}` }));
+
+        expect((await signUp({ 'X-Forwarded-For': '192.0.2.99' })).status).toBe(429);
+    });
+
+    test('una red bloqueada no impide el registro desde otra ni iniciar sesión en la misma', async () => {
+        await signUpMany(MAX_SIGNUPS_PER_NETWORK);
+
+        expect((await signUp({ 'X-Appengine-User-IP': '198.51.100.4' })).status).toBe(201);
+        expect((await login()).status).toBe(401);
+    });
+
+    test.each([
+        ['un correo ya registrado', 409, () => userModel.create.mockRejectedValue(codedError('EMAIL_ALREADY_REGISTERED'))],
+        ['un error interno', 500, () => userModel.create.mockRejectedValue(new Error('sin conexión'))],
+        ['un correo que no se pudo enviar', 503, () => sendVerificationEmail.mockRejectedValue(new Error('SMTP'))]
+    ])('%s no cuenta como alta', async (_caso, status, prepare) => {
+        prepare();
+
+        expect((await signUp()).status).toBe(status);
+        expect(mockAttempts.get(signupKey('203.0.113.7')).count).toBe(0);
+    });
+
+    test('unos datos no válidos no llegan al contador', async () => {
+        expect((await signUp({}, { email: 'sin-arroba', password: 'clave' })).status).toBe(400);
+        expect(mockAttempts.size).toBe(0);
+    });
+});
+
+test('la ruta de prueba de dominios ya no existe', async () => {
+    const response = await fetch(`${url}/api/prueba/dominio`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'ana@uclm.es' })
+    });
+
+    expect(response.status).toBe(404);
 });
 
 describe('CORS', () => {
