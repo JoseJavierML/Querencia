@@ -11,4 +11,6 @@ const connectDB = async () => {
     }
 };
 
-module.exports = connectDB;
+const pingDatabase = async () => mongoose.connection.db.command({ ping: 1 });
+
+module.exports = { connectDB, pingDatabase };

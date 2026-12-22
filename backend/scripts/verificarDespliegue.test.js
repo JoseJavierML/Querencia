@@ -1,0 +1,125 @@
+// Verifica el servidor real, con la base de datos simulada, y después le provoca averías.
+const COMMIT = '4a2d0a2b92da7e393108694cc32c1fa51f395d95';
+const OLD_COMMIT = 'c8cd0230000000000000000000000000000000ab';
+process.env.COMMIT_SHA = COMMIT;
+process.env.BACKEND_URL = 'https://querencia.example';
+
+jest.mock('../database.js', () => ({ connectDB: jest.fn(), pingDatabase: jest.fn(async () => ({ ok: 1 })) }));
+
+const { DebateRepository } = require('../debateModel');
+const { app } = require('../server');
+const { verifyDeployment } = require('./verificarDespliegue');
+
+let server;
+let localUrl;
+
+// Lleva al servidor local las peticiones a la URL pública, como haría App Engine.
+const toLocalServer = (url, options) => fetch(new URL(url.pathname, localUrl), options);
+
+const verify = async (options = {}) => {
+    const lines = [];
+    const failures = await verifyDeployment({
+        baseUrl: process.env.BACKEND_URL,
+        commit: COMMIT,
+        fetch: toLocalServer,
+        versionAttempts: 3,
+        versionDelayMs: 1,
+        requestDelayMs: 1,
+        log: (line) => lines.push(line),
+        ...options
+    });
+    return { failures, lines };
+};
+
+// Sustituye la respuesta de una ruta y deja pasar las demás.
+const withBroken = (path, respond) => (url, options) => (
+    url.pathname === path ? respond(options) : toLocalServer(url, options)
+);
+
+const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), { status });
+
+beforeAll(async () => {
+    jest.spyOn(DebateRepository, 'findAll').mockResolvedValue([]);
+    await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
+    localUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+afterAll(async () => {
+    await new Promise((resolve) => server.close(resolve));
+});
+
+describe('Verificación tras el despliegue', () => {
+    test('da por buena la aplicación real y recorre todos sus scripts', async () => {
+        const visited = new Set();
+        const { failures, lines } = await verify({
+            fetch: (url, options) => {
+                visited.add(url.pathname);
+                return toLocalServer(url, options);
+            }
+        });
+
+        expect(failures).toEqual([]);
+        expect(lines).toHaveLength(6);
+        const scripts = require('fs').readdirSync(require('path').join(__dirname, '../frontend/js'));
+        expect(scripts.filter((name) => !visited.has(`/js/${name}`))).toEqual([]);
+        expect(visited).toContain('/css/vinilos.css');
+    });
+
+    test('espera a que la versión nueva sustituya a la anterior', async () => {
+        const responses = [
+            jsonResponse({ status: 'ok', commit: OLD_COMMIT, db: 'ok' }),
+            jsonResponse({ message: 'Ruta no encontrada' }, 404)
+        ];
+        const { failures, lines } = await verify({
+            fetch: withBroken('/api/health', (options) => (
+                responses.shift() || toLocalServer(new URL('/api/health', localUrl), options)
+            ))
+        });
+
+        expect(failures).toEqual([]);
+        expect(lines[0]).toContain(OLD_COMMIT);
+    });
+
+    test('falla y no sigue si la versión publicada no es la esperada', async () => {
+        const { failures } = await verify({
+            fetch: withBroken('/api/health', () => jsonResponse({ status: 'ok', commit: OLD_COMMIT, db: 'ok' }))
+        });
+
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toContain(OLD_COMMIT);
+    });
+
+    test('reintenta un corte puntual', async () => {
+        let cuts = 0;
+        const { failures } = await verify({
+            fetch: withBroken('/api/debates', (options) => {
+                cuts += 1;
+                if (cuts === 1) throw new TypeError('fetch failed');
+                if (cuts === 2) return jsonResponse({}, 502);
+                return toLocalServer(new URL('/api/debates', localUrl), options);
+            })
+        });
+
+        expect(failures).toEqual([]);
+        expect(cuts).toBe(3);
+    });
+
+    test.each([
+        ['la base de datos no responde', '/api/health', () => jsonResponse({ status: 'error', commit: COMMIT, db: 'error' }, 503), 'base de datos error'],
+        ['falta un módulo importado', '/js/turntableMotion.js', () => new Response('No encontrado', { status: 404 }), '/js/turntableMotion.js responde 404'],
+        ['un script llega como HTML', '/js/muro.js', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }), '/js/muro.js llega como'],
+        ['una ruta privada se abre sin sesión', '/api/users', () => jsonResponse([]), '/api/users responde 200'],
+        ['el Muro no devuelve JSON', '/api/debates', () => new Response('<html>'), 'no devuelve un JSON válido'],
+        ['el Muro no devuelve una lista', '/api/debates', () => jsonResponse({}), 'no devuelve una lista'],
+        ['una ruta inexistente responde 200', '/api/ruta-que-no-existe', () => jsonResponse({}), 'responde 200 en lugar de 404'],
+        ['CORS admite cualquier origen', '/api/session', ({ headers }) => new Response('', {
+            status: 401, headers: { 'Access-Control-Allow-Origin': headers.Origin || '*' }
+        }), 'un origen ajeno recibe'],
+        ['CORS no admite el origen propio', '/api/session', () => new Response('', { status: 401 }), 'el origen propio recibe']
+    ])('detecta que %s', async (name, path, respond, expected) => {
+        const { failures } = await verify({ fetch: withBroken(path, respond) });
+
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toContain(expected);
+    });
+});

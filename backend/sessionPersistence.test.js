@@ -86,6 +86,24 @@ beforeEach(async () => {
     mockUsers.set('admin@uclm.es', { email: 'admin@uclm.es', role: 'admin' });
 });
 
+describe('GET /api/health con una base de datos real', () => {
+    test('responde 200 con la conexión abierta y 503 al perderla', async () => {
+        expect(await request('/health')).toEqual({
+            status: 200,
+            body: { status: 'ok', commit: 'local', db: 'ok' }
+        });
+
+        await mongoose.disconnect();
+
+        expect(await request('/health')).toEqual({
+            status: 503,
+            body: { status: 'error', commit: 'local', db: 'error' }
+        });
+        await stopServer();
+        await startServer();
+    });
+});
+
 describe('Sesiones en MongoDB', () => {
     test('el inicio de sesión guarda el hash del token y su caducidad a 7 días', async () => {
         const token = await login('ana@uclm.es');
