@@ -182,5 +182,6 @@ if (require.main === module) {
 
 module.exports = {
     cargarCatalogo,
+    fetchSongs,
     mostrarResumen
 };
