@@ -27,7 +27,7 @@ No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte 
 | 8 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | 120 discos nuevos para El Archivo, cargados en producción: de 31 a 151 (D-50) | 36 / 518 |
 | 9 | [#88](https://github.com/JoseJavierML/Querencia/pull/88) | Títulos con punto final (D-51) y cuatro vistas con «El»: El Muro, El Diario, El Velo y El Archivo (D-52) | 37 / 535 |
 | 10 | [#89](https://github.com/JoseJavierML/Querencia/pull/89) | La API de El Muro devuelve el alias del autor y nunca su correo (D-53) | 37 / 539 |
-| 11 | [#90](https://github.com/JoseJavierML/Querencia/pull/90) | 9 debates nuevos para El Muro y una pista diaria para El Velo hasta el 15/01/2027 (D-54) | 38 / 550 |
+| 11 | [#90](https://github.com/JoseJavierML/Querencia/pull/90) | 9 debates nuevos para El Muro y una pista diaria para El Velo hasta el 15/01/2027, cargados en producción (D-54) | 38 / 550 |
 
 ## Decisiones
 
@@ -70,6 +70,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - [ ] Iniciar sesión antes de un despliegue y comprobar que sigue abierta después.
 - [ ] El Diario: guardar, leer y borrar un eco, y adjuntar un vinilo.
 - [ ] El Muro, El Velo y El Archivo: abrir y cerrar los modales, usar el dock y elegir dos veces el mismo disco.
+- [ ] Ver los debates nuevos de El Muro y responder a la pista del día en El Velo.
 - [ ] Repetir lo básico en un móvil, incluida la navegación en una línea.
 - [ ] Abrir el panel con una cuenta de administrador.
 

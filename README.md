@@ -385,5 +385,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Catálogo de El Archivo:** 120 discos nuevos cargados en producción, de 31 a 151.
 - [x] **Títulos y vistas:** títulos con punto final y El Muro, El Diario, El Velo y El Archivo con el mismo nombre en toda la aplicación.
 - [x] **Privacidad de El Muro:** la API pública devuelve el alias del autor y nunca su correo.
-- [ ] **Contenido hasta el 15/01/2027:** 9 debates nuevos en El Muro y una pista diaria en El Velo, preparados y sin cargar en producción. 38 suites / 550 tests.
+- [x] **Contenido hasta el 15/01/2027:** 9 debates nuevos en El Muro y una pista diaria en El Velo, cargados en producción. 38 suites / 550 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).
