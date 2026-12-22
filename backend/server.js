@@ -16,7 +16,7 @@ const { createLoginLimiter } = require('./loginLimiter');
 const { createSignupLimiter } = require('./signupLimiter');
 const { getClientIp, isAppEngine } = require('./clientIp');
 const isAdminMiddleware = require('./adminMiddleware');
-const connectDB = require('./database.js');
+const { connectDB, pingDatabase } = require('./database.js');
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const crypto = require('crypto');
@@ -36,6 +36,7 @@ const { VinylRepository } = require('./vinylModel');
 const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
 const { createAdminRouter } = require('./adminRouter');
+const { createHealthRouter } = require('./healthRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -123,6 +124,7 @@ app.use(morgan('dev', {
 
 app.use(passport.initialize());
 
+app.use('/api/health', createHealthRouter({ pingDatabase, commit: process.env.COMMIT_SHA }));
 app.use('/api/diario', diaryRouter);
 app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
