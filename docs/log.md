@@ -2,7 +2,7 @@
 
 ## 2026-12-22 — Verificación automática del despliegue
 
-Pull Request #85, rama `ci/verificacion-despliegue`.
+Pull Request #86, rama `ci/verificacion-despliegue`.
 
 - **Salud.** `GET /api/health` devuelve el commit en marcha y si MongoDB responde, con [healthRouter.js](../backend/healthRouter.js).
 - **Verificación.** Después de cada despliegue, [verificarDespliegue.js](../backend/scripts/verificarDespliegue.js) comprueba la versión, las páginas con sus scripts, las rutas privadas, el Muro, una ruta inexistente y CORS. Si falla, el workflow queda en rojo, sin vuelta atrás automática (D-49).

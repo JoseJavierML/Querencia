@@ -23,7 +23,7 @@ No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte 
 | 4 | [#82](https://github.com/JoseJavierML/Querencia/pull/82) | En El Archivo, elegir el disco que ya suena no lo corta (Issue #76) | 33 / 462 |
 | 5 | [#83](https://github.com/JoseJavierML/Querencia/pull/83) | La prueba del Diario admite imports de varias líneas | 33 / 474 |
 | 6 | [#84](https://github.com/JoseJavierML/Querencia/pull/84) | Límite de altas por red (D-48), retirada de `ALLOWED_DOMAINS` (D-47) y documentación al día | 33 / 485 |
-| 7 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | `GET /api/health` y verificación automática del despliegue (D-49) | 35 / 507 |
+| 7 | [#86](https://github.com/JoseJavierML/Querencia/pull/86) | `GET /api/health` y verificación automática del despliegue (D-49) | 35 / 507 |
 
 ## Decisiones
 
