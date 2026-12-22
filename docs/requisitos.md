@@ -16,8 +16,8 @@ timestamp: 2026-12-05
 | RF-02 | Confirmación de cuenta por correo | parcial | `mailer.js`, token de confirmación y `/api/auth/verify/:token`; queda por verificar el envío real. |
 | RF-03 | Inicio de sesión local | hecho | `POST /api/login`, comprobación del estado y del hash. |
 | RF-04 | Inicio de sesión con OAuth | hecho | Passport Google en `server.js` y callback. |
-| RF-05 | Cierre de sesión | hecho | `POST /api/logout` llama a `deleteToken`. |
-| RF-06 | Mantenimiento de la sesión entre recargas | hecho | Token en `localStorage` y consulta de `/api/session`. |
+| RF-05 | Cierre de sesión | hecho | `POST /api/logout` elimina la sesión de MongoDB, así que el token deja de servir en todas las instancias. |
+| RF-06 | Mantenimiento de la sesión entre recargas | hecho | Token en `localStorage` y consulta de `/api/session`. La sesión dura 7 días y se conserva al reiniciar o desplegar el servidor (D-45). |
 | RF-07 | Listar usuarios (administrador) | hecho | `GET /api/users`, en `adminRouter.js`, está protegido por sesión y rol y devuelve `email`, `role` y `status`; `admin.html` lo muestra con buscador y estados de carga, vacío y error. |
 | RF-08 | Comprobar si un usuario está activo (administrador) | pendiente | Existe `UserModel.isActive`, pero no un endpoint administrativo propio. Desde T14, el panel muestra si cada cuenta está verificada a partir del `status` que devuelve `GET /api/users`. |
 | RF-09 | Eliminar usuario | hecho | `DELETE /api/users/:email` está protegido por sesión y rol y responde `409` si el administrador intenta borrar su propia cuenta y `400` si el correo llega vacío; al borrar una cuenta se cierran sus sesiones abiertas. El panel pide confirmación en un diálogo propio, con un aviso distinto si la cuenta es de otro administrador. |

@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. La excepción es `userModel.test.js`, que prueba el modelo de usuarios contra una MongoDB real: usa la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. La colección de usuarios de esa base se vacía antes de cada prueba.
+La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js` y `sessionPersistence.test.js`, que prueban los usuarios y las sesiones contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -302,9 +302,9 @@ npm test
 
 Resultado: 28 suites, 386 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta con cada fusión en `main`; el último, tras el #74, terminó con éxito.
 
-### Debate abierto: sesión en memoria y JWT
+### Sesiones
 
-`authMiddleware.js` mantiene las sesiones en un `Map` del proceso. Es la opción conservadora para no invalidar sesiones existentes ni cambiar el despliegue actual, pero las sesiones se pierden al reiniciar el servidor o al cambiar de instancia. La migración a JWT stateless queda como debate abierto para el equipo; ver D-05 en [docs/decisiones.md](docs/decisiones.md).
+Las sesiones se guardan en MongoDB y duran 7 días desde el inicio de sesión. El navegador recibe un token aleatorio y la base conserva solo su hash SHA-256. Cerrar sesión o eliminar una cuenta las revoca en todas las instancias, y un despliegue no las cierra. Ver D-45 en [docs/decisiones.md](docs/decisiones.md).
 
 ## Estado Actual (Sprint 1)
 - [x] **Hito 1:** Esqueleto, backend (lógica en memoria), API, pruebas automatizadas, pipeline de Integración Continua (CI) y Despliegue Continuo (CD).
