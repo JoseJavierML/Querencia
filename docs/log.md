@@ -1,5 +1,17 @@
 # Cronología
 
+## 2026-12-22 — Títulos con punto y cuatro vistas con «El»
+
+Pull Request #88, rama `feat/titulos-y-vistas`. Solo cambia texto visible: las rutas, la API y los datos son los mismos.
+
+- **Títulos.** Los `<title>`, los encabezados y los títulos de secciones, estados y modales acaban en punto, como «Querencia.» (D-51). Quedan fuera los botones, las etiquetas, los contadores y los títulos que vienen de la base de datos.
+- **Vistas.** «Muro de Debates» pasa a «El Muro» y «Diario Íntimo» a «El Diario», junto a «El Velo» y «El Archivo» (D-52). El nombre es el mismo en la navegación, el encabezado y los mensajes. «La Cola del Velo» del panel pasa a «La cola de El Velo.».
+- **Móvil.** La navegación pasa de dos líneas a una a 390 px. Por debajo de 380 px se reduce la separación entre enlaces para que también quepa a 360.
+
+Se revisó en local, con datos fijos, a 1440, 390, 375 y 360 px: ninguna vista tiene desbordamiento horizontal ni parte los nombres. La revisión manual en producción sigue pendiente.
+
+[viewTitles.test.js](../backend/viewTitles.test.js) suma 1 suite y 17 tests. La suite queda en 37 suites y 535 tests.
+
 ## 2026-12-22 — Catálogo ampliado cargado en producción
 
 Rama `docs/catalogo-cargado-archivo`. `cargarCatalogo.js --aplicar` insertó los 120 discos en producción, sin fallos, y El Archivo pasó de 31 a 151 (D-50). Los 31 anteriores son idénticos a la copia hecha antes de cargar, y una segunda simulación no encontró nada que insertar. Uno de ellos conserva el género «Iberia», con su propio filtro, porque la carga no modifica los discos guardados.
