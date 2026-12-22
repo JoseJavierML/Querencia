@@ -1,5 +1,9 @@
 # Cronología
 
+## 2026-12-08 — Panel de administración: fusión y despliegue del PR #74
+
+El PR #74 se fusiona en `main` (`1f3eb46`) y cierra la Issue #73. El pipeline de `main` pasa las pruebas y despliega en App Engine con éxito, así que el panel rediseñado y el cierre de sesiones al borrar una cuenta quedan en producción. Es la última fusión del Sprint 3, con 28 suites y 386 tests.
+
 ## 2026-12-08 — Panel de administración: revisión del PR #74
 
 La revisión del PR #74 señaló cuatro puntos y los cuatro se atienden en la misma rama. `DELETE /api/users/:email` cierra ahora las sesiones abiertas de la cuenta borrada con `revokeSessionsFor`, de [authMiddleware.js](../backend/authMiddleware.js): las sesiones viven en memoria y, sin esto, un oyente borrado seguía autenticado con su token. Un correo vacío responde `400`. La métrica «Oyentes» pasa a llamarse «Cuentas», porque también cuenta a los administradores. Borrar a otro administrador sigue permitido, para poder retirar una cuenta comprometida, pero el diálogo lo avisa con su propio texto (D-44). Hay 6 pruebas nuevas en [adminRouter.test.js](../backend/adminRouter.test.js), [adminView.test.js](../backend/adminView.test.js) y [authMiddleware.test.js](../backend/authMiddleware.test.js), y la suite pasa con 28 suites y 386 tests.

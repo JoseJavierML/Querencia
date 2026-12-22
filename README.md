@@ -5,9 +5,9 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **Diario Íntimo:** un espacio privado donde cada usuario escribe y conserva sus escuchas. Las entradas están aisladas por usuario: nadie más puede listarlas ni borrarlas.
 - **Muro de Debates:** el espacio público de reflexión musical. Los administradores publican hilos con portada opcional y anonimato; la comunidad los lee y reacciona con tres etiquetas semánticas: Profundo, Melancólico y Rompe esquemas.
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
-- **El Archivo:** una discoteca interactiva organizada en cajones de vinilos. El usuario busca una obra, el backend enriquece los metadatos con Last.fm, resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar Last.fm y reaprovechen el audio ya resuelto.
+- **El Archivo:** una discoteca interactiva organizada en cajones de vinilos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-El Sprint 2 queda funcionalmente cerrado y el Sprint 3 aplica un refactor interno sin funcionalidades nuevas: validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **16 suites y 222 tests**. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real y la revalidación del despliegue. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del refactor está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: Diario, Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **28 suites y 386 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -15,7 +15,7 @@ https://querencia-511207.ew.r.appspot.com
 ## Tecnologías Elegidas (Justificación)
 - **Backend (Node.js & Express):** Proporciona un entorno ligero y rápido para construir la API REST requerida, permitiendo mantener un ecosistema unificado en JavaScript.
 - **Frontend (Vanilla JS / HTML):** Asegura una estricta separación de la capa de presentación sin la sobrecarga de compilación de *frameworks* complejos en la etapa inicial.
-- **Metadatos y audio (Last.fm + YouTube):** Last.fm aporta la ficha cultural del vinilo y YouTube resuelve la reproducción sin asumir el coste de un catálogo musical propietario. MongoDB actúa como caché persistente para reducir llamadas y proteger las cuotas gratuitas.
+- **Metadatos y audio (iTunes Search API + YouTube):** iTunes Search API aporta la ficha del vinilo sin necesidad de clave, con Last.fm como respaldo opcional desactivado por defecto, y YouTube resuelve la reproducción sin asumir el coste de un catálogo musical propietario. MongoDB actúa como caché persistente para reducir llamadas y proteger las cuotas gratuitas.
 - **Pruebas (Jest):** Facilita la creación de pruebas unitarias automatizadas con aserciones claras y se integra nativamente con herramientas de CI.
 - **CI/CD (GitHub Actions & Google App Engine):** GitHub Actions automatiza la ejecución de los tests en cada *pull request*, mientras que Google App Engine facilita el despliegue continuo de la rama principal a una URL pública.
 
@@ -34,7 +34,7 @@ Copia `backend/.env.example` a `backend/.env` y completa los valores. `BACKEND_U
 | `ALLOWED_DOMAINS` | Sí | Dominios admitidos en el registro, separados por comas. |
 | `PORT` | No | Puerto local; por defecto `3000`. App Engine lo inyecta. |
 | `DIARY_MAX_TEXT_LENGTH` | No | Reduce el límite de 5000 caracteres del diario. |
-| `LASTFM_API_KEY` | Sí para búsquedas externas | Sin ella solo se sirven fichas ya cacheadas. |
+| `LASTFM_API_KEY` | No | Clave del respaldo opcional con Last.fm; solo se usa si `ARCHIVO_LASTFM_ENABLED` es `true`. El script `npm run seed:vinilos` todavía exige que esté definida. |
 | `YOUTUBE_API_KEY` | No | Activa YouTube Data API; si falta, se usa el scraping. |
 | `LASTFM_API_URL`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL` | No | Endpoints alternativos para pruebas o proxies. |
 | `YOUTUBE_SCRAPING_ENABLED` | No | `true` por defecto; permite desactivar el fallback. |
@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 16 suites y 222 tests. No necesita MongoDB ni llamadas reales a Last.fm o YouTube: los repositorios, la autenticación y la red se sustituyen por dobles.
+La suite actual tiene 28 suites y 386 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. La excepción es `userModel.test.js`, que prueba el modelo de usuarios contra una MongoDB real: usa la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. La colección de usuarios de esa base se vacía antes de cada prueba.
 
 ## API del Diario Íntimo
 
@@ -144,7 +144,7 @@ npm run seed:vinilos   # El Archivo: flamenco clásico, La Plazuela, Israel Fern
 npm run seed           # El Muro: reflexiones iniciales
 ```
 
-`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (Last.fm y YouTube) y reutiliza la caché si ya existe. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
+`backend/scripts/seedVinyls.js` resuelve cada disco con el servicio real de El Archivo (iTunes y YouTube) y reutiliza la caché si ya existe. `backend/seedDebate.js` crea tres reflexiones: la del duende y Camarón de la Isla, una sobre *Realejo Beach* de La Plazuela y otra sobre *Al tercer mundo* de Israel Fernández. Es idempotente por título: si una reflexión ya existe, no crea un duplicado y solo completa la portada o el vinilo si faltaban. Si el vinilo enlazado no está en El Archivo, la reflexión se crea sin vínculo; si no tiene portada propia, reutiliza la carátula del vinilo.
 
 También puede ejecutarse con `cd backend && npm run seed`. El script requiere `MONGO_URI` en `backend/.env`. Para elegir el autor, usa `SEED_AUTHOR_EMAIL`; si no se define, reutiliza el primer usuario con rol `admin`. Si no hay ningún administrador, crea un autor técnico `seed@querencia.local` con rol `admin`, estado activo y una contraseña aleatoria que no se imprime. Ese autor es solo para datos de desarrollo y no está pensado para iniciar sesión.
 
@@ -183,7 +183,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 ## El Archivo — Discoteca Interactiva
 
-El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas de Last.fm y el identificador del vídeo de YouTube que permite reproducirlo. La unidad de navegación no es una lista plana, sino un conjunto de cajones: agrupaciones por género o por artista que conservan la metáfora física de una discoteca y permiten recorrer el fondo musical. Un buscador complementa los cajones cuando el disco no está a la vista.
+El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La unidad de navegación no es una lista plana, sino un conjunto de cajones: agrupaciones por género o por artista que conservan la metáfora física de una discoteca y permiten recorrer el fondo musical. Un buscador complementa los cajones cuando el disco no está a la vista.
 
 La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), presenta la colección como una estantería de cajones y un buscador de consulta libre. Las portadas se superponen dentro de cada cajón y la colección puede agruparse por género o por artista. Un clic simple abre la ficha del disco; arrastrar una portada hasta el tocadiscos fijo inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
 
@@ -191,9 +191,9 @@ La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada
 
 - **Cajones (T4).** Al cargar la página se consulta `GET /api/archivo/cajones` mediante `api.listarCajonesArchivo(agrupacion)`. Cada cajón muestra su etiqueta, su número de discos y una fila de portadas superpuestas con sombras, `z-index` y transformaciones. El conmutador «Por género» / «Por artista» repite la consulta con `?agrupar=genero` o `?agrupar=artista`. La fila puede recorrerse horizontalmente cuando el cajón contiene muchos vinilos.
 - **Buscador.** El formulario sobre los cajones envía una consulta libre a `POST /api/archivo/buscar` mediante `api.buscarArchivo({ query })`. El mismo cliente admite `{ artist, title }` cuando se indican los dos juntos. El disco devuelto se muestra con portada, título y artista; un clic abre la ficha existente y la portada se arrastra al tocadiscos como el resto. Si la respuesta crea o reutiliza la caché, los cajones se actualizan. Los estados de carga, vacío, error y reintento muestran el `message` del servidor cuando existe.
-- **Ficha detallada (T5).** Un clic simple, sin arrastre, abre un diálogo con la carátula a un lado y la información de Last.fm al otro. La ficha se solicita con `GET /api/archivo/disco/:id` mediante `api.obtenerDiscoArchivo(id)` y muestra título, artista, álbum, género, sinopsis, etiquetas, oyentes, reproducciones, duración, fecha de publicación y enlace a Last.fm. El modal se cierra con la «X», el fondo o `Escape`, devuelve el foco a la portada de origen y permite reintentar si la consulta falla.
+- **Ficha detallada (T5).** Un clic simple, sin arrastre, abre un diálogo con la carátula a un lado y la información del disco al otro. La ficha se solicita con `GET /api/archivo/disco/:id` mediante `api.obtenerDiscoArchivo(id)` y muestra título, artista, álbum, género, etiquetas, duración, año de publicación y enlace a Apple Music. La sinopsis, los oyentes y las reproducciones solo aparecen si la ficha los tiene, porque iTunes no los ofrece. El modal se cierra con la «X», el fondo o `Escape`, devuelve el foco a la portada de origen y permite reintentar si la consulta falla.
 - **Tocadiscos y arrastre (T6).** Los vinilos son `draggable="true"`. Los eventos nativos `dragstart`, `dragover`, `drop` y `dragend` transportan el identificador y el `youtubeVideoId` del disco. Al soltarlo sobre el plato se carga la YouTube Iframe API en un reproductor oculto, se inicia el vídeo y el disco gira con `@keyframes spin`. El tocadiscos permanece fijo en la esquina inferior derecha, permite pausar y reanudar, y avisa cuando un vinilo no tiene audio disponible.
-- **Estética y accesibilidad.** La vista mantiene el fondo oscuro, el glassmorphism, los acentos dorados y las tipografías con remates de Querencia, sin emojis. Las portadas son botones accesibles por teclado, el modal atrapa el foco mientras está abierto y los datos de Last.fm se insertan con `textContent`.
+- **Estética y accesibilidad.** La vista mantiene el fondo oscuro, el glassmorphism, los acentos dorados y las tipografías con remates de Querencia, sin emojis. Las portadas son botones accesibles por teclado, el modal atrapa el foco mientras está abierto y los datos del proveedor se insertan con `textContent`.
 
 ### Modelo de datos
 
@@ -207,7 +207,7 @@ El modelo `Vinyl` vive en [backend/vinylModel.js](backend/vinylModel.js) y se ap
 | `coverUrl` | `String` | Portada externa validada; se admite una URL `http` o `https` de hasta 2048 caracteres. |
 | `genre` | `String` | Género normalizado para construir los cajones; por defecto “Sin clasificar”. |
 | `youtubeVideoId` | `String` | Identificador de once caracteres del vídeo de YouTube; puede ser nulo si el audio no se resuelve. |
-| `lastFmInfo` | `Object` | Ficha cultural normalizada: `mbid`, URL de Last.fm, oyentes, reproducciones, duración, publicación, resumen, etiquetas, álbum y fecha de extracción. |
+| `lastFmInfo` | `Object` | Ficha cultural normalizada, sea cual sea el proveedor; conserva el nombre original para no cambiar el modelo: `mbid`, URL de la ficha, oyentes, reproducciones, duración, publicación, resumen, etiquetas, álbum y fecha de extracción. |
 | `catalogKey` | `String` | Clave estable y única generada a partir de artista y título normalizados. |
 | `createdAt`, `updatedAt` | `Date` | Trazabilidad de la creación y de la última actualización. |
 | `lastAccessedAt` | `Date` | Último acceso al detalle del disco, útil para futuras políticas de depuración. |
@@ -218,9 +218,9 @@ La unicidad se apoya en `catalogKey`, no en el título visible. De este modo, �
 
 1. El cliente envía una consulta libre (`query`) o un par `artist` y `title`. El servicio valida y normaliza los textos.
 2. Si dispone de artista y título, calcula `catalogKey` y consulta MongoDB antes de llamar a ninguna API externa.
-3. Si la ficha existe y su `lastFmInfo.fetchedAt` está dentro del TTL configurado, se devuelve sin consultar Last.fm y se actualiza `lastAccessedAt`. Si todavía no tiene `youtubeVideoId`, se intenta completar el audio como máximo una vez al día para no consumir cuota en cada búsqueda.
-4. Si la ficha existe pero está caducada, se intenta refrescar con Last.fm. Si el proveedor falla, se conserva la copia anterior y se marca la respuesta como `stale`; el catálogo sigue siendo legible aunque la API externa no esté disponible.
-5. Si no existe, se consulta `track.search` de Last.fm, se elige el candidato más próximo y se completa la ficha con `track.getInfo`.
+3. Si la ficha existe y su `lastFmInfo.fetchedAt` está dentro del TTL configurado, se devuelve sin consultar al proveedor y se actualiza `lastAccessedAt`. Si todavía no tiene `youtubeVideoId`, se intenta completar el audio como máximo una vez al día para no consumir cuota en cada búsqueda.
+4. Si la ficha existe pero está caducada, se intenta refrescar con iTunes. Si el proveedor falla, se conserva la copia anterior y se marca la respuesta como `stale`; el catálogo sigue siendo legible aunque la API externa no esté disponible.
+5. Si no existe, se busca en iTunes Search API y se elige el candidato más próximo. Si iTunes falla o no encuentra el disco y el respaldo está activado, se intenta con Last.fm.
 6. El audio se resuelve primero mediante YouTube Data API, si `YOUTUBE_API_KEY` está configurada. Si no hay clave, se supera la cuota o la API falla, se intenta el fallback de búsqueda sobre la página pública de YouTube, siempre que `YOUTUBE_SCRAPING_ENABLED` esté activo.
 7. El documento se guarda con `findOneAndUpdate` y `upsert` sobre `catalogKey`, de forma atómica e idempotente. Si dos peticiones compiten por el mismo disco, el índice único impide duplicados y la segunda reutiliza el documento creado por la primera.
 8. La respuesta indica si el resultado vino de caché (`cached`), si se creó (`created`) y si se sirvió una copia obsoleta (`stale`).
@@ -245,7 +245,10 @@ Los cajones se construyen en el servicio, no en el cliente. La agrupación por g
 
 | Variable | Obligatoria | Valor por defecto | Uso |
 |---|---|---|---|
-| `LASTFM_API_KEY` | Sí para consultas externas | — | Clave de Last.fm. Sin ella solo se pueden servir fichas ya cacheadas. |
+| `ARCHIVO_ITUNES_ENABLED` | No | `true` | Permite desactivar iTunes Search API, el proveedor principal, que no necesita clave. |
+| `ARCHIVO_ITUNES_COUNTRY` | No | `ES` | País de la tienda en la que se busca. |
+| `ARCHIVO_LASTFM_ENABLED` | No | `false` | Activa Last.fm como respaldo. |
+| `LASTFM_API_KEY` | Solo con el respaldo activado | — | Clave de Last.fm. |
 | `LASTFM_API_URL` | No | `https://ws.audioscrobbler.com/2.0/` | Endpoint de Last.fm. |
 | `YOUTUBE_API_KEY` | No | — | Clave de YouTube Data API. Si falta, se usa el fallback de scraping. |
 | `YOUTUBE_API_URL` | No | `https://www.googleapis.com/youtube/v3/search` | Endpoint de búsqueda de YouTube Data API. |
@@ -263,18 +266,18 @@ curl -X POST http://localhost:3000/api/archivo/buscar \
   -d '{"artist":"Camarón de la Isla","title":"La leyenda del tiempo"}'
 ```
 
-La primera llamada consulta Last.fm y YouTube y guarda la ficha. Una segunda llamada con el mismo artista y título, dentro del TTL, devuelve el documento cacheado sin volver a consultar Last.fm; si la ficha ya contiene un `youtubeVideoId`, tampoco consume YouTube. Si el audio no se pudo resolver, el servicio reintenta la búsqueda como máximo una vez al día. Cuando existe `youtubeVideoId`, el tocadiscos de `archivo.html` construye la reproducción con YouTube Iframe API usando ese identificador.
+La primera llamada consulta iTunes y YouTube y guarda la ficha. Una segunda llamada con el mismo artista y título, dentro del TTL, devuelve el documento cacheado sin volver a consultar iTunes; si la ficha ya contiene un `youtubeVideoId`, tampoco consume YouTube. Si el audio no se pudo resolver, el servicio reintenta la búsqueda como máximo una vez al día. Cuando existe `youtubeVideoId`, el tocadiscos de `archivo.html` construye la reproducción con YouTube Iframe API usando ese identificador.
 
 ### Límites y criterios de diseño
 
 - El scraping de YouTube es un mecanismo de respaldo, no la vía principal. Su estructura HTML puede cambiar y por eso la aplicación prioriza la API oficial y degrada a `youtubeVideoId: null` cuando no hay una resolución fiable.
 - La caché evita rate-limits y reduce el coste de las APIs, pero no sustituye una política de cuotas por usuario. La autenticación obligatoria del endpoint de búsqueda es la primera barrera contra el abuso, y una ficha sin audio solo reintenta YouTube una vez al día.
-- Los metadatos culturales se guardan normalizados y con el resumen de Last.fm sin HTML; el frontend los renderiza con `textContent` para no introducir contenido no confiable.
+- Los metadatos culturales se guardan normalizados y, si hay resumen, sin HTML; el frontend los renderiza con `textContent` para no introducir contenido no confiable.
 - La subida física de carátulas no forma parte de esta iteración. Igual que en el Muro y en El Velo, la portada se referencia mediante URL externa.
 
-## Refactor del Sprint 3
+## Sprint 3: refactor y mejoras
 
-El Sprint 3 no añade funcionalidades: reorganiza el MVP para reducir duplicación y separar responsabilidades. El detalle completo está en [docs/sprint-3.md](docs/sprint-3.md).
+La primera parte del Sprint 3 (T1–T5) reorganiza el MVP para reducir duplicación y separar responsabilidades, sin añadir funcionalidades. La segunda (T6–T14) rediseña El Archivo y mejora El Velo, las vistas en móvil y el panel de administración. El detalle completo está en [docs/sprint-3.md](docs/sprint-3.md).
 
 | Tarea | Cambio principal |
 |---|---|
@@ -283,6 +286,12 @@ El Sprint 3 no añade funcionalidades: reorganiza el MVP para reducir duplicaci�
 | T3 | `userModel.js` usa errores codificados y proyección pública; `server.js` revierte registros si falla el correo, separa `401` de `500`, escapa HTML, responde JSON en los `404` y exporta `{ app, start }`. |
 | T4 | `youtubeApi.js`, `constants.js`, `modal.js`, `apiError.js` y `diario.js` eliminan duplicaciones; la tabla de usuarios y la cabecera se renderizan con `textContent`. |
 | T5 | Documentación actualizada y verificación de la suite. |
+| T6–T8 | El Archivo pasa de cajones a una galería de portadas, con un tocadiscos a 33⅓ RPM y pruebas del frontend con jsdom (#63). |
+| T9–T10 | iTunes Search API como proveedor de metadatos (#64) y corrección de la portada en la ficha (#65). |
+| T11 | Vistas en móvil sin desbordes ni navegación cortada (#68). |
+| T12 | Estante de escucha con cola de discos bajo el tocadiscos (#70). |
+| T13 | Estado propio de El Velo entre entregas (#72). |
+| T14 | Auditoría y rediseño del panel de administración (#74). |
 
 Verificación:
 
@@ -291,7 +300,7 @@ cd backend
 npm test
 ```
 
-Resultado: 16 suites, 222 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. La verificación manual del arrastre, los modales y el Diario extraído sigue pendiente, y App Engine no se ha vuelto a desplegar.
+Resultado: 28 suites, 386 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta con cada fusión en `main`; el último, tras el #74, terminó con éxito.
 
 ### Debate abierto: sesión en memoria y JWT
 
@@ -305,7 +314,7 @@ Resultado: 16 suites, 222 tests, 0 fallos. `node -e "require('./server')"` impor
 
 ## Estado Actual (Sprint 2 — cerrado funcionalmente)
 
-Esta lista refleja los PBIs completados e integrados. El Sprint 3 se ejecuta después como refactor interno.
+Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cambió después algunos, como los cajones de El Archivo y Last.fm como proveedor de metadatos.
 
 - [x] **RF-MVP-Diario:** backend del diario íntimo con esquema `DiaryEntry`, endpoints protegidos, aislamiento por usuario y pruebas unitarias con dobles.
 - [x] **RF-MVP-Diario-Frontend:** guardado, historial “Ecos”, título opcional, lectura completa y borrado de ecos propios.
@@ -328,11 +337,17 @@ Esta lista refleja los PBIs completados e integrados. El Sprint 3 se ejecuta des
 - [x] **RF-MVP-Archivo-Reproduccion:** tocadiscos fijo con arrastre nativo, reproductor oculto de YouTube Iframe API, animación de giro, pausa y reanudación.
 - [ ] **Pendiente de cierre:** verificación manual del flujo completo en navegador con una sesión real, correo real, URL pública y requisitos heredados del Sprint 1.
 
-## Estado Actual (Sprint 3)
+## Estado Actual (Sprint 3 — cerrado)
 
 - [x] **T1 — Validaciones compartidas:** `validation.js`, `timeConstants.js` y pruebas de los casos límite.
 - [x] **T2 — El Archivo por adaptadores:** errores, HTTP, Last.fm, YouTube, caché y mapeo separados; contrato sin cambios.
 - [x] **T3 — API endurecida:** errores codificados, proyección pública, registro reversible, HTML escapado y arranque separado.
 - [x] **T4 — Frontend modular:** YouTube, constantes, modales, `ApiError` y Diario extraído; DOM seguro.
-- [x] **T5 — Documentación y verificación:** `docs/sprint-3.md`, documentación actualizada y 16 suites / 222 tests.
-- [ ] **Pendiente:** verificación manual en navegador del arrastre, los modales y el Diario, y revalidación del despliegue en App Engine.
+- [x] **T5 — Documentación y verificación:** `docs/sprint-3.md`, documentación actualizada y verificación de la suite.
+- [x] **T6–T8 — Rediseño de El Archivo:** galería de portadas, tocadiscos a 33⅓ RPM y pruebas del frontend.
+- [x] **T9–T10 — Metadatos y portadas:** iTunes Search API como proveedor principal y portada correcta en la ficha.
+- [x] **T11 — Vistas en móvil:** sin desbordamiento horizontal a 390 y 360 px.
+- [x] **T12 — Estante de escucha:** cola de discos bajo el tocadiscos, conservada en el navegador.
+- [x] **T13 — El Velo entre entregas:** pausa explicada y última escucha.
+- [x] **T14 — Panel de administración:** métricas reales, confirmación integrada y cierre de sesiones al borrar una cuenta. 28 suites / 386 tests.
+- [ ] **Pendiente:** verificación manual en navegador del dock global, los modales y el Diario.
