@@ -127,7 +127,7 @@ describe('Panel de administración: acceso', () => {
 
         expect($('#adminGate').hidden).toBe(false);
         expect($('#adminContent').hidden).toBe(true);
-        expect(text('#adminGateTitle')).toBe('Acceso reservado');
+        expect(text('#adminGateTitle')).toBe('Acceso reservado.');
         expect(api.listarUsuarios).not.toHaveBeenCalled();
         expect(api.listarPistasVelo).not.toHaveBeenCalled();
     });
@@ -136,7 +136,7 @@ describe('Panel de administración: acceso', () => {
         await bootPage({ access: apiError(500, 'Error interno del servidor') });
 
         expect($('#adminGate').hidden).toBe(false);
-        expect(text('#adminGateTitle')).toBe('No se pudo abrir el panel');
+        expect(text('#adminGateTitle')).toBe('No se pudo abrir el panel.');
         expect(text('#adminGateText')).toBe('Error interno del servidor');
     });
 });
@@ -233,7 +233,7 @@ describe('Panel de administración: borrado con confirmación integrada', () => 
         rows()[3].querySelector('button').click();
         await flush();
 
-        expect(text('#confirmTitle')).toBe('Eliminar administrador');
+        expect(text('#confirmTitle')).toBe('Eliminar administrador.');
         expect(text('#confirmText')).toContain('otro@querencia.es');
         expect(text('#confirmAcceptBtn')).toBe('Eliminar administrador');
     });

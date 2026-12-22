@@ -133,7 +133,7 @@ describe('Vista de El Archivo: galería de portadas', () => {
         const items = document.querySelectorAll('#archiveGallery .sleeve-item');
         expect(items).toHaveLength(3);
         expect($('#archiveGallery').getAttribute('aria-busy')).toBe('false');
-        expect($('#archiveSummary').textContent).toBe('3 discos en el archivo.');
+        expect($('#archiveSummary').textContent).toBe('3 discos en El Archivo.');
 
         const first = card('v1');
         expect(first.querySelector('.sleeve-title').textContent).toBe('La leyenda del tiempo');
@@ -177,7 +177,7 @@ describe('Vista de El Archivo: galería de portadas', () => {
         expect(document.querySelectorAll('#archiveGallery .sleeve-item')).toHaveLength(1);
         expect(card('v2')).not.toBeNull();
         expect($('#genreFilters .genre-chip[data-genre="Jazz"]').getAttribute('aria-pressed')).toBe('true');
-        expect($('#archiveSummary').textContent).toBe('1 disco de Jazz, de 3 en el archivo.');
+        expect($('#archiveSummary').textContent).toBe('1 disco de Jazz, de 3 en El Archivo.');
 
         $('#genreFilters .genre-chip[data-genre=""]').click();
         expect(document.querySelectorAll('#archiveGallery .sleeve-item')).toHaveLength(3);
@@ -189,7 +189,7 @@ describe('Vista de El Archivo: galería de portadas', () => {
         expect($('#emptyState').hidden).toBe(false);
         expect($('#archiveGallery').hidden).toBe(true);
         expect($('#genreFilters').hidden).toBe(true);
-        expect($('#archiveSummary').textContent).toBe('El archivo todavía está vacío.');
+        expect($('#archiveSummary').textContent).toBe('El Archivo todavía está vacío.');
     });
 
     test('si falla la carga muestra el error y el botón de reintento vuelve a pedir el catálogo', async () => {
@@ -229,7 +229,7 @@ describe('Vista de El Archivo: buscador', () => {
         expect(api.buscarArchivo).toHaveBeenCalledWith({ query: 'Ancestral' });
         expect($('#archiveSearchHeading').textContent).toBe('Ancestral');
         expect($('#archiveSearchNote').textContent)
-            .toBe('El disco entra en el archivo. Lo tienes resaltado en la galería.');
+            .toBe('El disco entra en El Archivo. Lo tienes resaltado en la galería.');
 
         const found = card('v9');
         expect(found).not.toBeNull();
@@ -255,7 +255,7 @@ describe('Vista de El Archivo: buscador', () => {
         await submit('   ');
 
         expect(api.buscarArchivo).not.toHaveBeenCalled();
-        expect($('#archiveSearchHeading').textContent).toBe('Escribe qué disco quieres encontrar');
+        expect($('#archiveSearchHeading').textContent).toBe('Escribe qué disco quieres encontrar.');
         expect($('#archiveSearchInput').getAttribute('aria-invalid')).toBe('true');
     });
 
@@ -267,7 +267,7 @@ describe('Vista de El Archivo: buscador', () => {
 
         await submit('Volver');
 
-        expect($('#archiveSearchHeading').textContent).toBe('El archivo no puede consultar ahora');
+        expect($('#archiveSearchHeading').textContent).toBe('El Archivo no puede consultar ahora.');
         expect($('#archiveSearchMessage').textContent)
             .toBe('La búsqueda externa no está disponible. Puedes intentarlo más tarde.');
         expect($('#archiveSearchLive').textContent).not.toMatch(/LASTFM|API_KEY/);
@@ -280,7 +280,7 @@ describe('Vista de El Archivo: buscador', () => {
 
         await submit('Volver');
 
-        expect($('#archiveSearchHeading').textContent).toBe('El catálogo musical no respondió');
+        expect($('#archiveSearchHeading').textContent).toBe('El catálogo musical no respondió.');
         expect($('#archiveSearchRetry').hidden).toBe(false);
 
         api.buscarArchivo.mockResolvedValueOnce({ disco: CATALOG.discos[1], cached: true });

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>El Velo | Querencia</title>
+    <title>El Velo. | Querencia.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -1473,6 +1473,11 @@
                 transition-duration: 0.001ms !important;
             }
         }
+
+        /* En los móviles más estrechos las cuatro vistas siguen cabiendo en una línea. */
+        @media (max-width: 380px) {
+            .nav-links { column-gap: 0.55rem; }
+        }
     </style>
 </head>
 <body>
@@ -1482,10 +1487,10 @@
         <a class="brand" href="muro.html">Querencia.</a>
 
         <div class="nav-links">
-            <a class="nav-link" href="muro.html">Muro de Debates</a>
-            <a class="nav-link" href="diario.html">Diario Íntimo</a>
-            <a class="nav-link active" href="velo.html">El Velo</a>
-            <a class="nav-link" href="archivo.html">El Archivo</a>
+            <a class="nav-link" href="muro.html">El Muro.</a>
+            <a class="nav-link" href="diario.html">El Diario.</a>
+            <a class="nav-link active" href="velo.html">El Velo.</a>
+            <a class="nav-link" href="archivo.html">El Archivo.</a>
         </div>
 
         <div class="nav-actions" data-auth-header></div>
@@ -1494,7 +1499,7 @@
     <main>
         <header class="page-header">
             <p class="eyebrow">Escucha ciega</p>
-            <h1>El Velo</h1>
+            <h1>El Velo.</h1>
             <p class="lede">Una canción sin título, sin artista y sin portada, que no llega cada día sino cuando merece su tiempo. Solo la escucha y lo que despierte en ti antes de saber qué estás oyendo.</p>
         </header>
 
@@ -1514,7 +1519,7 @@
                         <path d="M8 44c8 8 16 8 24 0s16-8 24 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
                     </svg>
                     <p class="kicker">Entre entregas</p>
-                    <h2 id="restHeading">El velo descansa</h2>
+                    <h2 id="restHeading">El Velo descansa.</h2>
                     <p class="rest-lede">El Velo no publica cada día, y es a propósito. Cada pieza llega con su tiempo para escucharla entera y con atención, no para pasar enseguida a la siguiente.</p>
                     <p class="rest-note">No hay cuenta atrás: la próxima aparecerá aquí, sin aviso, cuando llegue.</p>
                 </div>
@@ -1536,23 +1541,23 @@
                     </section>
 
                     <div class="rest-paths">
-                        <h3 class="kicker" id="restPathsHeading">Mientras tanto</h3>
+                        <h3 class="kicker" id="restPathsHeading">Mientras tanto.</h3>
                         <ul aria-labelledby="restPathsHeading">
                             <li>
                                 <a class="rest-path" href="archivo.html">
-                                    <span class="rest-path-name">El Archivo</span>
+                                    <span class="rest-path-name">El Archivo.</span>
                                     <span class="rest-path-hint">Pon un vinilo en el tocadiscos y escúchalo entero, sin prisa.</span>
                                 </a>
                             </li>
                             <li>
                                 <a class="rest-path" href="diario.html">
-                                    <span class="rest-path-name">Diario Íntimo</span>
+                                    <span class="rest-path-name">El Diario.</span>
                                     <span class="rest-path-hint">Escribe lo que te dejó la última escucha.</span>
                                 </a>
                             </li>
                             <li>
                                 <a class="rest-path" href="muro.html">
-                                    <span class="rest-path-name">Muro de Debates</span>
+                                    <span class="rest-path-name">El Muro.</span>
                                     <span class="rest-path-hint">Lee otras escuchas y responde con calma.</span>
                                 </a>
                             </li>
@@ -1564,7 +1569,7 @@
 
         <section id="errorState" class="state-block glass" hidden>
             <div class="state-error">
-                <h2>No se pudo descifrar el velo</h2>
+                <h2>No se pudo descifrar el velo.</h2>
                 <p id="loadError">Ha ocurrido un error al cargar la pista del día.</p>
                 <button id="retryBtn" class="primary-btn" type="button">Volver a intentar</button>
             </div>
@@ -1574,7 +1579,7 @@
             <div class="veil-card glass">
                 <div class="veil-intro">
                     <p class="kicker">Pista del día</p>
-                    <h2>Escucha antes de saber</h2>
+                    <h2>Escucha antes de saber.</h2>
                     <p class="muted-copy">El título, el artista y la portada permanecen ocultos. Deja que la música hable primero. Cuando termines, escribe lo que haya quedado en ti.</p>
                 </div>
 
@@ -1585,7 +1590,7 @@
             </div>
 
             <div class="reflection-panel glass">
-                <h2>Tu reflexión a ciegas</h2>
+                <h2>Tu reflexión a ciegas.</h2>
                 <p>No hay respuestas correctas. Escribe desde la escucha, sin buscar el nombre de lo que suena.</p>
                 <label for="reflectionText" class="kicker" style="display: block;">Lo que despertó</label>
                 <textarea id="reflectionText" maxlength="5000" placeholder="Escribe aquí lo que te ha dejado la escucha..." aria-describedby="reflectionHelp"></textarea>
@@ -1628,7 +1633,7 @@
             <div class="wall-heading">
                 <div>
                     <p class="kicker">Comunidad</p>
-                    <h2>Lo que el velo despertó</h2>
+                    <h2>Lo que el velo despertó.</h2>
                 </div>
                 <span id="reflectionCount" class="count-pill"></span>
             </div>

@@ -212,7 +212,7 @@ const renderCatalog = () => {
 
     if (visible.length === 0) {
         galleryList.replaceChildren();
-        filterEmptyMessage.textContent = `No hay discos de ${state.genre} en el archivo.`;
+        filterEmptyMessage.textContent = `No hay discos de ${state.genre} en El Archivo.`;
         showGalleryState('filter-empty');
         return;
     }
@@ -232,7 +232,7 @@ const loadCatalog = async () => {
     showGalleryState('list');
     renderSkeleton(galleryList, 6);
     galleryList.setAttribute('aria-busy', 'true');
-    archiveSummary.textContent = 'Abriendo el archivo...';
+    archiveSummary.textContent = 'Abriendo El Archivo...';
 
     try {
         const data = await api.listarCatalogoArchivo();
@@ -247,10 +247,10 @@ const loadCatalog = async () => {
     } catch (error) {
         if (requestId !== loadRequestId) return;
         galleryList.replaceChildren();
-        loadError.textContent = error.message || 'No se pudo consultar el archivo.';
+        loadError.textContent = error.message || 'No se pudo consultar El Archivo.';
         showGalleryState('error');
         genreFilters.hidden = true;
-        archiveSummary.textContent = 'No se pudo abrir el archivo.';
+        archiveSummary.textContent = 'No se pudo abrir El Archivo.';
     } finally {
         if (requestId === loadRequestId) {
             galleryList.setAttribute('aria-busy', 'false');
@@ -1248,27 +1248,27 @@ const MAX_SEARCH_LENGTH = 200;
 const SEARCH_FAILURES = {
     400: {
         kicker: 'Revisa la consulta',
-        heading: 'La búsqueda no es válida',
+        heading: 'La búsqueda no es válida.',
         fallback: 'Revisa el texto e inténtalo de nuevo.'
     },
     404: {
         kicker: 'Sin coincidencias',
-        heading: 'No se encontró ese vinilo',
+        heading: 'No se encontró ese vinilo.',
         fallback: 'Prueba con otro título o con el nombre del artista.'
     },
     502: {
         kicker: 'La búsqueda se detuvo',
-        heading: 'El catálogo musical no respondió',
-        fallback: 'El archivo no pudo consultar la ficha. Puedes intentarlo de nuevo.'
+        heading: 'El catálogo musical no respondió.',
+        fallback: 'El Archivo no pudo consultar la ficha. Puedes intentarlo de nuevo.'
     },
     503: {
         kicker: 'La búsqueda se detuvo',
-        heading: 'El archivo no puede consultar ahora',
+        heading: 'El Archivo no puede consultar ahora.',
         fallback: 'La búsqueda externa no está disponible. Puedes intentarlo más tarde.'
     },
     504: {
         kicker: 'La búsqueda se detuvo',
-        heading: 'La consulta tardó demasiado',
+        heading: 'La consulta tardó demasiado.',
         fallback: 'El catálogo musical no respondió a tiempo. Puedes intentarlo de nuevo.'
     }
 };
@@ -1278,12 +1278,12 @@ const describeSearchOrigin = ({ created, cached, stale }) => {
         return 'Se conserva la ficha guardada: el catálogo musical no pudo actualizarla.';
     }
     if (created) {
-        return 'El disco entra en el archivo.';
+        return 'El disco entra en El Archivo.';
     }
     if (cached) {
-        return 'Este vinilo ya formaba parte del archivo.';
+        return 'Este vinilo ya formaba parte de El Archivo.';
     }
-    return 'El disco queda listo para consultarse en el archivo.';
+    return 'El disco queda listo para consultarse en El Archivo.';
 };
 
 const setSearchBusy = (busy) => {
@@ -1333,8 +1333,8 @@ const showSearchFailure = (error) => {
     const status = Number(error && error.status);
     const known = SEARCH_FAILURES[status] || {
         kicker: 'La búsqueda se detuvo',
-        heading: 'No se pudo completar la búsqueda',
-        fallback: 'Ha ocurrido un error al consultar el archivo.'
+        heading: 'No se pudo completar la búsqueda.',
+        fallback: 'Ha ocurrido un error al consultar El Archivo.'
     };
     const backendMessage = error && typeof error.message === 'string'
         ? error.message.trim()
@@ -1345,8 +1345,8 @@ const showSearchFailure = (error) => {
     const hideBackendDetail = status === 503;
     let message = known.fallback;
     if (isNetworkFailure) {
-        message = 'No se pudo contactar con el archivo. Comprueba la conexión e inténtalo de nuevo.';
-    } else if (!hideBackendDetail && backendMessage && backendMessage !== known.heading) {
+        message = 'No se pudo contactar con El Archivo. Comprueba la conexión e inténtalo de nuevo.';
+    } else if (!hideBackendDetail && backendMessage && `${backendMessage.replace(/\.$/, '')}.` !== known.heading) {
         message = backendMessage;
     }
 
@@ -1389,7 +1389,7 @@ const runSearch = async (rawQuery) => {
         archiveSearchInput.setAttribute('aria-invalid', 'true');
         showSearchOutcome({
             kicker: 'La búsqueda espera un texto',
-            heading: 'Escribe qué disco quieres encontrar',
+            heading: 'Escribe qué disco quieres encontrar.',
             message: 'Indica un título, un artista o una frase.',
             tone: 'alert'
         });
@@ -1402,7 +1402,7 @@ const runSearch = async (rawQuery) => {
         archiveSearchInput.setAttribute('aria-invalid', 'true');
         showSearchOutcome({
             kicker: 'Revisa la consulta',
-            heading: 'La búsqueda no es válida',
+            heading: 'La búsqueda no es válida.',
             message: `La búsqueda no puede superar los ${MAX_SEARCH_LENGTH} caracteres.`,
             tone: 'alert'
         });

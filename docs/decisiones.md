@@ -430,3 +430,40 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** un vídeo puede retirarse o dejar de permitir la incrustación después de la comprobación, hecha el 22/12/2026. La carga no corrige los discos que ya estaban guardados.
 
 **Estado:** vigente desde el Sprint 4 ([PR #85](https://github.com/JoseJavierML/Querencia/pull/85)). Probado en una MongoDB local con una copia de los 31 discos y cargado en producción el 22/12/2026: 120 insertados, 0 fallidos y los 31 anteriores sin cambios. Cubierto por `catalogoVinilos.test.js`.
+
+## D-51 — Punto final en los títulos
+
+**Qué se decidió:** todos los títulos escritos en la aplicación acaban en punto: el `<title>` de cada página, el encabezado principal y los títulos de secciones, estados y modales. No llevan punto los botones, las etiquetas de los campos, los contadores, las cejas («Entre entregas», «Comunidad») ni los títulos que vienen de la base de datos, como los de discos, canciones, debates y ecos.
+
+**Por qué:** la marca es «Querencia.», con punto, y es lo primero que se lee en todas las páginas. Los demás títulos no lo llevaban, salvo el «Hoy.» del Diario, así que el punto parecía un detalle suelto del logotipo. Extenderlo tiene tres efectos:
+
+- **Identidad.** Las seis páginas comparten el mismo rasgo tipográfico, que se reconoce sin añadir colores, iconos ni otra fuente.
+- **Cierre.** Un título con punto se lee como una frase breve y terminada. Encaja con una aplicación que pide leer y escuchar despacio.
+- **Diferencia con los controles.** Lo que acaba en punto nombra un lugar o un estado; lo que no, se pulsa o se rellena. «Eliminar oyente.» es el título del diálogo y «Eliminar cuenta» el botón que lo ejecuta.
+
+**Por qué no en los textos de la base de datos:** el título de una canción o de un debate es de su autor. Añadirle un punto al mostrarlo cambiaría una cita y podría duplicar el que ya tenga.
+
+**Alternativas:** dejar el punto solo en la marca, que mantenía la incoherencia, o añadirlo con CSS (`::after`). Con CSS no aparecería en el `<title>` ni al copiar el texto, y habría que excluir uno a uno los títulos que vienen de la base de datos.
+
+**Limitaciones:** un título nuevo escrito desde JavaScript depende de quien lo escriba: la prueba automática recorre los encabezados de los HTML, no todos los que se crean en el navegador.
+
+**Estado:** vigente desde el Sprint 4 (PR [#88](https://github.com/JoseJavierML/Querencia/pull/88)). Cubierto por `viewTitles.test.js`.
+
+## D-52 — Las cuatro vistas principales empiezan por «El»
+
+**Qué se decidió:** las cuatro vistas se llaman **El Muro**, **El Diario**, **El Velo** y **El Archivo**. Sustituyen a «Muro de Debates» y «Diario Íntimo». El nombre es el mismo en el título de la página, la navegación, el encabezado principal, los accesos desde otras vistas y los mensajes que las mencionan. Como título lleva punto (D-51); dentro de una frase va sin él y con mayúscula: «Reflexión publicada en El Muro».
+
+**Por qué:** convivían dos formas de nombrar. «El Velo» y «El Archivo» eran nombres propios; «Muro de Debates» y «Diario Íntimo» eran descripciones. Además, El Muro se presentaba con otro nombre en su encabezado, «Ecos de la Comunidad», y el Diario solo con «Hoy.».
+
+- **Simetría.** Los cuatro nombres tienen la misma forma, artículo y sustantivo, y se leen como partes de un mismo conjunto.
+- **Tono.** El artículo los convierte en lugares: se entra en El Archivo o se escribe en El Diario. Va con el tono editorial del proyecto mejor que el nombre de una función.
+- **Identidad.** Un único nombre por vista evita que la navegación diga una cosa y el encabezado otra, y también sirve para la documentación y la memoria.
+- **Espacio.** Los nombres son más cortos. En un móvil de 390 px la navegación ocupaba dos líneas y ahora cabe en una. Por debajo de 380 px se reduce la separación para que también quepa.
+
+**Qué se conserva:** «Ecos de la comunidad» abre el subtítulo de El Muro y «Hoy» queda como línea previa en El Diario, con un valor descriptivo que el nombre ya no da.
+
+**Alcance:** solo cambia el texto visible. Las URLs (`muro.html`, `diario.html`, `velo.html`, `archivo.html`), la API, los modelos y las claves de la base de datos son los mismos, así que ningún enlace guardado deja de funcionar. La documentación de los sprints anteriores conserva los nombres que tenían entonces.
+
+**Limitaciones:** «El Muro» y «El Diario» explican menos que los nombres anteriores a quien entra por primera vez. Lo compensan el subtítulo y los textos de cada vista.
+
+**Estado:** vigente desde el Sprint 4 (PR [#88](https://github.com/JoseJavierML/Querencia/pull/88)). Cubierto por `viewTitles.test.js` y `veloView.test.js`.

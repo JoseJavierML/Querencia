@@ -111,7 +111,7 @@ export const mergeDisc = (discs, raw) => {
 const plural = (count, singular, pluralForm) => `${new Intl.NumberFormat('es-ES').format(count)} ${count === 1 ? singular : pluralForm}`;
 
 export const describeCatalog = ({ total, visible, genre }) => {
-    if (total === 0) return 'El archivo todavía está vacío.';
-    if (!genre) return `${plural(total, 'disco', 'discos')} en el archivo.`;
-    return `${plural(visible, 'disco', 'discos')} de ${genre}, de ${total} en el archivo.`;
+    if (total === 0) return 'El Archivo todavía está vacío.';
+    if (!genre) return `${plural(total, 'disco', 'discos')} en El Archivo.`;
+    return `${plural(visible, 'disco', 'discos')} de ${genre}, de ${total} en El Archivo.`;
 };

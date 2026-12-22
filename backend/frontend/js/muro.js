@@ -338,7 +338,7 @@ async function eliminarDebate(debate, tarjeta, boton) {
         await api.eliminarDebate(debate._id);
         const actualizado = await cargarDebates();
         if (actualizado) {
-            mostrarEstado('Reflexión eliminada del muro.', true);
+            mostrarEstado('Reflexión eliminada de El Muro.', true);
         } else {
             boton.disabled = false;
             tarjeta.classList.remove('is-deleting');
@@ -453,7 +453,7 @@ function renderizarDebates(debates) {
     grid.replaceChildren();
 
     if (!Array.isArray(debates) || debates.length === 0) {
-        mostrarEstado('Todavía no hay debates en el muro. La administración abrirá el primero pronto.', true, { persistente: true });
+        mostrarEstado('Todavía no hay debates en El Muro. La administración abrirá el primero pronto.', true, { persistente: true });
         return;
     }
 
@@ -465,7 +465,7 @@ function renderizarDebates(debates) {
 }
 
 async function cargarDebates() {
-    mostrarEstado('Cargando los ecos del muro...', true, { persistente: true });
+    mostrarEstado('Cargando los ecos de El Muro...', true, { persistente: true });
 
     try {
         const debates = await api.listarDebates();
@@ -508,7 +508,7 @@ function crearModalAdmin() {
     const heading = document.createElement('h2');
     heading.className = 'admin-panel-title';
     heading.id = 'adminDebateHeading';
-    heading.textContent = 'Abrir una nueva reflexión';
+    heading.textContent = 'Abrir una nueva reflexión.';
 
     const intro = document.createElement('p');
     intro.className = 'admin-panel-intro';
@@ -574,7 +574,7 @@ function crearModalAdmin() {
     const vinylPicker = createVinylPicker({
         container: vinylPickerSlot,
         label: 'Vinilo de El Archivo (opcional)',
-        hint: 'Enlaza una escucha oficial a esta reflexión del Muro.'
+        hint: 'Enlaza una escucha oficial a esta reflexión de El Muro.'
     });
 
     const anonymousWrapper = document.createElement('div');
@@ -602,7 +602,7 @@ function crearModalAdmin() {
 
     const anonymousHint = document.createElement('span');
     anonymousHint.className = 'admin-field-hint';
-    anonymousHint.textContent = 'Tu correo no aparecerá en el muro.';
+    anonymousHint.textContent = 'Tu correo no aparecerá en El Muro.';
 
     anonymousWrapper.append(anonymousLabel, anonymousHint);
 
@@ -712,9 +712,9 @@ function crearModalAdmin() {
 
             const actualizado = await cargarDebates();
             if (actualizado) {
-                mostrarEstado('Reflexión publicada en el muro.', true);
+                mostrarEstado('Reflexión publicada en El Muro.', true);
             } else {
-                mostrarEstado('La reflexión se publicó, pero el muro no se pudo actualizar. Recarga la página.', true);
+                mostrarEstado('La reflexión se publicó, pero El Muro no se pudo actualizar. Recarga la página.', true);
             }
         } catch (error) {
             mostrarFeedback(error.message || 'No se pudo publicar la reflexión.', true);

@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="es"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diario Íntimo | Querencia</title>
+    <title>El Diario. | Querencia.</title>
     <!-- Tipografías literarias con alma -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -306,6 +306,14 @@
             animation: fadeIn 2s ease;
         }
 
+        .date-kicker {
+            margin-bottom: 0.4rem;
+            font-family: 'Lora', serif;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: var(--gold-dark);
+        }
+
         .date-title {
             font-family: 'Playfair Display', serif;
             font-size: 2.2rem;
@@ -607,6 +615,11 @@
             /* Botón de borrar del eco con un área táctil suficiente; cabe en el hueco que reserva .entry-open. */
             .entry-delete { top: 0.65rem; width: 2.25rem; height: 2.25rem; }
         }
+
+        /* En los móviles más estrechos las cuatro vistas siguen cabiendo en una línea. */
+        @media (max-width: 380px) {
+            .nav-links { column-gap: 0.55rem; }
+        }
     </style>
 </head>
 <body>
@@ -619,10 +632,10 @@
         </div>
         
         <div class="nav-links">
-            <a href="muro.html" class="nav-link">Muro de Debates</a>
-            <a href="diario.html" class="nav-link active">Diario Íntimo</a>
-            <a href="velo.html" class="nav-link">El Velo</a>
-            <a href="archivo.html" class="nav-link">El Archivo</a>
+            <a href="muro.html" class="nav-link">El Muro.</a>
+            <a href="diario.html" class="nav-link active">El Diario.</a>
+            <a href="velo.html" class="nav-link">El Velo.</a>
+            <a href="archivo.html" class="nav-link">El Archivo.</a>
         </div>
 
         <div class="nav-actions" data-auth-header>
@@ -632,7 +645,7 @@
 
     <main>
         <aside>
-            <h2 class="sidebar-title">Tus Ecos</h2>
+            <h2 class="sidebar-title">Tus Ecos.</h2>
             <ul class="entries-list" id="entriesList" aria-live="polite">
                 <li class="entry-empty">Cargando tus ecos...</li>
             </ul>
@@ -641,7 +654,8 @@
         <section class="editor-area">
             <div class="diary-view" id="editorView">
                 <div class="editor-header">
-                    <h1 class="date-title">Hoy.</h1>
+                    <p class="date-kicker">Hoy</p>
+                    <h1 class="date-title">El Diario.</h1>
                 </div>
                 <form class="diary-form" id="diaryForm">
                     <input class="title-input" id="diaryTitle" type="text" maxlength="50" autocomplete="off" aria-label="Título de la entrada (opcional)" placeholder="Un título para este eco (opcional)">

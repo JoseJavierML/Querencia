@@ -144,7 +144,7 @@ describe('Vista de El Velo: entre entregas', () => {
         await bootPage({ resting: true, lastListening: null });
 
         expect(visibleStates()).toEqual(['emptyState']);
-        expect($('#restHeading').textContent).toBe('El velo descansa');
+        expect($('#restHeading').textContent).toBe('El Velo descansa.');
         expect($('.rest-lede').textContent).toMatch(/no publica cada día, y es a propósito/);
         expect($('#emptyState').textContent).not.toMatch(/mañana/i);
         expect($('#restLast').hidden).toBe(true);
@@ -153,7 +153,7 @@ describe('Vista de El Velo: entre entregas', () => {
         expect(paths.map((link) => link.getAttribute('href')))
             .toEqual(['archivo.html', 'diario.html', 'muro.html']);
         expect(paths.map((link) => link.querySelector('.rest-path-name').textContent))
-            .toEqual(['El Archivo', 'Diario Íntimo', 'Muro de Debates']);
+            .toEqual(['El Archivo.', 'El Diario.', 'El Muro.']);
     });
 
     test('mantiene velada la última pieza si el usuario no la escuchó', async () => {
