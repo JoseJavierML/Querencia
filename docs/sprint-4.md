@@ -24,7 +24,7 @@ No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte 
 | 5 | [#83](https://github.com/JoseJavierML/Querencia/pull/83) | La prueba del Diario admite imports de varias líneas | 33 / 474 |
 | 6 | [#84](https://github.com/JoseJavierML/Querencia/pull/84) | Límite de altas por red (D-48), retirada de `ALLOWED_DOMAINS` (D-47) y documentación al día | 33 / 485 |
 | 7 | [#86](https://github.com/JoseJavierML/Querencia/pull/86) | `GET /api/health` y verificación automática del despliegue (D-49) | 35 / 507 |
-| 8 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | 120 discos nuevos para El Archivo (D-50); la carga en producción se hace aparte | 36 / 518 |
+| 8 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | 120 discos nuevos para El Archivo, cargados en producción: de 31 a 151 (D-50) | 36 / 518 |
 
 ## Decisiones
 

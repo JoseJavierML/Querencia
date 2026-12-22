@@ -191,7 +191,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 ## El Archivo — Discoteca Interactiva
 
-El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella. La ampliación del Sprint 4 añade 120 discos a los 31 que había en producción: serán 151 cuando se ejecute la carga, que está pendiente.
+El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella. La ampliación del Sprint 4 añadió 120 discos a los 31 que había en producción, que ahora tiene 151.
 
 La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), reúne el buscador, la galería, el tocadiscos y el estante de escucha. Un clic en la portada abre la ficha del disco; arrastrarla hasta el plato o pulsar «Poner en el tocadiscos» inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
 
@@ -373,6 +373,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **El Archivo:** elegir el disco que ya suena no lo corta.
 - [x] **Limpieza:** código sin uso retirado y documentación al día.
 - [x] **Despliegue:** `GET /api/health` y verificación automática tras cada despliegue.
-- [x] **Catálogo de El Archivo:** 120 discos nuevos listos para cargar. 36 suites / 518 tests.
-- [ ] **Pendiente:** cargar esos discos en producción, de 31 a 151.
+- [x] **Catálogo de El Archivo:** 120 discos nuevos cargados en producción, de 31 a 151. 36 suites / 518 tests.
 - [ ] **Pendiente:** revisión manual en producción. La lista está en [docs/sprint-4.md](docs/sprint-4.md).

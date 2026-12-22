@@ -1,5 +1,9 @@
 # Cronología
 
+## 2026-12-22 — Catálogo ampliado cargado en producción
+
+Rama `docs/catalogo-cargado-archivo`. `cargarCatalogo.js --aplicar` insertó los 120 discos en producción, sin fallos, y El Archivo pasó de 31 a 151 (D-50). Los 31 anteriores son idénticos a la copia hecha antes de cargar, y una segunda simulación no encontró nada que insertar. Uno de ellos conserva el género «Iberia», con su propio filtro, porque la carga no modifica los discos guardados.
+
 ## 2026-12-22 — Ampliación del catálogo de El Archivo
 
 Pull Request #85, rama `feat/ampliar-catalogo-archivo`. [catalogoVinilos.js](../backend/scripts/catalogoVinilos.js) añade 120 discos de 81 artistas, de 1974 a 2025, en la línea de los que ya había: cante y toque de raíz, rock andaluz, nuevo flamenco, rumba, flamenco y jazz, mestizaje y flamenco actual con pop, rock y electrónica.
@@ -8,7 +12,7 @@ Pull Request #85, rama `feat/ampliar-catalogo-archivo`. [catalogoVinilos.js](../
 - **Carga.** [cargarCatalogo.js](../backend/scripts/cargarCatalogo.js) pide las fichas a iTunes por lotes y no consulta YouTube, porque buscar los discos uno a uno superaría la cuota diaria. Solo inserta los que faltan y no modifica los guardados. Por defecto simula; con `--aplicar` guarda. `npm run seed:vinilos` también la incluye (D-50).
 - **Géneros.** iTunes devuelve en español «Músicas del mundo», «Raíces», «Europa» e «Iberia». Ahora caen en el filtro «Músicas del mundo» en lugar de abrir otros nuevos.
 
-La carga se probó en una MongoDB local con una copia de los 31 discos guardados: entraron los 120, los anteriores no cambiaron y repetirla no añadió nada. La carga en producción, que pasará de 31 a 151 discos, está pendiente.
+La carga se probó en una MongoDB local con una copia de los 31 discos guardados: entraron los 120, los anteriores no cambiaron y repetirla no añadió nada.
 
 La suite suma 1 suite y 11 tests, y queda en 36 suites y 518 tests.
 
