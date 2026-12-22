@@ -1,5 +1,6 @@
 const express = require('express');
 const defaultLogger = require('./logger');
+const { createActionHandler } = require('./adminActions');
 const {
     ArchivoValidationError,
     ArchivoNotFoundError,
@@ -76,21 +77,7 @@ const createCmsRouter = ({
     const router = express.Router();
     router.use(authMiddleware, adminMiddleware);
 
-    // `fallback` es el mensaje si falla algo inesperado; el motivo se queda en el registro.
-    const handle = (fallback, action) => async (req, res) => {
-        try {
-            const { status = 200, body } = await action(req);
-            return res.status(status).json(body);
-        } catch (error) {
-            const known = describeError(error);
-            if (known) {
-                const [status, code, details = {}] = known;
-                return res.status(status).json({ message: error.message, code, ...details });
-            }
-            logger.error(`${req.method} ${req.originalUrl}: ${error.stack || error.message}`);
-            return res.status(500).json({ message: fallback });
-        }
-    };
+    const handle = createActionHandler({ describeError, logger });
 
     // --- El Archivo ---
     router.get('/discos', handle('No se pudo obtener el catálogo', async (req) => {

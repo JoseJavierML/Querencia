@@ -8,7 +8,8 @@ const NAMES = [
     'comprobarAccesoAdmin', 'listarUsuarios', 'listarPistasVelo', 'listarCatalogoArchivo', 'listarDiscosAdmin',
     'obtenerDiscoAdmin', 'crearDiscoAdmin', 'actualizarDiscoAdmin', 'eliminarDiscoAdmin', 'buscarEnItunes',
     'obtenerCalendarioVelo', 'programarDiaVelo', 'moverDiaVelo', 'quitarDiaVelo', 'listarDebatesAdmin',
-    'crearDebateAdmin', 'actualizarDebateAdmin', 'eliminarDebateAdmin'
+    'crearDebateAdmin', 'actualizarDebateAdmin', 'eliminarDebateAdmin', 'obtenerSaludAdmin', 'cerrarSesionesAdmin',
+    'obtenerEnlacesAdmin', 'revisarEnlacesAdmin'
 ];
 jest.mock('./frontend/js/api.js', () => ({ api: {} }));
 jest.mock('./frontend/js/youtubeApi.js', () => ({ loadYouTubeApi: jest.fn() }));
@@ -67,6 +68,23 @@ const drag = async (from, to) => {
 };
 const failure = (status, code, details = {}) => Object.assign(new Error(details.message || 'No se puede'), { status, code, details });
 
+const HEALTH = {
+    checkedAt: '2026-12-23T10:00:00.000Z',
+    sessions: { active: 5, byRole: [{ role: 'admin', sessions: 2, accounts: 1 }, { role: 'usuario', sessions: 3, accounts: 2 }], expired: 0 },
+    limits: { open: 7, blocked: 1, near: 0, counters: [{ kind: 'cuenta', count: 5, max: 5, blocked: true, expiresAt: '2030-01-01T00:00:00.000Z' }] },
+    content: { vinyls: 151, incompleteVinyls: 2, velo: { consecutiveDays: 3, isLow: true, minimumDays: 7 }, debates: { published: 12, scheduled: 1, drafts: 1, nextAt: '2026-12-24T18:00:00.000Z' } },
+    links: null
+};
+const issue = (overrides = {}) => ({
+    vinylId: 'd2', title: 'La Marca', artist: 'Rocío Márquez', link: 'video', level: 'fallo', reason: 'video_no_existe',
+    message: 'El vídeo no existe o se ha borrado', detail: null, edited: false, removed: false, ...overrides
+});
+const auditWith = (issues) => ({
+    running: false,
+    report: { finishedAt: '2026-12-23T10:00:00.000Z', total: 151, videos: 151, covers: 150, failures: issues.length, warnings: 0, unchecked: 0, issues }
+});
+let audit = { running: false, report: null };
+
 let api;
 
 const bootPage = async (hash = '') => {
@@ -82,6 +100,9 @@ const bootPage = async (hash = '') => {
     api.listarCatalogoArchivo.mockResolvedValue({ discos: [disc()] });
     api.obtenerCalendarioVelo.mockResolvedValue(CALENDAR);
     api.listarDebatesAdmin.mockResolvedValue(DEBATES);
+    api.listarUsuarios.mockResolvedValue([{ email: 'ana@uclm.es', role: 'usuario', status: 'activo' }, { email: 'direccion@querencia.es', role: 'admin', status: 'activo' }]);
+    api.obtenerSaludAdmin.mockResolvedValue(HEALTH);
+    api.obtenerEnlacesAdmin.mockResolvedValue(audit);
     require('./frontend/js/admin.js');
     await flush();
 };
@@ -364,4 +385,86 @@ describe('Debates', () => {
 
         expect(api.eliminarDebateAdmin).toHaveBeenCalledWith('b1');
     });
+});
+
+describe('Salud', () => {
+    afterEach(() => { audit = { running: false, report: null }; });
+
+    test('enseña los recuentos y solo los pide al abrir la sección', async () => {
+        await bootPage();
+        expect(api.obtenerSaludAdmin).not.toHaveBeenCalled();
+        await click('#tabSalud');
+
+        expect(text('#sessionFacts')).toBe('5sesiones abiertas2de 1 administrador3de 2 oyentes0caducadas por borrar');
+        expect(text('#limitList')).toContain('Inicio de sesión en una cuenta: 5 de 5. Se libera en');
+        expect(text('#contentFacts')).toContain('Conviene tener al menos 7');
+        expect(text('#linksState')).toBe('Todavía no se ha hecho ninguna revisión.');
+    });
+
+    test('si falla una parte, las demás se ven', async () => {
+        await bootPage();
+        api.obtenerSaludAdmin.mockResolvedValue({ ...HEALTH, sessions: null });
+        await click('#tabSalud');
+
+        expect(text('#sessionFacts')).toBe('No se ha podido consultar.');
+        expect(text('#contentFacts')).toContain('151');
+    });
+
+    test('la pestaña avisa de los enlaces que fallan y «Editar disco» abre su ficha', async () => {
+        audit = auditWith([issue(), issue({ vinylId: 'd1', title: '<b>Otro</b>', level: 'aviso', reason: 'video_otro_titulo', message: 'El vídeo tiene otro título', detail: 'Luz De Luna' }), issue({ vinylId: 'd9', removed: true })]);
+        await bootPage();
+        expect($('#saludTabBadge').hidden).toBe(false);
+        await click('#tabSalud');
+
+        const rows = $$('#linksList .content-row');
+        expect(rows.map((row) => row.querySelector('.tag').textContent)).toEqual(['Falla', 'Por revisar', 'Falla']);
+        expect(rows[1].textContent).toContain('<b>Otro</b>');
+        expect(rows[1].textContent).toContain('El vídeo tiene otro título: «Luz De Luna».');
+        expect(rows[2].querySelector('button')).toBeNull();
+        await click(rows[0].querySelector('button'));
+
+        expect([$('#panelArchivo').hidden, $('#discEditor').hidden, $('#discTitle').value]).toEqual([false, false, 'La Marca']);
+    });
+
+    test('un disco corregido después de la revisión no mantiene el aviso', async () => {
+        audit = auditWith([issue({ edited: true })]);
+        await bootPage('#salud');
+
+        expect($('#saludTabBadge').hidden).toBe(true);
+        expect(text('#linksList')).toContain('Editado después de esta revisión.');
+    });
+
+    test('lanza la revisión y muestra el resultado o el motivo del error', async () => {
+        await bootPage('#salud');
+        api.revisarEnlacesAdmin.mockResolvedValue(auditWith([issue()]));
+        await click('#linksReviewBtn');
+        expect([text('#adminToast'), $$('#linksList .content-row').length, $('#linksReviewBtn').disabled]).toEqual(['1 enlace falla.', 1, false]);
+
+        api.revisarEnlacesAdmin.mockRejectedValue(failure(409, 'AUDIT_RUNNING', { message: 'Ya hay una revisión en marcha' }));
+        await click('#linksReviewBtn');
+        expect([text('#linksState'), $('#linksState').hidden, $$('#linksList .content-row').length]).toEqual(['Ya hay una revisión en marcha', false, 1]);
+    });
+
+    test('cerrar las sesiones de una cuenta pide confirmación', async () => {
+        await bootPage('#salud');
+        api.cerrarSesionesAdmin.mockResolvedValue({ cerradas: 3 });
+        $('#sessionAccount').value = 'ana@uclm.es';
+        await submit('#sessionForm');
+
+        expect(text('#confirmText')).toContain('ana@uclm.es');
+        expect(api.cerrarSesionesAdmin).not.toHaveBeenCalled();
+        await click('#confirmAcceptBtn');
+
+        expect(api.cerrarSesionesAdmin).toHaveBeenCalledWith({ alcance: 'cuenta', email: 'ana@uclm.es' });
+        expect(text('#adminToast')).toBe('3 sesiones cerradas.');
+        expect(api.obtenerSaludAdmin).toHaveBeenCalledTimes(2);
+    });
+
+    test.each([['2026-12-23T10:00:30.000Z', '1 min'], ['2026-12-23T10:12:00.000Z', '12 min'], ['2026-12-23T13:05:00.000Z', '3 h 5 min'], ['2026-12-23T12:00:00.000Z', '2 h']])(
+        'hasta %s faltan %s',
+        (date, expected) => {
+            const { formatRemaining } = require('./frontend/js/adminHealth.js');
+            expect(formatRemaining(date, Date.parse('2026-12-23T10:00:00.000Z'))).toBe(expected);
+        }
+    );
 });

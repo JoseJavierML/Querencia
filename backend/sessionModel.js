@@ -33,10 +33,30 @@ const SessionRepository = {
         return deletedCount;
     },
 
-    deleteByEmailKey: async (emailKey) => {
-        const { deletedCount } = await Session.deleteMany({ emailKey });
+    // `exceptTokenHash` conserva una sesión: la de quien está cerrando las demás.
+    deleteByEmailKey: async (emailKey, { exceptTokenHash = null } = {}) => {
+        const { deletedCount } = await Session.deleteMany({
+            emailKey,
+            ...(exceptTokenHash ? { tokenHash: { $ne: exceptTokenHash } } : {})
+        });
         return deletedCount;
-    }
+    },
+
+    deleteExpired: async (now) => {
+        const { deletedCount } = await Session.deleteMany({ expiresAt: { $lte: now } });
+        return deletedCount;
+    },
+
+    countExpired: async (now) => Session.countDocuments({ expiresAt: { $lte: now } }),
+
+    // Sesiones abiertas y cuentas distintas de cada rol. Los correos no salen de la consulta.
+    countActiveByRole: async (now) => Session.aggregate([
+        { $match: { expiresAt: { $gt: now } } },
+        { $group: { _id: { role: '$role', emailKey: '$emailKey' }, sessions: { $sum: 1 } } },
+        { $group: { _id: '$_id.role', sessions: { $sum: '$sessions' }, accounts: { $sum: 1 } } },
+        { $project: { _id: 0, role: '$_id', sessions: 1, accounts: 1 } },
+        { $sort: { role: 1 } }
+    ])
 };
 
 module.exports = { Session, SessionRepository };

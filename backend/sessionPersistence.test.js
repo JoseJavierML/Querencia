@@ -175,6 +175,51 @@ describe('Sesiones en MongoDB', () => {
         expect(await sessionStatus(admin)).toBe(200);
     });
 
+    test('el panel de salud cuenta las sesiones por rol y no enseña correos, tokens ni hashes', async () => {
+        await login('ana@uclm.es');
+        await login('ana@uclm.es');
+        const admin = await login('admin@uclm.es');
+        const listener = await login('ana@uclm.es');
+
+        expect((await request('/admin/salud', { token: listener })).status).toBe(403);
+        const { status, body } = await request('/admin/salud', { token: admin });
+        expect(status).toBe(200);
+        expect(body.sessions).toEqual({
+            active: 4,
+            byRole: [{ role: 'admin', sessions: 1, accounts: 1 }, { role: 'usuario', sessions: 3, accounts: 1 }],
+            expired: 0
+        });
+        const hashes = (await Session.find().lean()).map(({ tokenHash }) => tokenHash);
+        [admin, listener, '@', ...hashes].forEach((secret) => expect(JSON.stringify(body)).not.toContain(secret));
+    });
+
+    test('desde el panel se cierran las demás sesiones propias y las de otra cuenta', async () => {
+        const close = (token, body) => request('/admin/salud/sesiones/cerrar', { method: 'POST', token, body });
+        const phone = await login('ana@uclm.es');
+        const laptop = await login('admin@uclm.es');
+        const admin = await login('admin@uclm.es');
+
+        expect(await close(phone, { alcance: 'cuenta', email: 'admin@uclm.es' })).toMatchObject({ status: 403 });
+        expect((await close(admin, { alcance: 'propias' })).body).toEqual({ cerradas: 1 });
+        expect([await sessionStatus(laptop), await sessionStatus(admin), await sessionStatus(phone)]).toEqual([401, 200, 200]);
+        expect((await close(admin, { alcance: 'cuenta', email: ' Ana@uclm.es ' })).body).toEqual({ cerradas: 1 });
+        expect(await sessionStatus(phone)).toBe(401);
+    });
+
+    test('borra las sesiones caducadas que MongoDB aún no ha retirado', async () => {
+        const expired = await login('ana@uclm.es');
+        const admin = await login('admin@uclm.es');
+        await Session.updateOne({ email: 'ana@uclm.es' }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+
+        expect(await sessionStatus(expired)).toBe(401);
+        const { status, body } = await request('/admin/salud/sesiones/cerrar', { method: 'POST', token: admin, body: { alcance: 'caducadas' } });
+        expect(status).toBe(200);
+        // El índice TTL puede adelantarse: lo que importa es que no quede ninguna.
+        expect(body.cerradas).toBeLessThanOrEqual(1);
+        expect(await Session.countDocuments()).toBe(1);
+        expect(await sessionStatus(admin)).toBe(200);
+    });
+
     test('la sesión sigue abierta tras reiniciar el servidor', async () => {
         const token = await login('ana@uclm.es');
 

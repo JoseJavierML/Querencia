@@ -802,7 +802,7 @@
     <main>
         <header class="page-header">
             <h1>Administración.</h1>
-            <p class="subtitle">Oyentes, discos, calendario y debates, en un solo lugar.</p>
+            <p class="subtitle">Oyentes, discos, calendario, debates y salud, en un solo lugar.</p>
         </header>
 
         <section id="adminGate" class="admin-notice" role="alert" hidden>
@@ -836,6 +836,7 @@
                 <button type="button" role="tab" id="tabArchivo" data-tab="archivo" aria-controls="panelArchivo" aria-selected="false" tabindex="-1">El Archivo</button>
                 <button type="button" role="tab" id="tabVelo" data-tab="velo" aria-controls="panelVelo" aria-selected="false" tabindex="-1">El Velo <span id="veloTabBadge" class="tab-badge" role="img" aria-label="Faltan días por programar" hidden>!</span></button>
                 <button type="button" role="tab" id="tabMuro" data-tab="muro" aria-controls="panelMuro" aria-selected="false" tabindex="-1">El Muro</button>
+                <button type="button" role="tab" id="tabSalud" data-tab="salud" aria-controls="panelSalud" aria-selected="false" tabindex="-1">Salud <span id="saludTabBadge" class="tab-badge" role="img" aria-label="Hay enlaces que fallan" hidden>!</span></button>
             </div>
 
             <div id="panelOyentes" class="admin-panel" role="tabpanel" aria-labelledby="tabOyentes">
@@ -1127,6 +1128,74 @@
                     </div>
                     <p id="debatesState" class="panel-state" role="status">Cargando los debates…</p>
                     <ul id="debatesList" class="content-list" aria-labelledby="debatesTitle"></ul>
+                </div>
+            </section>
+            </div>
+
+            <div id="panelSalud" class="admin-panel" role="tabpanel" aria-labelledby="tabSalud" hidden>
+            <section class="admin-section" aria-labelledby="healthTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="healthTitle">Salud.</h2>
+                        <p>Cómo va la aplicación ahora mismo.</p>
+                    </div>
+                    <span id="healthChecked" class="pill" role="status">Cargando…</span>
+                </div>
+
+                <div class="health-grid">
+                    <section class="panel health-card" aria-labelledby="sessionsTitle">
+                        <h3 id="sessionsTitle">Sesiones.</h3>
+                        <ul id="sessionFacts" class="fact-list"></ul>
+                        <div class="health-actions">
+                            <button type="button" id="sessionsOwnBtn" class="btn-action">Cerrar mis otras sesiones</button>
+                            <button type="button" id="sessionsExpiredBtn" class="btn-action">Borrar las caducadas</button>
+                        </div>
+                        <form id="sessionForm" class="admin-form">
+                            <label for="sessionAccount">
+                                Cerrar las de una cuenta
+                                <select id="sessionAccount" required>
+                                    <option value="">Elige una cuenta</option>
+                                </select>
+                            </label>
+                            <div class="health-actions">
+                                <button type="submit" id="sessionsAccountBtn" class="btn-action is-danger">Cerrar sus sesiones</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="panel health-card" aria-labelledby="limitsTitle">
+                        <h3 id="limitsTitle">Límites de acceso.</h3>
+                        <ul id="limitFacts" class="fact-list"></ul>
+                        <ul id="limitList" class="limit-list" aria-label="Contadores bloqueados o cerca del límite"></ul>
+                        <p class="queue-hint">Los contadores no guardan ni el correo ni la IP: no se puede saber de quién son.</p>
+                    </section>
+
+                    <section class="panel health-card" aria-labelledby="contentTitle">
+                        <h3 id="contentTitle">Contenido.</h3>
+                        <ul id="contentFacts" class="fact-list"></ul>
+                        <div class="health-actions">
+                            <button type="button" id="healthRefreshBtn" class="btn-action">Actualizar los datos</button>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="admin-section" aria-labelledby="linksTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="linksTitle">Enlaces.</h2>
+                        <p>Vídeos y portadas de El Archivo que ya no responden o conviene mirar.</p>
+                    </div>
+                    <span id="linksChecked" class="pill">Cargando…</span>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-toolbar toolbar-row links-toolbar">
+                        <p id="linksSummary"></p>
+                        <button type="button" id="linksReviewBtn" class="btn-primary">Revisar ahora</button>
+                    </div>
+                    <p id="linksState" class="panel-state" role="status">Cargando la última revisión…</p>
+                    <ul id="linksList" class="content-list" aria-labelledby="linksTitle"></ul>
                 </div>
             </section>
             </div>

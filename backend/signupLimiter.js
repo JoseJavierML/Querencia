@@ -23,6 +23,7 @@ const createSignupLimiter = ({ attemptRepository, now = () => new Date() }) => {
         const key = signupKey(ip);
         // El alta se anota antes de crear la cuenta: una ráfaga simultánea tampoco supera el límite.
         const signups = await attemptRepository.hit(key, {
+            kind: 'registro',
             now: startedAt,
             expiresAt: new Date(startedAt.getTime() + SIGNUP_WINDOW_MS)
         });

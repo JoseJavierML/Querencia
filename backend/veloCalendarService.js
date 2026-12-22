@@ -69,7 +69,8 @@ const createVeloCalendarService = ({
         return date;
     };
 
-    const getCoverage = async (today) => {
+    /** Días programados a partir de mañana y si hace falta seguir programando. */
+    const getCoverage = async (today = getToday()) => {
         const keys = new Set((await veloRepository.findReleaseDatesFrom(today)).map(toDateKey));
         let consecutiveDays = 0;
         while (keys.has(toDateKey(addDays(today, consecutiveDays + 1)))) {
@@ -251,7 +252,7 @@ const createVeloCalendarService = ({
         ...(vinyl.youtubeVideoId ? { audioUrl: buildWatchUrl(vinyl.youtubeVideoId) } : {})
     });
 
-    return { getMonth, assignVinyl, moveTrack, removeTrack, syncVinyl };
+    return { getMonth, getCoverage, assignVinyl, moveTrack, removeTrack, syncVinyl };
 };
 
 module.exports = {

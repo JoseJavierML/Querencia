@@ -182,6 +182,18 @@ export const api = {
 
     eliminarDebateAdmin: (id) => fetchAPI(`/admin/debates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+    obtenerSaludAdmin: () => fetchAPI('/admin/salud', { method: 'GET' }),
+
+    /** `alcance`: `caducadas`, `propias` (menos la actual) o `cuenta`, con su `email`. */
+    cerrarSesionesAdmin: ({ alcance, email }) => fetchAPI('/admin/salud/sesiones/cerrar', {
+        method: 'POST',
+        body: JSON.stringify({ alcance, email })
+    }),
+
+    obtenerEnlacesAdmin: () => fetchAPI('/admin/salud/enlaces', { method: 'GET' }),
+
+    revisarEnlacesAdmin: () => fetchAPI('/admin/salud/enlaces/revisar', { method: 'POST' }),
+
     listarCatalogoArchivo: ({ genre, artist } = {}) => {
         const params = new URLSearchParams();
         if (genre) params.set('genero', genre);
