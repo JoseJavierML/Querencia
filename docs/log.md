@@ -1,5 +1,16 @@
 # Cronología
 
+## 2026-12-22 — Límite de altas y limpieza del Sprint 4
+
+Rama `chore/limpieza-sprint-4`.
+
+- **Registro.** `POST /api/registro` admite 50 altas por red cada 24 horas y después responde `429`, con [signupLimiter.js](../backend/signupLimiter.js) (D-48). Usa los contadores y la IP del límite de acceso.
+- **Dominios.** Se retiran `ALLOWED_DOMAINS`, `domainLogic.js` con su prueba y `POST /api/prueba/dominio`, que el registro nunca usó (D-47).
+- **Vinilos.** `npm run seed:vinilos` deja de exigir `LASTFM_API_KEY`: la ficha sale de iTunes, que no necesita clave.
+- **Documentación.** El `README.md` y [procesos.md](procesos.md) describían los cajones de El Archivo, que se sustituyeron en el Sprint 3 (D-35). También se corrigen las respuestas de El Velo, los datos antiguos de integración continua y los recuentos.
+
+La retirada de `domainLogic.test.js` resta 1 suite y 4 tests, y el límite de altas suma 1 suite y 15 tests. La suite queda en 33 suites y 485 tests.
+
 ## 2026-12-22 — La prueba del Diario admite imports de varias líneas
 
 Rama `test/diario-imports`, a partir del comentario de `JoseManuelR2` en el PR #61. [diarioFrontend.test.js](../backend/diarioFrontend.test.js) quitaba los `import` de `diario.js` línea a línea, así que uno repartido en varias dejaba código suelto y un error poco claro. Ahora los quita enteros, conserva la numeración de las líneas y, si encuentra uno que no reconoce, falla indicando cuál es. No cambia el código de la aplicación.

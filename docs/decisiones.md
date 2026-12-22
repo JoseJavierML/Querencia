@@ -385,6 +385,24 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 
 **Por qué:** sin límite se podían probar contraseñas de forma indefinida. Los contadores van a MongoDB por lo mismo que las sesiones (D-45): en memoria se perderían con cada despliegue y cada instancia llevaría su cuenta. El intento se suma antes de comprobar la contraseña, en una sola operación, para que una ráfaga simultánea no se cuele. El límite por red es mucho más alto porque en la universidad muchas personas comparten IP. Las IPv6 se agrupan por su prefijo `/64`, que es lo que controla cada usuario. App Engine conserva el `X-Forwarded-For` que envía el cliente y añade sus entradas al final: con `trust proxy` en `true`, Express leería la primera, que se puede inventar. Por eso se usa la cabecera que escribe la propia plataforma y `trust proxy` queda en 2 saltos como respaldo. La web y la API comparten origen (D-11), así que restringir CORS no le afecta.
 
-**Limitaciones:** un ataque repartido entre muchas redes contra una sola cuenta no se bloquea. Un límite global por cuenta lo evitaría, pero permitiría que cualquiera dejara fuera a otra persona a propósito. El registro no tiene límite.
+**Limitaciones:** un ataque repartido entre muchas redes contra una sola cuenta no se bloquea. Un límite global por cuenta lo evitaría, pero permitiría que cualquiera dejara fuera a otra persona a propósito. El registro tiene su propio límite (D-48).
 
 **Estado:** vigente desde el Sprint 4 ([PR #81](https://github.com/JoseJavierML/Querencia/pull/81)). La base guarda un hash de cada clave, nunca la IP ni el correo. Cubierto por `loginLimiter.test.js`, `loginAttemptModel.test.js` y `accessSecurity.test.js`.
+
+## D-47 — Registro abierto, sin filtro por dominio de correo
+
+**Qué se decidió:** mantener el registro abierto a cualquier correo y retirar la variable `ALLOWED_DOMAINS`, `domainLogic.js` con su prueba y la ruta `POST /api/prueba/dominio`.
+
+**Por qué:** ese código venía de la prueba técnica del Sprint 1 (PR #34) y solo lo usaba su propia ruta. El registro nunca aplicó el filtro, aunque el `README.md` presentaba la variable como obligatoria. Antes de retirarlo se comprobó que no aparece en la especificación, en el frontend ni en la configuración del despliegue. Dejarlo mantenía una ruta pública sin uso y una documentación que no describía la aplicación.
+
+**Estado:** vigente desde el Sprint 4. El código sigue en el historial (`129fa70`). Si alguien conserva `ALLOWED_DOMAINS` en su `backend/.env`, puede borrarla: no tiene efecto.
+
+## D-48 — Límite de 50 altas por red cada 24 horas
+
+**Qué se decidió:** `POST /api/registro` admite 50 altas por red cada 24 horas y después responde `429`, con `Retry-After` y `code: 'TOO_MANY_SIGNUPS'`, sin crear la cuenta ni enviar el correo. [signupLimiter.js](../backend/signupLimiter.js) usa los contadores de `loginattempts` y la IP de [clientIp.js](../backend/clientIp.js), igual que el inicio de sesión (D-46), pero con una clave distinta: agotar las altas no impide entrar.
+
+**Por qué:** el registro es abierto (D-47) y cada alta envía un correo de verificación. Gmail admite 500 correos al día por cuenta, así que sin límite cualquiera podría agotar la cuota y dejar sin registro a los demás. Con 50, una clase entera puede registrarse desde la misma red y una sola red no se acerca a la cuota. Solo cuentan las altas que terminan en una cuenta nueva: un correo ya registrado, un error interno o un correo que no se pudo enviar devuelven su hueco. El alta se anota antes de crear la cuenta, para que una ráfaga simultánea no supere el límite.
+
+**Limitaciones:** un ataque repartido entre muchas redes no se bloquea y podría agotar la cuota de correo. Quien comparta una red que ya ha llegado al límite tiene que esperar o entrar con Google, que no envía correo. Los contadores están en MongoDB, no en memoria, así que un despliegue no los reinicia.
+
+**Estado:** vigente desde el Sprint 4. Cubierto por `signupLimiter.test.js` y `accessSecurity.test.js`.

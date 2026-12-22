@@ -13,6 +13,7 @@ const { SessionRepository } = require('./sessionModel');
 const { createSessionService } = require('./sessionService');
 const { LoginAttemptRepository } = require('./loginAttemptModel');
 const { createLoginLimiter } = require('./loginLimiter');
+const { createSignupLimiter } = require('./signupLimiter');
 const { getClientIp, isAppEngine } = require('./clientIp');
 const isAdminMiddleware = require('./adminMiddleware');
 const connectDB = require('./database.js');
@@ -20,7 +21,6 @@ const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const crypto = require('crypto');
 const { sendVerificationEmail } = require('./mailer');
-const { verificarDominio } = require('./domainLogic.js');
 const { HttpError } = require('./httpErrors');
 const { escapeHtml, serializeForInlineScript } = require('./htmlUtils');
 const { DiaryRepository } = require('./diaryModel');
@@ -48,6 +48,7 @@ const googleOAuthConfigured = Boolean(
 const sessionService = createSessionService({ sessionRepository: SessionRepository });
 const authMiddleware = createAuthMiddleware({ sessionService });
 const loginLimiter = createLoginLimiter({ attemptRepository: LoginAttemptRepository });
+const signupLimiter = createSignupLimiter({ attemptRepository: LoginAttemptRepository });
 
 const diaryService = createDiaryService({
     diaryRepository: DiaryRepository,
@@ -190,7 +191,18 @@ app.post('/api/registro', async (req, res) => {
         return res.status(400).json({ message: 'El correo no tiene un formato válido' });
     }
 
+    let signup;
     try {
+        signup = await signupLimiter.begin({ ip: getClientIp(req) });
+        if (signup.blocked) {
+            const hours = Math.ceil(signup.retryAfterSeconds / 3600);
+            logger.warn('Registro bloqueado por exceso de altas desde una misma red');
+            return res.status(429).set('Retry-After', String(signup.retryAfterSeconds)).json({
+                message: `Demasiadas cuentas nuevas desde esta red. Vuelve a probar en ${hours} ${hours === 1 ? 'hora' : 'horas'}.`,
+                code: 'TOO_MANY_SIGNUPS'
+            });
+        }
+
         const verificationToken = crypto.randomBytes(20).toString('hex');
         const nuevoUsuario = await userModel.create(normalizedEmail, password, verificationToken);
 
@@ -203,6 +215,7 @@ app.post('/api/registro', async (req, res) => {
             } catch (cleanupError) {
                 logger.error(`No se pudo revertir el registro de ${normalizedEmail}: ${cleanupError.message}`);
             }
+            await signup.discard().catch(() => {});
             return res.status(503).json({
                 message: 'No se pudo enviar el correo de verificación. Inténtalo de nuevo en unos minutos.'
             });
@@ -213,6 +226,9 @@ app.post('/api/registro', async (req, res) => {
             user: { email: nuevoUsuario.email, role: nuevoUsuario.role }
         });
     } catch (error) {
+        // Sin cuenta nueva no se envía ningún correo, así que no cuenta para el límite.
+        await signup?.discard().catch(() => {});
+
         if (error.code === 'EMAIL_ALREADY_REGISTERED') {
             return res.status(409).json({ message: error.message });
         }
@@ -293,21 +309,6 @@ app.get('/api/session', authMiddleware, (req, res) => {
         authenticated: true,
         user: req.user
     });
-});
-
-app.post('/api/prueba/dominio', (req, res) => {
-    const { email } = req.body || {};
-
-    if (email === undefined || typeof email !== 'string') {
-        return res.status(400).json({ error: 'El campo email es obligatorio y debe ser texto.' });
-    }
-
-    if (!email.includes('@')) {
-        return res.status(400).json({ error: 'El email debe contener un carácter @' });
-    }
-
-    const isPermitido = verificarDominio(email);
-    return res.status(200).json({ permitido: isPermitido });
 });
 
 app.use((req, res) => {

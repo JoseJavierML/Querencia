@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+// Contadores del inicio de sesión (loginLimiter.js) y de las altas (signupLimiter.js).
 const loginAttemptSchema = new mongoose.Schema(
     {
         // Hash de la clave: la base no guarda ni la IP ni el correo.
