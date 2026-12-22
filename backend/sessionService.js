@@ -51,12 +51,30 @@ const createSessionService = ({ sessionRepository, now = () => new Date() }) => 
         return sessionRepository.deleteByTokenHash(hashToken(token));
     };
 
-    const closeAllFor = async (email) => {
+    /** Cierra las sesiones de una cuenta. `exceptToken` conserva la que lo pide, si es suya. */
+    const closeAllFor = async (email, { exceptToken = null } = {}) => {
         const emailKey = normalizeEmail(email);
-        return emailKey ? sessionRepository.deleteByEmailKey(emailKey) : 0;
+        if (!emailKey) {
+            return 0;
+        }
+        return isValidToken(exceptToken)
+            ? sessionRepository.deleteByEmailKey(emailKey, { exceptTokenHash: hashToken(exceptToken) })
+            : sessionRepository.deleteByEmailKey(emailKey);
     };
 
-    return { create, findUser, close, closeAllFor };
+    const closeExpired = async () => sessionRepository.deleteExpired(now());
+
+    /** Recuento de sesiones abiertas, sin datos de las cuentas. */
+    const getSummary = async () => {
+        const time = now();
+        const [byRole, expired] = await Promise.all([
+            sessionRepository.countActiveByRole(time),
+            sessionRepository.countExpired(time)
+        ]);
+        return { active: byRole.reduce((total, { sessions }) => total + sessions, 0), byRole, expired };
+    };
+
+    return { create, findUser, close, closeAllFor, closeExpired, getSummary };
 };
 
 module.exports = {

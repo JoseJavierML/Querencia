@@ -376,6 +376,29 @@
 
 .preview-vinyl { margin-top: 0.9rem; color: var(--gold-light); font-family: 'Lora', serif; font-size: 0.88rem; font-style: italic; }
 
+/* --- Salud --- */
+.health-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; }
+.health-card { padding: 1.5rem 1.6rem; }
+.health-card h3 { margin-bottom: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 400; }
+.health-card .admin-form { margin: 1.2rem 0 0; padding: 0; }
+.health-card .btn-action { min-height: 2.2rem; }
+.health-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+
+.fact-list,
+.limit-list { list-style: none; font-family: 'Lora', serif; font-size: 0.92rem; line-height: 1.5; color: var(--text-muted); }
+.fact-list li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); align-items: baseline; gap: 0.7rem; padding: 0.3rem 0; }
+.fact-list li.is-error { display: block; color: var(--danger); }
+.fact-list strong { color: var(--gold-light); font-size: 1.25rem; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.limit-list li { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.5rem 0; border-top: 1px solid rgba(255, 255, 255, 0.04); }
+.limit-list .tag { flex: 0 0 auto; }
+.limit-list:not(:empty) { margin-top: 0.8rem; }
+
+.tag.tag-failure { color: #ff9b9b; border-color: rgba(255, 107, 107, 0.35); background: rgba(255, 107, 107, 0.07); }
+.issue-reason { display: block; margin-top: 0.3rem; font-size: 0.9rem; color: rgba(244, 244, 245, 0.78); overflow-wrap: anywhere; }
+.link-issue { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
+.link-issue > .tag { justify-self: start; }
+.links-toolbar p { flex: 1 1 16rem; font-family: 'Lora', serif; font-size: 0.95rem; font-style: italic; color: var(--text-muted); }
+
 /* Sin ratón no se puede arrastrar: se programa pulsando el día. */
 @media (max-width: 900px), (hover: none) {
     .calendar-layout { grid-template-columns: minmax(0, 1fr); }
@@ -388,6 +411,7 @@
     /* La cabecera fija ocupa aquí tres líneas. */
     .admin-editor { scroll-margin-top: 12rem; }
     .store-results { grid-template-columns: minmax(0, 1fr); }
+    .health-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -397,6 +421,9 @@
     .content-row { grid-template-columns: auto minmax(0, 1fr); padding: 0.9rem 1.1rem; }
     .content-row > :last-child { grid-column: 2; justify-self: start; }
     .row-actions { justify-content: flex-start; }
+    .link-issue { grid-template-columns: minmax(0, 1fr); }
+    .link-issue > :last-child { grid-column: 1; }
+    .health-card { padding: 1.3rem 1.1rem; }
     .store-form { grid-template-columns: minmax(0, 1fr) auto; }
     .store-form label:first-child { grid-column: 1 / -1; }
     .toolbar-row .search-box { flex-basis: 100%; max-width: none; }

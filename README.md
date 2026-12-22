@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas y lleva la gestión de los contenidos al panel de administración. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **45 suites y 761 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración y revisa sus vídeos y portadas. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **51 suites y 849 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 45 suites y 761 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 51 suites y 849 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -295,16 +295,23 @@ La primera llamada consulta iTunes y YouTube y guarda la ficha. Una segunda llam
 
 ## Panel de administración
 
-`admin.html` está reservado a las cuentas con rol `admin` y tiene cuatro secciones (D-55):
+`admin.html` está reservado a las cuentas con rol `admin` y tiene cinco secciones (D-55, D-56):
 
 - **Oyentes.** Cuentas registradas, con su rol y su verificación.
 - **El Archivo.** Alta, edición y borrado de discos. El buscador de iTunes rellena el formulario y el vídeo de YouTube se prueba antes de guardar. «Por completar» reúne las fichas a las que les falta algo o cuyo género no es un filtro de la galería.
 - **El Velo.** Calendario mensual. Los discos se arrastran a un día o se eligen al pulsarlo. Avisa si quedan menos de 7 días seguidos programados.
 - **El Muro.** Debates en borrador, programados y publicados, con vista previa. Las horas son de Madrid.
+- **Salud.** Sesiones abiertas, límites de acceso, estado del contenido y revisión de enlaces. «Revisar ahora» comprueba los vídeos de YouTube y las portadas de todos los discos, y cada incidencia lleva a la ficha que hay que corregir.
 
 Las rutas están bajo `/api/admin` y el servidor comprueba el rol en todas. La tabla completa está en [docs/arquitectura.md](docs/arquitectura.md#gestión-de-contenidos).
 
 No se pueden cambiar los días pasados de El Velo ni una pista que ya tenga reflexiones. No hay historial de cambios: un disco o un debate borrado solo se recupera de una copia de la base de datos.
+
+### Revisión semanal de enlaces
+
+El workflow [vigilar-enlaces.yml](.github/workflows/vigilar-enlaces.yml) comprueba cada lunes que los vídeos y las portadas de los 120 discos del catálogo del repositorio siguen disponibles. También se puede lanzar a mano desde la pestaña Actions. No usa secretos ni toca producción, y deja el resultado en el resumen de la ejecución. Si un enlace falla, queda en rojo y dice qué disco hay que corregir en el panel.
+
+Los discos que solo están en la base de datos se revisan desde la sección Salud. En local, `node backend/scripts/vigilarEnlaces.js` hace la misma comprobación que el workflow.
 
 ## Sprint 3: refactor y mejoras
 
@@ -331,7 +338,7 @@ cd backend
 npm test
 ```
 
-Resultado: 45 suites, 761 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 51 suites, 849 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -400,4 +407,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Privacidad de El Muro:** la API pública devuelve el alias del autor y nunca su correo.
 - [x] **Contenido hasta el 15/01/2027:** 9 debates nuevos en El Muro y una pista diaria en El Velo, cargados en producción. 38 suites / 550 tests.
 - [x] **Panel editorial:** discos, calendario de El Velo y debates programados desde `admin.html`. 45 suites / 761 tests.
+- [x] **Salud y enlaces:** estado de la aplicación en el panel y revisión semanal de vídeos y portadas. 51 suites / 849 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

@@ -1,5 +1,21 @@
 # Cronología
 
+## 2026-12-23 — Salud operativa y revisión de enlaces
+
+Pull Request #93, rama `feat/vigilante-enlaces-salud`. El panel tiene una quinta sección, Salud (D-56).
+
+- **Sesiones.** Cuántas hay abiertas y de qué rol. Se pueden borrar las caducadas, cerrar las propias menos la actual y cerrar todas las de una cuenta.
+- **Límites de acceso.** Bloqueos activos, contadores cerca del límite y cuánto les queda, sin decir de quién son.
+- **Contenido.** Discos, días seguidos programados en El Velo, borradores y debates programados.
+- **Enlaces.** «Revisar ahora» comprueba los vídeos y las portadas de todos los discos, guarda el último informe y lleva de cada incidencia a su ficha.
+- **Tarea semanal.** Un workflow revisa cada lunes el catálogo del repositorio, sin secretos ni acceso a producción.
+
+La primera revisión de producción, en solo lectura, no encontró ningún enlace caído entre los 151 vídeos y las 150 portadas. Los tres avisos son los discos que ya se conocían: «Lágrimas Negras», «La Marca» y «El primer rayo de luz (Tangos)». Los 120 discos del repositorio tampoco dieron ninguna incidencia.
+
+La sección se revisó en local a 1440, 390 y 360 px, con un vídeo y una portada rotos a propósito en la base de pruebas y con un bloqueo provocado por seis intentos fallidos. Falta verla en producción con una cuenta de administrador.
+
+Se añaden 6 suites y 88 tests. La suite queda en 51 suites y 849 tests.
+
 ## 2026-12-23 — Discos, calendario y debates desde el panel
 
 Pull Request #92, rama `feat/cms-editorial`. `admin.html` pasa a tener cuatro secciones: Oyentes, El Archivo, El Velo y El Muro. El contenido se crea, corrige y programa ahí, sin scripts (D-55).

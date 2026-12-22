@@ -9,7 +9,7 @@ timestamp: 2026-12-22
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo y la gestión de contenidos desde el panel. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo y la gestión de contenidos y la salud operativa desde el panel. Faltan la revisión manual en producción y el cierre.
 
 Empezó reforzando la aplicación que ya había y después amplió el panel de administración. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -29,6 +29,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 10 | [#89](https://github.com/JoseJavierML/Querencia/pull/89) | La API de El Muro devuelve el alias del autor y nunca su correo (D-53) | 37 / 539 |
 | 11 | [#90](https://github.com/JoseJavierML/Querencia/pull/90) | 9 debates nuevos para El Muro y una pista diaria para El Velo hasta el 15/01/2027, cargados en producción (D-54) | 38 / 550 |
 | 12 | [#92](https://github.com/JoseJavierML/Querencia/pull/92) | Discos de El Archivo, calendario de El Velo y debates de El Muro desde el panel (D-55) | 45 / 761 |
+| 13 | [#93](https://github.com/JoseJavierML/Querencia/pull/93) | Salud operativa en el panel y revisión semanal de vídeos y portadas (D-56) | 51 / 849 |
 
 ## Decisiones
 
@@ -45,6 +46,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-53:** la API de El Muro devuelve el alias del autor y nunca su correo.
 - **D-54:** 9 debates nuevos en El Muro y una pista diaria en El Velo del 22/12/2026 al 15/01/2027.
 - **D-55:** los discos, el calendario de El Velo y los debates se gestionan desde el panel, sin scripts.
+- **D-56:** el panel enseña sesiones, límites de acceso y contenido, y revisa los vídeos y las portadas. Una tarea semanal revisa el catálogo del repositorio.
 
 ## Protección de `main`
 
@@ -76,12 +78,14 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - [ ] Repetir lo básico en un móvil, incluida la navegación en una línea.
 - [ ] Abrir el panel con una cuenta de administrador y corregir los tres discos pendientes: «Lágrimas Negras» (tiene el vídeo de otra canción), «La Marca» y «El primer rayo de luz (Tangos)».
 - [ ] Programar un debate y comprobar que aparece en El Muro a su hora.
+- [ ] En Salud, lanzar la primera revisión de enlaces y comprobar los recuentos.
 
 ## Riesgos y limitaciones
 
 - Un ataque repartido entre muchas redes no lo frenan los límites de acceso ni de altas (D-46, D-48).
 - Quien comparta una red que ya llegó al límite de altas tiene que esperar o entrar con Google.
 - Si la verificación falla, los usuarios siguen viendo la versión desplegada mientras se corrige (D-49).
+- La tarea semanal solo revisa los 120 discos del repositorio. Los otros 31 y los cambios hechos desde el panel se revisan pulsando «Revisar ahora» (D-56).
 
 ## Trabajo abierto
 

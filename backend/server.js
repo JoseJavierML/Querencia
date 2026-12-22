@@ -43,6 +43,11 @@ const { createItunesClient } = require('./itunesClient');
 const { createCatalogAdminService } = require('./catalogAdminService');
 const { createVeloCalendarService } = require('./veloCalendarService');
 const { createCmsRouter } = require('./cmsRouter');
+const { LinkAuditRepository } = require('./linkAuditModel');
+const { createLinkChecker } = require('./linkChecker');
+const { createLinkAuditService } = require('./linkAuditService');
+const { createOperationsService } = require('./operationsService');
+const { createOperationsRouter } = require('./operationsRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -127,6 +132,26 @@ const catalogAdminService = createCatalogAdminService({
     onVinylUpdated: veloCalendarService.syncVinyl
 });
 
+const linkAuditService = createLinkAuditService({
+    vinylRepository: VinylRepository,
+    auditRepository: LinkAuditRepository,
+    linkChecker: createLinkChecker()
+});
+
+const operationsRouter = createOperationsRouter({
+    operationsService: createOperationsService({
+        sessionService,
+        attemptRepository: LoginAttemptRepository,
+        catalogAdminService,
+        veloCalendarService,
+        debateService,
+        linkAuditService
+    }),
+    linkAuditService,
+    authMiddleware,
+    adminMiddleware: isAdminMiddleware
+});
+
 const cmsRouter = createCmsRouter({
     catalogAdminService,
     veloCalendarService,
@@ -162,6 +187,8 @@ app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
 app.use('/api/archivo', archivoRouter);
 app.use('/api', adminRouter);
+// Antes que `cmsRouter`, para que la sesión no se compruebe dos veces.
+app.use('/api/admin/salud', operationsRouter);
 app.use('/api/admin', cmsRouter);
 
 if (googleOAuthConfigured) {

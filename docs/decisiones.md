@@ -549,6 +549,48 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - No hay historial de cambios: lo borrado solo se recupera de una copia de la base de datos.
 - Sustituir e intercambiar son varias escrituras sin transacción. Si una falla, el servicio devuelve las pistas a su sitio, pero un corte del servidor en ese instante podría dejar una fuera del calendario.
 - Que el vídeo se reproduzca no garantiza que sea la canción correcta: hay que escucharlo.
-- «Por completar» no detecta un vídeo equivocado en una ficha completa. Es el caso de «Lágrimas Negras», que se encuentra buscando el disco.
+- «Por completar» no detecta un vídeo equivocado en una ficha completa. Es el caso de «Lágrimas Negras». Desde D-56 lo señala la revisión de enlaces.
 
 **Estado:** vigente desde el Sprint 4 (PR [#92](https://github.com/JoseJavierML/Querencia/pull/92)). Cubierto por `catalogAdminService.test.js`, `veloCalendarService.test.js`, `cmsRouter.test.js`, `cmsPersistence.test.js`, `debateModel.test.js`, `debateService.test.js`, `madridTime.test.js`, `youtubeTester.test.js` y `adminContent.test.js`.
+
+## D-56 — Salud operativa en el panel y revisión de enlaces
+
+**Qué se decidió:** el panel tiene una sección Salud con las sesiones abiertas, los límites de acceso, el estado del contenido y la última revisión de vídeos y portadas. La revisión se lanza desde ahí, y una tarea de GitHub Actions comprueba cada semana el catálogo del repositorio.
+
+**Por qué:** todo esto ya estaba en la base de datos, pero solo se podía mirar con un script. Además, un vídeo puede retirarse en cualquier momento, y hasta ahora solo se sabía cuando alguien lo intentaba escuchar.
+
+**Qué no se enseña:** `GET /api/admin/salud` devuelve recuentos, sin correos, IP, tokens ni hashes. Si una parte falla, llega vacía y el resto se muestra igual.
+
+**Sesiones:**
+
+- Se pueden borrar las caducadas, cerrar las propias menos la actual y cerrar todas las de una cuenta. La sesión desde la que se pide nunca se cierra.
+- MongoDB ya retira las caducadas por su cuenta (D-45). El botón solo adelanta esa limpieza.
+- El correo de la cuenta va en el cuerpo de la petición y no en la dirección, para que no quede en el registro.
+
+**Límites de acceso:** los contadores solo guardaban un hash, así que no se sabía si uno era de una cuenta, de una red o de altas. Ahora guardan también el tipo (`kind`). Sigue sin poderse saber de quién es cada uno, a propósito (D-46). Se listan los que llegan al 80 % de su límite. Los contadores anteriores a este cambio no tienen tipo y no aparecen, pero vencen en 24 horas como mucho.
+
+**Revisión de enlaces:**
+
+- **Vídeos.** Se consultan en oEmbed, la API pública de YouTube, que no necesita clave ni gasta cuota. Un `400` o un `404` es un vídeo que no existe, un `401` no se puede incrustar y un `403` es privado.
+- **Portadas.** Se piden solo las cabeceras. Cualquier respuesta que no sea correcta, o que no sea una imagen, es un fallo.
+- **Aviso por título.** Si el título del vídeo no contiene al menos la mitad de las palabras del disco, se marca «Por revisar». No es un fallo, porque el vídeo funciona. Es la misma regla que usa el probador del formulario.
+- **Sin comprobar.** Un corte, un `429` o un error de YouTube se reintenta una vez y, si sigue, no se cuenta como fallo: no se sabe.
+- **Carga.** Seis peticiones a la vez, 8 segundos por petición y 90 segundos en total. Solo puede haber una revisión en marcha.
+- **Informe.** Se guarda solo el último, en un único documento. Cada incidencia abre la ficha del disco, y las ya corregidas se señalan.
+
+**Tarea semanal:** [vigilar-enlaces.yml](../.github/workflows/vigilar-enlaces.yml) ejecuta [vigilarEnlaces.js](../backend/scripts/vigilarEnlaces.js) los lunes y también a mano. No usa secretos ni entra en la base de datos: revisa los 120 discos del catálogo del repositorio y deja el resultado en el resumen de la ejecución. Si algo falla, queda en rojo.
+
+**Alternativas descartadas:**
+
+- **Revisar la base de datos desde GitHub Actions:** habría que darle la credencial de producción a otra tarea. El panel ya revisa los 151 discos.
+- **YouTube Data API:** da más detalle, pero necesita clave y comparte cuota con las búsquedas de El Archivo.
+- **Corregir los enlaces de forma automática:** un cambio de vídeo sin escucharlo es justo el error que se quiere evitar.
+
+**Limitaciones:**
+
+- La tarea semanal no ve los 31 discos que solo están en la base de datos, ni los cambios hechos desde el panel. Para esos hay que pulsar «Revisar ahora».
+- oEmbed no indica si un vídeo está bloqueado en un país.
+- Un vídeo equivocado con un título parecido no se detecta.
+- GitHub desactiva las tareas programadas de un repositorio público tras 60 días sin actividad. Se vuelven a activar desde la pestaña Actions.
+
+**Estado:** vigente desde el Sprint 4 (PR [#93](https://github.com/JoseJavierML/Querencia/pull/93)). Primera revisión, el 23/12/2026 y en solo lectura: los 151 vídeos y las 150 portadas de producción responden, y quedan por revisar los tres discos ya conocidos. Cubierto por `linkChecker.test.js`, `linkAuditService.test.js`, `linkAuditModel.test.js`, `operationsService.test.js`, `operationsRouter.test.js`, `vigilarEnlaces.test.js`, `loginAttemptModel.test.js`, `sessionPersistence.test.js` y `adminContent.test.js`.

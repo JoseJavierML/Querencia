@@ -61,6 +61,26 @@ describe('LoginAttemptRepository', () => {
         expect(await LoginAttempt.findById(key).lean()).toBeNull();
     });
 
+    test('cuenta los contadores que llegan a su límite, sin devolver la clave', async () => {
+        // Un tipo propio de esta ejecución: otras suites usan la colección a la vez.
+        const kind = key;
+        const hit = (name, times, expiresAt = inMinutes(15)) => {
+            keys.push(name);
+            return Promise.all(Array.from({ length: times }, () => LoginAttemptRepository.hit(name, { now, expiresAt, kind })));
+        };
+        await Promise.all([hit(`${key}-a`, 6), hit(`${key}-b`, 4), hit(`${key}-c`, 1), hit(`${key}-d`, 6, inMinutes(1))]);
+        const later = inMinutes(2);
+
+        expect(await LoginAttemptRepository.countReached([{ kind, count: 5 }], later)).toBe(1);
+        expect(await LoginAttemptRepository.countReached([{ kind, count: 4 }, { kind: 'otro-tipo', count: 1 }], later)).toBe(2);
+        expect(await LoginAttemptRepository.findReached([{ kind, count: 4 }], later, 10)).toEqual([
+            { kind, count: 6, expiresAt: inMinutes(15) },
+            { kind, count: 4, expiresAt: inMinutes(15) }
+        ]);
+        expect(await LoginAttemptRepository.findReached([{ kind, count: 4 }], later, 1)).toHaveLength(1);
+        expect(await LoginAttemptRepository.countOpen(later)).toBeGreaterThanOrEqual(3);
+    });
+
     test('la colección tiene el índice TTL sobre la fecha de caducidad', async () => {
         expect(await LoginAttempt.collection.indexes()).toContainEqual(expect.objectContaining({
             key: { expiresAt: 1 },

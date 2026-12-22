@@ -1,0 +1,37 @@
+name: Vigilancia de Enlaces - Querencia
+
+# Comprueba que los vídeos y las portadas del catálogo del repositorio siguen disponibles.
+# Solo lee: no usa secretos, no entra en la base de datos y no toca producción.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Lunes a las 6:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  enlaces:
+    name: Revisión de Enlaces
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Configurar Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+
+    # No instala dependencias: el script no las necesita. Si un enlace falla, el workflow queda en
+    # rojo y el resumen dice qué discos hay que corregir en el panel.
+    - name: Comprobar vídeos y portadas
+      run: node backend/scripts/vigilarEnlaces.js

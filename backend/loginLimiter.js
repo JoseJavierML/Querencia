@@ -31,12 +31,12 @@ const createLoginLimiter = ({ attemptRepository, now = () => new Date() }) => {
         const byNetwork = networkKey(ip);
         const byAccount = accountKey(ip, email);
 
-        const network = await attemptRepository.hit(byNetwork, limits);
+        const network = await attemptRepository.hit(byNetwork, { ...limits, kind: 'red' });
         if (network.count > MAX_PER_NETWORK) {
             return blockedUntil(network.expiresAt, startedAt);
         }
 
-        const account = await attemptRepository.hit(byAccount, limits);
+        const account = await attemptRepository.hit(byAccount, { ...limits, kind: 'cuenta' });
         if (account.count > MAX_PER_ACCOUNT) {
             // Insistir en una cuenta bloqueada no debe acabar bloqueando a toda la red.
             await attemptRepository.release(byNetwork);

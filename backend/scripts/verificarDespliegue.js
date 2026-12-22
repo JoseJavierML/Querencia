@@ -11,7 +11,9 @@ const PRIVATE_ROUTES = [
     '/api/users',
     '/api/admin/discos',
     '/api/admin/velo/calendario',
-    '/api/admin/debates'
+    '/api/admin/debates',
+    '/api/admin/salud',
+    '/api/admin/salud/enlaces'
 ];
 const FOREIGN_ORIGIN = 'https://origen-ajeno.example';
 const REQUEST_TIMEOUT_MS = 15000;

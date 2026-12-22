@@ -13,9 +13,21 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **45 suites y 761 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js` y `cmsPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **51 suites y 849 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
+
+## Revisión semanal de enlaces
+
+[vigilar-enlaces.yml](../.github/workflows/vigilar-enlaces.yml) se ejecuta los lunes a las 6:17 UTC y también a mano, desde la pestaña Actions. Comprueba que los vídeos de YouTube y las portadas de los 120 discos del repositorio siguen disponibles. Solo lee: no usa secretos, no instala dependencias y no entra en la base de datos ni en producción (D-56).
+
+El resultado queda en el resumen de la ejecución. Si algún enlace falla, o si no se pudo comprobar la mayoría, el workflow queda en rojo. Los discos con fallo se corrigen en el panel. La misma comprobación se puede lanzar en local:
+
+```bash
+node backend/scripts/vigilarEnlaces.js                    # catálogo del repositorio
+node backend/scripts/vigilarEnlaces.js --base             # discos de MONGO_URI, solo lectura
+node backend/scripts/vigilarEnlaces.js --base --guardar   # además guarda el informe del panel
+```
 
 ## Verificación del refactor
 

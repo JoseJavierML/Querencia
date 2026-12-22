@@ -4,6 +4,7 @@ import { createAdminUi } from './adminUi.js';
 import { createCalendarPanel } from './adminCalendar.js';
 import { createCatalogPanel } from './adminCatalog.js';
 import { createDebatesPanel } from './adminDebates.js';
+import { createHealthPanel } from './adminHealth.js';
 import { createTabs } from './adminTabs.js';
 import { plural } from './dom.js';
 import { getTodayKey } from './madridTime.js';
@@ -125,6 +126,7 @@ function initAdminPage() {
         metrics.admins.textContent = String(summary.admins);
         metrics.pending.textContent = String(summary.pending);
         usersCount.textContent = plural(summary.total, 'cuenta', 'cuentas');
+        health.setAccounts(users);
     };
 
     const createTag = (text, className) => {
@@ -712,10 +714,18 @@ function initAdminPage() {
         showToast,
         authorName: currentEmail.split('@')[0]
     });
+    const health = createHealthPanel({
+        askConfirmation,
+        showToast,
+        openDisc: (id) => {
+            tabs.show('archivo');
+            catalog.openById(id);
+        }
+    });
 
-    // Cada sección pide sus datos la primera vez que se abre. El calendario se carga siempre,
-    // porque su aviso de días sin programar se ve en la pestaña.
-    const loaders = { archivo: catalog.load, velo: calendar.loadPalette, muro: debates.load };
+    // Cada sección pide sus datos la primera vez que se abre. El calendario y la última revisión de
+    // enlaces se cargan siempre, porque sus avisos se ven en las pestañas.
+    const loaders = { archivo: catalog.load, velo: calendar.loadPalette, muro: debates.load, salud: health.load };
     const tabs = createTabs({
         tabList: $('adminTabs'),
         onShow: (name) => {
@@ -743,6 +753,7 @@ function initAdminPage() {
         loadUsers();
         loadVeloTracks();
         calendar.load();
+        health.loadLinks();
     };
 
     start();
