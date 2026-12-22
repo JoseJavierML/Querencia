@@ -129,6 +129,7 @@ let youtubeReady = false;
 let youtubeNamespace = null;
 let currentVinyl = null;
 let currentVideoId = '';
+let playbackMode = 'idle';
 let playbackRequestId = 0;
 let autoplayHintTimer = null;
 let progressTimer = null;
@@ -658,6 +659,7 @@ const setPlaybackState = (mode) => {
     const playing = mode === 'playing';
     const canPlay = Boolean(getVideoId(currentVinyl));
 
+    playbackMode = mode;
     deck.setMode(mode);
     turntable.classList.toggle('is-playing', playing);
     miniDeck.dataset.state = mode;
@@ -796,12 +798,36 @@ const handleYouTubeError = () => {
     if (!currentVinyl || !getVideoId(currentVinyl)) return;
 
     clearTimeout(autoplayHintTimer);
+    currentVideoId = ''; // Elegirlo otra vez lo carga de nuevo.
     setPlaybackState('idle');
     setTurntableMessage('No se pudo reproducir este vinilo. Prueba con otro disco.', 'alert');
 };
 
+const resumePlayback = () => {
+    setTurntableMessage('Reanudando la escucha...', 'idle');
+    youtubePlayer.playVideo();
+};
+
+// Elegir otra vez el disco del plato no lo corta: si suena no cambia nada, ni siquiera el estante,
+// y si está en pausa sigue donde iba. Devuelve false cuando hay que cargarlo: es otro disco,
+// aún no ha empezado, falló o ya había terminado.
+const continueCurrentVinyl = (vinyl) => {
+    const videoId = getVideoId(vinyl);
+    if (!videoId || !youtubeReady || !youtubeNamespace || !currentVinyl) return false;
+    if (currentVinyl._id !== vinyl._id || currentVideoId !== videoId) return false;
+
+    if (playbackMode === 'playing' || getPlayerState() === youtubeNamespace.PlayerState.BUFFERING) {
+        return true;
+    }
+    if (playbackMode === 'paused') {
+        resumePlayback();
+        return true;
+    }
+    return false;
+};
+
 const playVinyl = (vinyl) => {
-    if (!vinyl) return;
+    if (!vinyl || continueCurrentVinyl(vinyl)) return;
 
     const requestId = ++playbackRequestId;
     clearTimeout(autoplayHintTimer);
@@ -888,8 +914,7 @@ const togglePlayback = () => {
         youtubePlayer.seekTo(0, true);
     }
 
-    setTurntableMessage('Reanudando la escucha...', 'idle');
-    youtubePlayer.playVideo();
+    resumePlayback();
 };
 
 /* ---------- Ficha del disco ---------- */
