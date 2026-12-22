@@ -1,5 +1,11 @@
 # Cronología
 
+## 2026-12-22 — Seguridad de acceso
+
+Pull Request #81, rama `feat/seguridad-acceso`. `POST /api/login` limita los intentos fallidos con [loginLimiter.js](../backend/loginLimiter.js) y [loginAttemptModel.js](../backend/loginAttemptModel.js): 5 por cuenta y red, y 50 por red, cada 15 minutos. [clientIp.js](../backend/clientIp.js) obtiene la IP real en App Engine sin fiarse de lo que envíe el cliente. CORS deja de admitir cualquier origen y se limita al de `BACKEND_URL`. La contraseña aleatoria de las cuentas creadas con Google se genera con `crypto.randomBytes(32)` en lugar de `Math.random()`; los usos que quedan de `Math.random()` son del frontend y no afectan a la seguridad (D-46).
+
+La suite pasa con 33 suites y 452 tests.
+
 ## 2026-12-22 — Sesiones en MongoDB
 
 Rama `feat/sesiones-mongodb`. Las sesiones dejan el `Map` en memoria de [authMiddleware.js](../backend/authMiddleware.js) y pasan a MongoDB, con [sessionModel.js](../backend/sessionModel.js) y [sessionService.js](../backend/sessionService.js) (D-45, que cierra D-05). El token se genera con `crypto.randomBytes(32)`, la base guarda solo su hash SHA-256 y cada sesión caduca a los 7 días. Cerrar sesión o eliminar una cuenta la revoca en todas las instancias. Se retira `jsonwebtoken`, que no usaba ningún archivo. La idea surgió en la Discussion #53.

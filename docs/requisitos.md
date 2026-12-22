@@ -14,7 +14,7 @@ timestamp: 2026-12-05
 | ARQ-03 | Capas del frontend: presentación y comunicación | hecho | HTML separado de `frontend/js/api.js` y `frontend/js/auth.js`. |
 | RF-01 | Registro de usuario local | hecho | `POST /api/registro` y `UserModel.create`. |
 | RF-02 | Confirmación de cuenta por correo | parcial | `mailer.js`, token de confirmación y `/api/auth/verify/:token`; queda por verificar el envío real. |
-| RF-03 | Inicio de sesión local | hecho | `POST /api/login`, comprobación del estado y del hash. |
+| RF-03 | Inicio de sesión local | hecho | `POST /api/login`, comprobación del estado y del hash. Tras 5 fallos en 15 minutos, la cuenta queda bloqueada para esa red y responde `429` (D-46). |
 | RF-04 | Inicio de sesión con OAuth | hecho | Passport Google en `server.js` y callback. |
 | RF-05 | Cierre de sesión | hecho | `POST /api/logout` elimina la sesión de MongoDB, así que el token deja de servir en todas las instancias. |
 | RF-06 | Mantenimiento de la sesión entre recargas | hecho | Token en `localStorage` y consulta de `/api/session`. La sesión dura 7 días y se conserva al reiniciar o desplegar el servidor (D-45). |
@@ -66,6 +66,7 @@ timestamp: 2026-12-05
 | RNF-09 | Proteger las cuotas de los proveedores externos y no exponer secretos | hecho | Las rutas de El Archivo exigen `authMiddleware`; la búsqueda con iTunes no necesita clave; `LASTFM_API_KEY` y `YOUTUBE_API_KEY` solo se leen en el servidor y llegan al despliegue desde los secretos de GitHub; un fallo de configuración responde `503` sin nombres internos; `.gitignore` bloquea `.env` y `.env.*`, y `.env.example` declara las variables sin valores reales. |
 | RNF-10 | Tolerancia a fallos de proveedores externos | hecho | Los errores de dominio distinguen validación (`400`), no encontrado (`404`), configuración (`503`), timeout (`504`) y fallo de proveedor (`502`); una ficha caducada se sirve como `stale` si el proveedor no responde; si Last.fm rechaza la clave, se deja de consultar durante una hora; un fallo de YouTube no impide guardar los metadatos culturales. |
 | RNF-11 | Vistas utilizables en móvil sin desbordamiento horizontal | hecho | Revisadas todas las vistas a 390×844 y 360×800 (Issue #67): ninguna tiene `scrollWidth` mayor que `clientWidth`, la navegación no corta ni parte etiquetas, las tablas anchas se desplazan dentro de su tarjeta y los controles táctiles miden al menos unos 30 px de alto. Los ajustes se limitan a consultas móviles y no cambian el escritorio (D-41). |
+| RNF-12 | Protección del acceso | hecho | `loginLimiter.js` limita los intentos fallidos de inicio de sesión por cuenta y por red; CORS solo admite el origen de `BACKEND_URL`; tokens y contraseñas aleatorias se generan con `crypto` (D-45, D-46). |
 | PRO-01 | Flujo de trabajo GitHub Flow | Por verificar | El historial muestra ramas y merges; revisar Pull requests de GitHub porque `gh` no está autenticado. |
 | PRO-02 | Integración continua | hecho | [ci.yml](../.github/workflows/ci.yml) ejecuta `npm ci` y `npm test` en PR y en `main`. |
 | PRO-03 | Despliegue continuo | parcial | El workflow despliega después de CI en `push` a `main`; la ejecución real queda por verificar. |

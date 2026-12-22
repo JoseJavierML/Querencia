@@ -378,3 +378,13 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** hay una consulta más por cada petición con sesión. El rol se copia al iniciar sesión: si se cambia a mano en la base de datos, no se aplica hasta que la persona vuelva a entrar. Los tokens anteriores a este cambio responden `401` y obligan a iniciar sesión una vez.
 
 **Estado:** vigente desde el Sprint 4 ([PR #80](https://github.com/JoseJavierML/Querencia/pull/80)). Sustituye a D-05 y cierra el debate de D-33. Cubierto por `sessionService.test.js`, `authMiddleware.test.js`, `adminRouter.test.js` y `sessionPersistence.test.js`, que arranca el servidor contra una MongoDB real.
+
+## D-46 — Límite de intentos de acceso, IP real en App Engine y CORS restringido
+
+**Qué se decidió:** contar los inicios de sesión fallidos en la colección `loginattempts` de MongoDB y responder `429`, con `Retry-After`, al superar 5 por cuenta y red o 50 por red en 15 minutos. Un acceso correcto pone la cuenta a cero; una cuenta sin verificar o un error interno no gastan intentos. [clientIp.js](../backend/clientIp.js) toma la IP de `X-Appengine-User-IP` y solo dentro de App Engine. CORS admite únicamente el origen de `BACKEND_URL` (`http://localhost:PORT` si no está definida). La contraseña aleatoria de las cuentas de Google sale de `crypto.randomBytes(32)`.
+
+**Por qué:** sin límite se podían probar contraseñas de forma indefinida. Los contadores van a MongoDB por lo mismo que las sesiones (D-45): en memoria se perderían con cada despliegue y cada instancia llevaría su cuenta. El intento se suma antes de comprobar la contraseña, en una sola operación, para que una ráfaga simultánea no se cuele. El límite por red es mucho más alto porque en la universidad muchas personas comparten IP. Las IPv6 se agrupan por su prefijo `/64`, que es lo que controla cada usuario. App Engine conserva el `X-Forwarded-For` que envía el cliente y añade sus entradas al final: con `trust proxy` en `true`, Express leería la primera, que se puede inventar. Por eso se usa la cabecera que escribe la propia plataforma y `trust proxy` queda en 2 saltos como respaldo. La web y la API comparten origen (D-11), así que restringir CORS no le afecta.
+
+**Limitaciones:** un ataque repartido entre muchas redes contra una sola cuenta no se bloquea. Un límite global por cuenta lo evitaría, pero permitiría que cualquiera dejara fuera a otra persona a propósito. El registro no tiene límite.
+
+**Estado:** vigente desde el Sprint 4 ([PR #81](https://github.com/JoseJavierML/Querencia/pull/81)). La base guarda un hash de cada clave, nunca la IP ni el correo. Cubierto por `loginLimiter.test.js`, `loginAttemptModel.test.js` y `accessSecurity.test.js`.
