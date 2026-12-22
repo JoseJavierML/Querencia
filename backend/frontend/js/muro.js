@@ -99,23 +99,11 @@ function formatearFecha(fechaISO) {
     return fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 }
 
-function recortarEmail(email) {
-    if (typeof email !== 'string') {
-        return '';
-    }
-
-    const nombre = email.split('@')[0].trim();
-    return nombre || email.trim();
-}
-
 function obtenerAutorVisible(debate) {
     if (debate.isAnonymous) {
         return 'Publicado por Anónimo';
     }
-    if (debate.authorEmail) {
-        return `Abierto por ${recortarEmail(debate.authorEmail)}`;
-    }
-    return 'Abierto por la Administración';
+    return `Abierto por ${debate.authorName || 'la Administración'}`;
 }
 
 function crearIcono(pathData, className) {

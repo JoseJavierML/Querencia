@@ -21,20 +21,18 @@ const toReactionsResponse = (reactions = {}, viewerId = null) => {
     }, {});
 };
 
-const getAuthorEmail = (debate, fallback = null) => {
-    if (fallback) {
-        return fallback;
-    }
+const MISSING_AUTHOR_NAME = 'la Administración';
 
+// El correo completo no sale nunca de la API: solo la parte anterior a la arroba (D-53).
+const getAuthorName = (debate, sessionEmail) => {
     const author = debate.authorId;
-    if (author && typeof author === 'object' && typeof author.email === 'string') {
-        return author.email;
-    }
+    const email = sessionEmail || (author && typeof author === 'object' ? author.email : null);
+    const alias = typeof email === 'string' ? email.split('@')[0].trim() : '';
 
-    return null;
+    return alias || MISSING_AUTHOR_NAME;
 };
 
-const toDebateResponse = (debate, viewerId = null, authorEmail = null) => {
+const toDebateResponse = (debate, viewerId = null, sessionEmail = null) => {
     const isAnonymous = Boolean(debate.isAnonymous);
     const vinyl = resolveVinylSummary(debate);
 
@@ -45,7 +43,7 @@ const toDebateResponse = (debate, viewerId = null, authorEmail = null) => {
         coverImageUrl: debate.coverImageUrl || null,
         isAnonymous,
         createdAt: debate.createdAt,
-        authorEmail: isAnonymous ? null : getAuthorEmail(debate, authorEmail),
+        authorName: isAnonymous ? null : getAuthorName(debate, sessionEmail),
         reactions: toReactionsResponse(debate.reactions, viewerId),
         ...(vinyl ? { vinylId: vinyl._id, vinyl } : {})
     };

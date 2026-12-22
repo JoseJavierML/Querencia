@@ -1,5 +1,13 @@
 # Cronología
 
+## 2026-12-22 — El Muro deja de exponer correos
+
+Pull Request #89, rama `fix/ocultar-correo-muro`. `GET /api/debates` es público y devolvía en `authorEmail` el correo completo de la cuenta administradora, aunque la tarjeta solo enseñara el alias. Ahora el servidor recorta el correo y devuelve `authorName`: el alias, `la Administración` si la cuenta ya no existe o `null` si el debate es anónimo (D-53). En pantalla no cambia nada.
+
+Se comprobó con los debates de producción, en solo lectura: ninguna arroba en la respuesta y las mismas firmas en las tarjetas.
+
+Se añaden 4 pruebas en [debateRouter.test.js](../backend/debateRouter.test.js), sin sesión, con un usuario normal y con un administrador. La suite queda en 37 suites y 539 tests.
+
 ## 2026-12-22 — Títulos con punto y cuatro vistas con «El»
 
 Pull Request #88, rama `feat/titulos-y-vistas`. Solo cambia texto visible: las rutas, la API y los datos son los mismos.

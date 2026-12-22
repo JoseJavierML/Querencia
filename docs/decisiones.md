@@ -129,7 +129,7 @@ timestamp: 2026-12-22
 
 **Por qué:** la creación y el borrado quedan reservados a administración sin crear roles nuevos, mientras que la lectura puede ser anónima o personalizada sin duplicar endpoints. El frontend envía el token para que los botones conserven su estado `active` tras recargar.
 
-**Estado:** vigente.
+**Estado:** vigente. Desde D-53 el campo se llama `authorName` y contiene solo el alias.
 
 ## D-16 — Integración dinámica del muro en el frontend
 
@@ -161,7 +161,7 @@ timestamp: 2026-12-22
 
 **Por qué:** el anonimato debe ser real también en la respuesta HTTP, no solo un cambio visual. Ocultar el dominio reduce ruido en la tarjeta sin perder la referencia del autor. Mantener el flag como booleano evita estados ambiguos y no requiere migración para los debates existentes, que pasan a valer `false`.
 
-**Estado:** vigente.
+**Estado:** vigente. Desde D-53 el campo se llama `authorName` y contiene solo el alias.
 
 ## D-20 — Redirección posterior a la autenticación
 
@@ -209,7 +209,7 @@ timestamp: 2026-12-22
 
 **Por qué:** permite que el administrador publique sin exponer su identidad, algo útil para hilos de prueba o contenidos que deben leerse sin sesgo de autor. El anonimato se aplica en la respuesta HTTP, no solo en la vista, para que el dato no se filtre. Se limita al formulario administrativo porque en el MVP solo `admin` puede publicar; no se crea un sistema de identidad anónima separado ni se permite elegir autor.
 
-**Estado:** vigente. Ver también D-19, que detalla el contrato y la normalización del campo.
+**Estado:** vigente. Desde D-53 el campo se llama `authorName` y contiene solo el alias. Ver también D-19, que detalla el contrato y la normalización del campo.
 
 ## D-26 — Last.fm para los metadatos y YouTube para el audio
 
@@ -467,3 +467,17 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** «El Muro» y «El Diario» explican menos que los nombres anteriores a quien entra por primera vez. Lo compensan el subtítulo y los textos de cada vista.
 
 **Estado:** vigente desde el Sprint 4 (PR [#88](https://github.com/JoseJavierML/Querencia/pull/88)). Cubierto por `viewTitles.test.js` y `veloView.test.js`.
+
+## D-53 — La API de El Muro no devuelve correos
+
+**Qué se decidió:** los debates dejan de incluir `authorEmail` y llevan `authorName`, con la parte del correo anterior a la arroba. Si la cuenta ya no existe vale `la Administración`, y en los debates anónimos es `null`. Se aplica igual sin sesión, con un usuario normal y con un administrador, tanto al listar como al crear.
+
+**Por qué:** `GET /api/debates` es público. La tarjeta solo enseñaba el alias, pero la respuesta contenía el correo completo de la cuenta administradora y cualquiera podía leerlo sin iniciar sesión. El recorte se hacía en el navegador y tiene que hacerse en el servidor.
+
+**Por qué cambiar el nombre del campo:** `authorEmail` con un alias dentro sería engañoso, y quitarlo deja claro que el correo ya no forma parte del contrato. Solo lo usaba `muro.js`, para escribir «Abierto por…». Los permisos de crear y borrar dependen del rol de la sesión y no de este campo, así que no hace falta añadir ningún indicador de autoría.
+
+**Alcance:** se revisaron las demás rutas. Reaccionar y borrar no devuelven datos del autor. El Velo identifica las reflexiones con el id del usuario y exige sesión. La lista de usuarios, que sí incluye correos, es solo para administradores. El inicio de sesión devuelve a cada persona únicamente el suyo.
+
+**Limitaciones:** el alias sigue siendo parte del correo, y quien conozca el dominio puede deducir el resto. Evitarlo exigiría un nombre público propio en cada cuenta. El correo estuvo expuesto en la respuesta hasta este cambio.
+
+**Estado:** vigente desde el Sprint 4 (PR [#89](https://github.com/JoseJavierML/Querencia/pull/89)). Cubierto por `debateRouter.test.js`.

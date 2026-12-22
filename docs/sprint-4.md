@@ -9,7 +9,7 @@ timestamp: 2026-12-22
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo y la revisión de títulos y nombres de vista. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo y la revisión de títulos y nombres de vista y la retirada del correo del autor en la API de El Muro. Faltan la revisión manual en producción y el cierre.
 
 No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -26,6 +26,7 @@ No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte 
 | 7 | [#86](https://github.com/JoseJavierML/Querencia/pull/86) | `GET /api/health` y verificación automática del despliegue (D-49) | 35 / 507 |
 | 8 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | 120 discos nuevos para El Archivo, cargados en producción: de 31 a 151 (D-50) | 36 / 518 |
 | 9 | [#88](https://github.com/JoseJavierML/Querencia/pull/88) | Títulos con punto final (D-51) y cuatro vistas con «El»: El Muro, El Diario, El Velo y El Archivo (D-52) | 37 / 535 |
+| 10 | [#89](https://github.com/JoseJavierML/Querencia/pull/89) | La API de El Muro devuelve el alias del autor y nunca su correo (D-53) | 37 / 539 |
 
 ## Decisiones
 
@@ -39,6 +40,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-50:** el catálogo se amplía con discos comprobados y una carga que solo añade.
 - **D-51:** los títulos acaban en punto, como la marca. Los botones y los datos guardados, no.
 - **D-52:** las cuatro vistas empiezan por «El». Solo cambia el texto visible, no las rutas.
+- **D-53:** la API de El Muro devuelve el alias del autor y nunca su correo.
 
 ## Protección de `main`
 

@@ -104,8 +104,9 @@ describe('Rutas del muro de debates', () => {
             coverImageUrl: 'https://example.com/portada.jpg',
             isAnonymous: false,
             createdAt: '2026-11-01T10:00:00.000Z',
-            authorEmail: 'admin@querencia.es'
+            authorName: 'admin'
         });
+        expect(JSON.stringify(body)).not.toContain('@');
         expect(body.reactions.profundo).toEqual({
             label: 'Profundo',
             count: 2,
@@ -150,8 +151,9 @@ describe('Rutas del muro de debates', () => {
         expect(body).toMatchObject({
             _id: 'debate-1',
             isAnonymous: true,
-            authorEmail: null
+            authorName: null
         });
+        expect(JSON.stringify(body)).not.toContain('@');
         expect(createDebateMock).toHaveBeenCalledWith({
             email: 'admin@querencia.es',
             title: 'La ruptura temporal en Omega',
@@ -230,7 +232,7 @@ describe('Rutas del muro de debates', () => {
         expect(body).toHaveLength(1);
         expect(body[0]).toMatchObject({
             _id: 'debate-1',
-            authorEmail: 'admin@querencia.es'
+            authorName: 'admin'
         });
         expect(body[0].reactions.profundo).toEqual({
             label: 'Profundo',
@@ -251,6 +253,41 @@ describe('Rutas del muro de debates', () => {
         expect(listDebates).toHaveBeenCalledWith({ email: undefined });
     });
 
+    // Los textos de estos debates no llevan arroba, así que cualquier «@» sería un correo filtrado.
+    test.each([
+        ['sin sesión', undefined],
+        ['con un usuario normal', USER_TOKEN],
+        ['con un administrador', ADMIN_TOKEN]
+    ])('GET no devuelve ningún correo %s', async (_, token) => {
+        const listDebates = jest.fn().mockResolvedValue({
+            debates: [
+                createDebate(),
+                createDebate({ _id: 'debate-2', isAnonymous: true }),
+                createDebate({ _id: 'debate-3', authorId: null })
+            ],
+            viewerId: token ? 'usuario-1' : null
+        });
+        server = await startServer(createService({ listDebates }));
+
+        const { status, body } = await request('/api/debates', { headers: jsonHeaders(token) });
+
+        expect(status).toBe(200);
+        expect(body.map(({ authorName }) => authorName)).toEqual(['admin', null, 'la Administración']);
+        expect(body.some((debate) => 'authorEmail' in debate || 'authorId' in debate)).toBe(false);
+        expect(JSON.stringify(body)).not.toContain('@');
+    });
+
+    test('GET atribuye a la Administración los debates con un autor sin correo válido', async () => {
+        const debates = [undefined, 'id-sin-poblar', {}, { email: '' }, { email: '@querencia.es' }]
+            .map((authorId) => createDebate({ authorId }));
+        const listDebates = jest.fn().mockResolvedValue({ debates, viewerId: null });
+        server = await startServer(createService({ listDebates }));
+
+        const { body } = await request('/api/debates');
+
+        expect(body.map(({ authorName }) => authorName)).toEqual(Array(5).fill('la Administración'));
+    });
+
     test('GET oculta el correo del autor en los debates anónimos', async () => {
         const debate = createDebate({
             isAnonymous: true,
@@ -265,8 +302,9 @@ describe('Rutas del muro de debates', () => {
         expect(body[0]).toMatchObject({
             _id: 'debate-1',
             isAnonymous: true,
-            authorEmail: null
+            authorName: null
         });
+        expect(JSON.stringify(body)).not.toContain('@');
     });
 
     test('GET marca las reacciones del usuario autenticado', async () => {
