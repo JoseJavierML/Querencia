@@ -52,7 +52,7 @@ Los avisos de `mostrarEstado` usan la clase `is-visible` y una transición CSS d
 
 La portada se guarda como `coverImageUrl` opcional. El servicio recorta la URL, limita su longitud y exige los protocolos `http` o `https`; el modelo aplica además `trim` y `maxlength`. Si la tarjeta no tiene portada o la imagen falla, el frontend usa el placeholder existente.
 
-El autor visible se obtiene del correo recortando su dominio (`admin@querencia.es` se muestra como `admin`). Si `isAnonymous` es `true`, el router devuelve `authorEmail: null`, la tarjeta muestra “Publicado por Anónimo” y la API no filtra el correo del autor.
+El router obtiene el autor visible recortando el dominio del correo (`admin@querencia.es` se devuelve como `authorName: "admin"`), así que el correo completo no sale de la API (D-53). Si la cuenta ya no existe, devuelve `la Administración`. Si `isAnonymous` es `true`, devuelve `authorName: null`, la tarjeta muestra “Publicado por Anónimo” y la API no filtra el correo del autor.
 
 En El Velo, `server.js` compone `VeloRepository` y `createVeloService` inyectando `userModel`, y después crea `createVeloRouter` con el servicio, `authMiddleware` e `isAdminMiddleware`. `GET /api/velo/today` resuelve primero el `ObjectId` del usuario y busca la pista cuya `releaseDate` coincide con el día actual. Si el `userId` no aparece en `reflections`, la respuesta contiene solo `_id` y `audioUrl`, y la vista devuelve ese `_id` como `trackId` al enviar la reflexión para que no se guarde en la pista de otro día (#60); si ya participó, devuelve los metadatos y todas las reflexiones. Si hoy no hay pieza, `veloRouter.js` responde `200` con `{ resting: true, lastListening }`: `getLastListening` busca con `VeloRepository.findLatestBefore` la última entrega anterior a hoy, y el router solo añade título, artista, portada y `vinyl` si el usuario reflexionó sobre ella (D-43). `POST /api/velo/today/reflect` valida y recorta el texto, comprueba que no exista una reflexión previa del mismo usuario y añade el subdocumento con una actualización atómica que filtra por `reflections.userId: { $ne: userId }`. La participación repetida responde `409`. Las reflexiones se devuelven con `text`, `userId` e `isMine`, calculado en el router, pero nunca con el correo.
 
@@ -207,7 +207,7 @@ El Sprint 3 no cambia los endpoints ni los contratos de respuesta. Su objetivo e
 | Método | Ruta | Quién puede |
 |---|---|---|
 | POST | `/api/debates` | Administrador con sesión; crea un debate con portada opcional, anonimato opcional y `vinylId` opcional |
-| GET | `/api/debates` | Público; con token válido añade `reactedByMe`; cada reacción incluye `label`, el debate incluye `coverImageUrl` e `isAnonymous` y añade `vinyl` si hay vínculo; `authorEmail` es `null` si es anónimo |
+| GET | `/api/debates` | Público; con token válido añade `reactedByMe`; cada reacción incluye `label`, el debate incluye `coverImageUrl` e `isAnonymous` y añade `vinyl` si hay vínculo; `authorName` es el alias del autor, sin correo, y `null` si es anónimo |
 | DELETE | `/api/debates/:id` | Administrador con sesión; elimina un debate |
 | POST | `/api/debates/:id/react` | Usuario con sesión; alterna su reacción y devuelve `label`, `count` y `reactedByMe` |
 
