@@ -1,11 +1,15 @@
 import { obtenerUsuarioActual } from './auth.js';
 import { api } from './api.js';
-import { createVinylPicker } from './vinylPicker.js';
-import { TIME_ZONE } from './constants.js';
-import { handleFocusTrap } from './modal.js';
+import { createAdminUi } from './adminUi.js';
+import { createCalendarPanel } from './adminCalendar.js';
+import { createCatalogPanel } from './adminCatalog.js';
+import { createDebatesPanel } from './adminDebates.js';
+import { createTabs } from './adminTabs.js';
+import { plural } from './dom.js';
+import { getTodayKey } from './madridTime.js';
+import { createVinylPicker, invalidateVinylCatalog } from './vinylPicker.js';
 
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
-const TOAST_DURATION_MS = 4200;
 
 const STATUS_LABELS = {
     today: 'Hoy',
@@ -30,18 +34,6 @@ const buildYouTubeUrl = (videoId) => {
         : '';
 };
 
-const getTodayKey = () => {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: TIME_ZONE,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-    }).formatToParts(new Date());
-
-    const pick = (type) => parts.find((part) => part.type === type).value;
-    return `${pick('year')}-${pick('month')}-${pick('day')}`;
-};
-
 const formatTrackDate = (releaseDate) => {
     const date = new Date(releaseDate);
     if (Number.isNaN(date.getTime())) {
@@ -55,8 +47,6 @@ const formatTrackDate = (releaseDate) => {
         timeZone: 'UTC'
     });
 };
-
-const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`;
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -105,19 +95,7 @@ function initAdminPage() {
         queue: $('metricQueue')
     };
 
-    // --- Avisos ---
-    const toast = $('adminToast');
-    let toastTimer = null;
-
-    const showToast = (message, type = 'success') => {
-        toast.textContent = message;
-        toast.classList.toggle('is-error', type === 'error');
-        toast.hidden = false;
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-            toast.hidden = true;
-        }, TOAST_DURATION_MS);
-    };
+    const { askConfirmation, showToast } = createAdminUi();
 
     const showGate = (title, message) => {
         adminContent.hidden = true;
@@ -125,59 +103,6 @@ function initAdminPage() {
         $('adminGateTitle').textContent = title;
         adminGateText.textContent = message;
     };
-
-    // --- Confirmación integrada para acciones destructivas ---
-    const confirmModal = $('confirmModal');
-    const confirmDialog = confirmModal.querySelector('[role="alertdialog"]');
-    const confirmTitle = $('confirmTitle');
-    const confirmText = $('confirmText');
-    const confirmAcceptBtn = $('confirmAcceptBtn');
-    const confirmCancelBtn = $('confirmCancelBtn');
-    let confirmResolver = null;
-    let confirmReturnFocus = null;
-
-    const closeConfirm = (accepted) => {
-        if (confirmModal.hidden) {
-            return;
-        }
-        confirmModal.hidden = true;
-        document.body.classList.remove('admin-modal-open');
-        const resolve = confirmResolver;
-        confirmResolver = null;
-        if (confirmReturnFocus && document.contains(confirmReturnFocus)) {
-            confirmReturnFocus.focus();
-        }
-        if (resolve) {
-            resolve(accepted);
-        }
-    };
-
-    const askConfirmation = ({ title, before, subject, after, acceptLabel }) => new Promise((resolve) => {
-        confirmResolver = resolve;
-        confirmReturnFocus = document.activeElement;
-        confirmTitle.textContent = title;
-        const strong = document.createElement('strong');
-        strong.textContent = subject;
-        confirmText.replaceChildren(before, strong, after);
-        confirmAcceptBtn.textContent = acceptLabel;
-        confirmAcceptBtn.disabled = false;
-        confirmModal.hidden = false;
-        document.body.classList.add('admin-modal-open');
-        confirmCancelBtn.focus();
-    });
-
-    confirmModal.querySelectorAll('[data-confirm-dismiss]').forEach((element) => {
-        element.addEventListener('click', () => closeConfirm(false));
-    });
-    confirmAcceptBtn.addEventListener('click', () => closeConfirm(true));
-    confirmModal.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeConfirm(false);
-            return;
-        }
-        handleFocusTrap(event, confirmDialog);
-    });
 
     // --- Oyentes ---
     const usersState = $('usersState');
@@ -554,6 +479,7 @@ function initAdminPage() {
             const queue = Array.isArray(tracks) ? tracks : [];
             applyReorderedDates(queue);
             updateQueueSummary(queue);
+            calendar.load();
             showToast('Orden de la cola actualizado.');
         } catch (error) {
             restoreFutureRows(previousOrder);
@@ -760,10 +686,43 @@ function initAdminPage() {
 
             resetVeloForm();
             showToast(trackId ? 'Pista actualizada.' : 'Pista programada.');
+            calendar.load();
             await loadVeloTracks();
         } catch (error) {
             setVeloMessage(error.message || 'No se pudo guardar la pista.', 'error');
             veloSubmitBtn.disabled = false;
+        }
+    });
+
+    // --- Contenidos ---
+    const calendar = createCalendarPanel({ askConfirmation, showToast, onChange: loadVeloTracks });
+    const catalog = createCatalogPanel({
+        askConfirmation,
+        showToast,
+        // Corregir un disco cambia sus pistas futuras y lo que ofrecen los selectores.
+        onChange: () => {
+            invalidateVinylCatalog();
+            loadVeloTracks();
+            calendar.load();
+            calendar.loadPalette();
+        }
+    });
+    const debates = createDebatesPanel({
+        askConfirmation,
+        showToast,
+        authorName: currentEmail.split('@')[0]
+    });
+
+    // Cada sección pide sus datos la primera vez que se abre. El calendario se carga siempre,
+    // porque su aviso de días sin programar se ve en la pestaña.
+    const loaders = { archivo: catalog.load, velo: calendar.loadPalette, muro: debates.load };
+    const tabs = createTabs({
+        tabList: $('adminTabs'),
+        onShow: (name) => {
+            if (loaders[name]) {
+                loaders[name]();
+                delete loaders[name];
+            }
         }
     });
 
@@ -780,8 +739,10 @@ function initAdminPage() {
             return;
         }
 
+        tabs.showFromAddress();
         loadUsers();
         loadVeloTracks();
+        calendar.load();
     };
 
     start();

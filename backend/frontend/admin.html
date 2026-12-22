@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&amp;family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/vinilos.css">
+    <link rel="stylesheet" href="css/admin.css">
     <style>
         :root {
             --bg-base: #060608;
@@ -229,6 +230,7 @@
 
         /* --- Secciones --- */
         .admin-section + .admin-section { margin-top: 3.5rem; }
+        .admin-panel:focus { outline: none; }
 
         .section-heading {
             display: flex;
@@ -461,17 +463,17 @@
         .btn-danger:hover:not(:disabled) { border-color: var(--danger); background: rgba(107, 20, 20, 0.55); }
 
         /* --- Cola de El Velo --- */
-        .velo-form { padding: 2rem; margin-bottom: 1.25rem; }
+        .admin-form { padding: 2rem; margin-bottom: 1.25rem; }
 
-        .velo-form .form-grid {
+        .admin-form .form-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 1.2rem;
         }
 
-        .velo-form .velo-vinyl-picker { grid-column: 1 / -1; position: relative; z-index: 5; }
+        .admin-form .velo-vinyl-picker { grid-column: 1 / -1; position: relative; z-index: 5; }
 
-        .velo-form label {
+        .admin-form label {
             display: flex;
             flex-direction: column;
             gap: 0.55rem;
@@ -481,7 +483,9 @@
             color: var(--gold-dark);
         }
 
-        .velo-form input {
+        .admin-form input:not([type="checkbox"]):not([type="radio"]),
+        .admin-form select,
+        .admin-form textarea {
             width: 100%;
             min-height: 2.75rem;
             background: rgba(10, 10, 12, 0.8);
@@ -497,12 +501,12 @@
             transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
 
-        .velo-form input:focus {
+        .admin-form :is(input, select, textarea):focus {
             border-color: rgba(234, 221, 179, 0.55);
             box-shadow: 0 0 18px rgba(184, 147, 69, 0.12);
         }
 
-        .velo-form input[readonly] {
+        .admin-form input[readonly] {
             color: var(--gold-light);
             background: rgba(184, 147, 69, 0.08);
             border-color: rgba(184, 147, 69, 0.28);
@@ -510,10 +514,10 @@
             cursor: default;
         }
 
-        .velo-form input::placeholder { color: rgba(255, 255, 255, 0.24); font-style: italic; }
-        .velo-form input[type="date"] { color-scheme: dark; cursor: pointer; }
+        .admin-form :is(input, textarea)::placeholder { color: rgba(255, 255, 255, 0.24); font-style: italic; }
+        .admin-form :is(input[type="date"], input[type="datetime-local"], select) { color-scheme: dark; cursor: pointer; }
 
-        .velo-form input[type="date"]::-webkit-calendar-picker-indicator {
+        .admin-form input::-webkit-calendar-picker-indicator {
             cursor: pointer;
             opacity: 0.7;
             filter: sepia(1) saturate(2) hue-rotate(5deg) brightness(1.25);
@@ -714,7 +718,7 @@
             main { padding: 2rem 1.5rem 4rem; }
             .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .section-heading { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
-            .velo-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+            .admin-form .form-grid { grid-template-columns: minmax(0, 1fr); }
         }
 
         /* En móvil la cola se lee como tarjetas: cada pista muestra su estado y sus acciones sin desplazamiento lateral. */
@@ -763,7 +767,7 @@
                 padding: 1rem;
             }
             .user-row .user-actions { grid-column: 2; }
-            .velo-form { padding: 1.4rem 1.1rem; }
+            .admin-form { padding: 1.4rem 1.1rem; }
             .admin-dialog { padding: 1.6rem 1.3rem; }
             .dialog-actions > button { flex: 1; white-space: nowrap; padding-inline: 0.9rem; }
         }
@@ -798,7 +802,7 @@
     <main>
         <header class="page-header">
             <h1>Administración.</h1>
-            <p class="subtitle">Los oyentes de Querencia y la cola de El Velo, en un solo lugar.</p>
+            <p class="subtitle">Oyentes, discos, calendario y debates, en un solo lugar.</p>
         </header>
 
         <section id="adminGate" class="admin-notice" role="alert" hidden>
@@ -827,6 +831,14 @@
                 </div>
             </dl>
 
+            <div id="adminTabs" class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+                <button type="button" role="tab" id="tabOyentes" data-tab="oyentes" aria-controls="panelOyentes" aria-selected="true">Oyentes</button>
+                <button type="button" role="tab" id="tabArchivo" data-tab="archivo" aria-controls="panelArchivo" aria-selected="false" tabindex="-1">El Archivo</button>
+                <button type="button" role="tab" id="tabVelo" data-tab="velo" aria-controls="panelVelo" aria-selected="false" tabindex="-1">El Velo <span id="veloTabBadge" class="tab-badge" role="img" aria-label="Faltan días por programar" hidden>!</span></button>
+                <button type="button" role="tab" id="tabMuro" data-tab="muro" aria-controls="panelMuro" aria-selected="false" tabindex="-1">El Muro</button>
+            </div>
+
+            <div id="panelOyentes" class="admin-panel" role="tabpanel" aria-labelledby="tabOyentes">
             <section class="admin-section" aria-labelledby="usersTitle">
                 <div class="section-heading">
                     <div>
@@ -851,6 +863,141 @@
                 </div>
             </section>
 
+            </div>
+
+            <div id="panelArchivo" class="admin-panel" role="tabpanel" aria-labelledby="tabArchivo" hidden>
+            <section class="admin-section" aria-labelledby="catalogTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="catalogTitle">El Archivo.</h2>
+                        <p>Añade discos nuevos y corrige los que ya están.</p>
+                    </div>
+                    <span id="catalogCount" class="pill">Cargando…</span>
+                </div>
+
+                <div id="discEditor" class="panel admin-editor" hidden>
+                    <h3 id="discEditorTitle">Disco nuevo.</h3>
+                    <p id="discReferences" class="queue-hint"></p>
+
+                    <form id="storeForm" class="admin-form store-form">
+                        <label for="storeTerm">
+                            Buscar en iTunes
+                            <input type="search" id="storeTerm" minlength="2" maxlength="200" placeholder="Artista y canción" autocomplete="off" required>
+                        </label>
+                        <label for="storeType">
+                            Qué buscar
+                            <select id="storeType">
+                                <option value="song">Canciones</option>
+                                <option value="album">Álbumes</option>
+                            </select>
+                        </label>
+                        <button type="submit" class="btn-secondary">Buscar</button>
+                    </form>
+                    <p id="storeState" class="form-message" role="status"></p>
+                    <ul id="storeResults" class="store-results" aria-label="Resultados de iTunes"></ul>
+
+                    <form id="discForm" class="admin-form">
+                        <div class="form-grid">
+                            <label for="discTitle">
+                                Título
+                                <input type="text" id="discTitle" maxlength="200" autocomplete="off" required>
+                            </label>
+                            <label for="discArtist">
+                                Artista
+                                <input type="text" id="discArtist" maxlength="200" autocomplete="off" required>
+                            </label>
+                            <div id="discDuplicate" class="inline-alert" role="status" hidden></div>
+                            <label for="discAlbum">
+                                Álbum
+                                <input type="text" id="discAlbum" maxlength="200" autocomplete="off">
+                            </label>
+                            <div class="field-pair">
+                                <label for="discGenre">
+                                    Género
+                                    <select id="discGenre"></select>
+                                </label>
+                                <label for="discYear">
+                                    Año
+                                    <input type="number" id="discYear" min="1860" step="1" inputmode="numeric" autocomplete="off">
+                                </label>
+                            </div>
+                            <div class="cover-field">
+                                <div id="discCoverPreview"></div>
+                                <label for="discCoverUrl">
+                                    URL de la portada
+                                    <input type="url" id="discCoverUrl" maxlength="2048" placeholder="https://.../portada.jpg" autocomplete="off">
+                                </label>
+                            </div>
+                            <div class="video-field">
+                                <label for="discYoutube">
+                                    Vídeo de YouTube
+                                    <input type="text" id="discYoutube" maxlength="2048" placeholder="Enlace o identificador" autocomplete="off">
+                                </label>
+                                <button type="button" id="discTestBtn" class="btn-secondary">Probar vídeo</button>
+                                <p id="discVideoStatus" class="tester-status" role="status"></p>
+                                <div id="discVideoFrame" class="video-frame" hidden></div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" id="discSaveBtn" class="btn-primary">Añadir a El Archivo</button>
+                            <button type="button" id="discCancelBtn" class="btn-secondary">Cancelar</button>
+                            <button type="button" id="discDeleteBtn" class="btn-action is-danger" hidden>Eliminar disco</button>
+                        </div>
+                        <p id="discMessage" class="form-message" role="status"></p>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-toolbar toolbar-row">
+                        <label class="search-box" for="catalogSearch">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="search" id="catalogSearch" class="search-input" maxlength="200" placeholder="Buscar por título, artista o género" autocomplete="off" aria-label="Buscar discos">
+                        </label>
+                        <button type="button" id="catalogIncompleteBtn" class="btn-action" aria-pressed="false">Por completar</button>
+                        <button type="button" id="catalogNewBtn" class="btn-primary">Añadir disco</button>
+                    </div>
+                    <p id="catalogState" class="panel-state" role="status">Cargando El Archivo…</p>
+                    <ul id="catalogList" class="content-list" aria-labelledby="catalogTitle"></ul>
+                    <button type="button" id="catalogMoreBtn" class="btn-action list-more" hidden>Mostrar más</button>
+                </div>
+            </section>
+            </div>
+
+            <div id="panelVelo" class="admin-panel" role="tabpanel" aria-labelledby="tabVelo" hidden>
+            <section class="admin-section" aria-labelledby="calendarTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="calendarTitle">El calendario de El Velo.</h2>
+                        <p>Pulsa un día para elegir su disco<span class="drag-only">, o arrástralo desde la lista</span>.</p>
+                    </div>
+                    <span id="calendarCoverage" class="pill">Cargando…</span>
+                </div>
+
+                <div id="coverageAlert" class="inline-alert" role="status" hidden></div>
+
+                <div class="calendar-layout">
+                    <div class="panel calendar">
+                        <div class="calendar-toolbar">
+                            <button type="button" id="calendarPrevBtn" class="btn-action" aria-label="Mes anterior">‹</button>
+                            <h3 id="calendarMonth" aria-live="polite"></h3>
+                            <button type="button" id="calendarNextBtn" class="btn-action" aria-label="Mes siguiente">›</button>
+                            <button type="button" id="calendarTodayBtn" class="btn-action">Hoy</button>
+                        </div>
+                        <div class="calendar-weekdays" aria-hidden="true">
+                            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+                        </div>
+                        <div id="calendarGrid" class="calendar-grid" role="group" aria-labelledby="calendarMonth"></div>
+                    </div>
+
+                    <aside class="panel palette" aria-labelledby="paletteTitle">
+                        <h3 id="paletteTitle">Discos para arrastrar.</h3>
+                        <input type="search" id="paletteSearch" class="search-input" maxlength="200" placeholder="Buscar disco" autocomplete="off" aria-label="Buscar discos para arrastrar">
+                        <ul id="paletteList"></ul>
+                        <p id="paletteState" class="queue-hint" role="status"></p>
+                    </aside>
+                </div>
+            </section>
+
             <section class="admin-section" aria-labelledby="veloQueueTitle">
                 <div class="section-heading">
                     <div>
@@ -860,7 +1007,7 @@
                     <span id="veloQueueStatus" class="pill">Cargando la cola…</span>
                 </div>
 
-                <form id="veloTrackForm" class="panel velo-form">
+                <form id="veloTrackForm" class="panel admin-form">
                     <input type="hidden" id="veloTrackId">
                     <div class="form-grid">
                         <label for="veloReleaseDate">
@@ -918,16 +1065,103 @@
                     </div>
                 </div>
             </section>
+            </div>
+
+            <div id="panelMuro" class="admin-panel" role="tabpanel" aria-labelledby="tabMuro" hidden>
+            <section class="admin-section" aria-labelledby="debatesTitle">
+                <div class="section-heading">
+                    <div>
+                        <h2 id="debatesTitle">El Muro.</h2>
+                        <p>Escribe debates, guárdalos como borrador o prográmalos.</p>
+                    </div>
+                    <span id="debatesCount" class="pill">Cargando…</span>
+                </div>
+
+                <div id="debateEditor" class="panel admin-editor" hidden>
+                    <h3 id="debateEditorTitle">Debate nuevo.</h3>
+                    <div class="debate-layout">
+                        <form id="debateForm" class="admin-form">
+                            <label for="debateTitle">
+                                Título
+                                <input type="text" id="debateTitle" maxlength="120" autocomplete="off" required>
+                            </label>
+                            <label for="debateContent">
+                                Texto
+                                <textarea id="debateContent" maxlength="5000" rows="8" required></textarea>
+                            </label>
+                            <label for="debateCoverUrl">
+                                URL de la portada (opcional)
+                                <input type="url" id="debateCoverUrl" maxlength="2048" placeholder="https://.../portada.jpg" autocomplete="off">
+                            </label>
+                            <div class="velo-vinyl-picker" id="debatePicker"></div>
+                            <label class="check-field" for="debateAnonymous">
+                                <input type="checkbox" id="debateAnonymous">
+                                Publicar como anónimo
+                            </label>
+                            <fieldset class="mode-field">
+                                <legend>Publicación</legend>
+                                <label class="check-field"><input type="radio" name="debateMode" value="borrador" checked> Borrador</label>
+                                <label class="check-field"><input type="radio" name="debateMode" value="ahora"> <span id="debateNowLabel">Publicar ahora</span></label>
+                                <label class="check-field"><input type="radio" name="debateMode" value="programar"> Programar</label>
+                            </fieldset>
+                            <label id="debateDateField" for="debateDate" hidden>
+                                Fecha y hora de Madrid
+                                <input type="datetime-local" id="debateDate">
+                            </label>
+                            <div class="form-actions">
+                                <button type="submit" id="debateSaveBtn" class="btn-primary">Guardar borrador</button>
+                                <button type="button" id="debateCancelBtn" class="btn-secondary">Cancelar</button>
+                            </div>
+                            <p id="debateMessage" class="form-message" role="status"></p>
+                        </form>
+                        <section class="preview-column" aria-labelledby="previewTitle">
+                            <h3 id="previewTitle" class="preview-heading">Así se verá en El Muro.</h3>
+                            <article id="debatePreview" class="debate-preview"></article>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-toolbar">
+                        <button type="button" id="debateNewBtn" class="btn-primary">Escribir debate</button>
+                    </div>
+                    <p id="debatesState" class="panel-state" role="status">Cargando los debates…</p>
+                    <ul id="debatesList" class="content-list" aria-labelledby="debatesTitle"></ul>
+                </div>
+            </section>
+            </div>
         </div>
     </main>
 
+    <div id="dayModal" class="admin-modal" hidden>
+        <div class="admin-modal-backdrop" data-modal-dismiss></div>
+        <div class="admin-dialog day-dialog" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+            <h2 id="dayTitle"></h2>
+            <div id="dayTrack" class="day-track"></div>
+            <p id="dayLocked" class="form-message"></p>
+            <div class="velo-vinyl-picker" id="dayPicker"></div>
+            <form id="dayMoveForm" class="admin-form day-move">
+                <label for="dayMoveDate">
+                    Mover a otro día
+                    <input type="date" id="dayMoveDate" required>
+                </label>
+                <button type="submit" class="btn-secondary">Mover</button>
+            </form>
+            <div class="dialog-actions">
+                <button type="button" id="dayCloseBtn" class="btn-secondary" data-modal-dismiss>Cerrar</button>
+                <button type="button" id="dayRemoveBtn" class="btn-danger">Quitar</button>
+                <button type="button" id="dayAssignBtn" class="btn-primary" disabled>Programar</button>
+            </div>
+        </div>
+    </div>
+
     <div id="confirmModal" class="admin-modal" hidden>
-        <div class="admin-modal-backdrop" data-confirm-dismiss></div>
+        <div class="admin-modal-backdrop" data-modal-dismiss></div>
         <div class="admin-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
             <h2 id="confirmTitle">Eliminar oyente.</h2>
             <p id="confirmText"></p>
             <div class="dialog-actions">
-                <button type="button" id="confirmCancelBtn" class="btn-secondary" data-confirm-dismiss>Cancelar</button>
+                <button type="button" id="confirmCancelBtn" class="btn-secondary" data-modal-dismiss>Cancelar</button>
                 <button type="button" id="confirmAcceptBtn" class="btn-danger">Eliminar</button>
             </div>
         </div>

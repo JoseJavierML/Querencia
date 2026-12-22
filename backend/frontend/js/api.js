@@ -36,7 +36,7 @@ async function fetchAPI(endpoint, options = {}) {
             const message = data && (data.message || data.error)
                 ? (data.message || data.error)
                 : 'Error en la petición al servidor.';
-            throw new ApiError(response.status, message, data && data.code ? data.code : undefined);
+            throw new ApiError(response.status, message, data && data.code ? data.code : undefined, data || {});
         }
 
         return data;
@@ -45,6 +45,12 @@ async function fetchAPI(endpoint, options = {}) {
         throw error;
     }
 }
+
+// Parámetros de consulta sin los vacíos.
+const withQuery = (path, params) => {
+    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+    return query ? `${path}?${query}` : path;
+};
 
 export const api = {
     registro: (email, password) => fetchAPI('/registro', {
@@ -129,6 +135,52 @@ export const api = {
     eliminarUsuario: (email) => fetchAPI(`/users/${encodeURIComponent(email)}`, {
         method: 'DELETE'
     }),
+
+    // --- Gestión de contenidos: solo para administradores ---
+    listarDiscosAdmin: ({ search, onlyIncomplete } = {}) => fetchAPI(
+        withQuery('/admin/discos', { buscar: search, revision: onlyIncomplete ? '1' : '' })
+    ),
+
+    obtenerDiscoAdmin: (id) => fetchAPI(`/admin/discos/${encodeURIComponent(id)}`),
+
+    crearDiscoAdmin: (disc) => fetchAPI('/admin/discos', { method: 'POST', body: JSON.stringify(disc) }),
+
+    actualizarDiscoAdmin: (id, disc) => fetchAPI(`/admin/discos/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(disc)
+    }),
+
+    eliminarDiscoAdmin: (id, { acceptReferences = false } = {}) => fetchAPI(
+        withQuery(`/admin/discos/${encodeURIComponent(id)}`, { confirmar: acceptReferences ? '1' : '' }),
+        { method: 'DELETE' }
+    ),
+
+    buscarEnItunes: (term, type) => fetchAPI(withQuery('/admin/itunes', { termino: term, tipo: type })),
+
+    obtenerCalendarioVelo: (month) => fetchAPI(withQuery('/admin/velo/calendario', { mes: month })),
+
+    programarDiaVelo: (date, { vinylId, replace = false }) => fetchAPI(`/admin/velo/calendario/${date}`, {
+        method: 'PUT',
+        body: JSON.stringify({ vinylId, replace })
+    }),
+
+    moverDiaVelo: (date, { to, swap = false }) => fetchAPI(`/admin/velo/calendario/${date}/mover`, {
+        method: 'POST',
+        body: JSON.stringify({ to, swap })
+    }),
+
+    quitarDiaVelo: (date) => fetchAPI(`/admin/velo/calendario/${date}`, { method: 'DELETE' }),
+
+    listarDebatesAdmin: () => fetchAPI('/admin/debates'),
+
+    crearDebateAdmin: (debate) => fetchAPI('/admin/debates', { method: 'POST', body: JSON.stringify(debate) }),
+
+    actualizarDebateAdmin: (id, debate) => fetchAPI(`/admin/debates/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(debate)
+    }),
+
+    eliminarDebateAdmin: (id) => fetchAPI(`/admin/debates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
     listarCatalogoArchivo: ({ genre, artist } = {}) => {
         const params = new URLSearchParams();
