@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-22 — Contenido para El Muro y El Velo hasta el 15/01/2027
+
+Pull Request #90, rama `feat/contenido-muro-velo`. [contenidoEditorial.js](../backend/scripts/contenidoEditorial.js) reúne 9 debates y 25 pistas, una por día desde el 22/12/2026, y [cargarContenido.js](../backend/scripts/cargarContenido.js) los carga sin tocar lo que ya hay (D-54).
+
+- **El Muro.** Temas que no estaban, casi todos a partir de un disco de El Archivo. Los firma la cuenta administradora, como los anteriores.
+- **El Velo.** Pistas del catálogo ya comprobado, sin repetir artista en los 25 días. La cabecera deja de decir que la canción «no llega cada día» y ya no habla de la frecuencia.
+- **Carga.** Simulada contra producción sin escribir y ensayada en la base de pruebas. Se ejecuta en producción después del despliegue.
+
+[cargarContenido.test.js](../backend/scripts/cargarContenido.test.js) suma 1 suite y 11 tests. La suite queda en 38 suites y 550 tests.
+
 ## 2026-12-22 — El Muro deja de exponer correos
 
 Pull Request #89, rama `fix/ocultar-correo-muro`. `GET /api/debates` es público y devolvía en `authorEmail` el correo completo de la cuenta administradora, aunque la tarjeta solo enseñara el alias. Ahora el servidor recorta el correo y devuelve `authorName`: el alias, `la Administración` si la cuenta ya no existe o `null` si el debate es anónimo (D-53). En pantalla no cambia nada.
