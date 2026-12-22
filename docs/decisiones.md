@@ -481,3 +481,25 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitaciones:** el alias sigue siendo parte del correo, y quien conozca el dominio puede deducir el resto. Evitarlo exigiría un nombre público propio en cada cuenta. El correo estuvo expuesto en la respuesta hasta este cambio.
 
 **Estado:** vigente desde el Sprint 4 (PR [#89](https://github.com/JoseJavierML/Querencia/pull/89)). Cubierto por `debateRouter.test.js`.
+
+## D-54 — Contenido editorial de El Muro y programación diaria de El Velo hasta el 15/01/2027
+
+**Qué se decidió:** preparar 9 debates para El Muro y una pista diaria de El Velo del 22/12/2026 al 15/01/2027, 25 en total. Están en [contenidoEditorial.js](../backend/scripts/contenidoEditorial.js) y los carga [cargarContenido.js](../backend/scripts/cargarContenido.js), que por defecto simula y guarda con `--aplicar`.
+
+**Por qué ampliar El Muro:** tenía 3 debates, todos de noviembre. Los nuevos tratan temas que no estaban: los discos que se rechazan al principio, el prejuicio, los poemas cantados, la música sin letra, dónde se escucha, el acento, los cantes de ida y vuelta, la intimidad y la escucha a ciegas. Ocho parten de un disco de El Archivo y todos acaban con una pregunta. Los firma la cuenta administradora que ya firmaba los anteriores: no se crean perfiles ni opiniones de oyentes ficticios. Los datos (años, autores y premios) se contrastaron con fuentes.
+
+**Por qué una pista diaria:** desde el 20/11/2026 El Velo no tenía ninguna. El Velo sigue sin obligación de publicar cada día y su estado de reposo se mantiene (D-43); este es un tramo concreto, el de las fiestas y la vuelta a clase, con una escucha disponible en cualquier visita.
+
+**Criterio de las canciones:** salen del catálogo de El Archivo (D-50), así que reutilizan su portada y un vídeo ya comprobado, y cada pista queda enlazada a su disco. Ningún artista se repite en los 25 días, no vuelve ninguna canción de noviembre y se alternan cante, guitarra, rock andaluz, nuevo flamenco, rumba, flamenco y jazz, mestizaje y flamenco actual. El Muro no habla de ninguna canción que vaya a sonar, para no dar pistas.
+
+**Cabecera de El Velo:** decía que la canción «no llega cada día sino cuando merece su tiempo», y durante este tramo no sería cierto. Ahora describe la escucha sin hablar de la frecuencia, así que vale igual durante el tramo y después. El texto de reposo, «El Velo no publica cada día», se mantiene porque solo aparece cuando no hay pista.
+
+**Carga:** usa los servicios de la aplicación, con sus validaciones y la zona horaria de Madrid. Solo añade: respeta los debates con el mismo título, las fechas que ya tienen pista y las canciones que ya están en otra fecha, y omite los días pasados. No crea cuentas.
+
+**Limitaciones:**
+
+- El Muro no permite programar publicaciones, así que los 9 debates salen a la vez, con la fecha real de la carga.
+- La lista de pistas está en un repositorio público: quien la busque puede saber qué canción toca cada día.
+- Un vídeo puede retirarse antes de su fecha. Todos se volvieron a comprobar el 22/12/2026.
+
+**Estado:** preparado en el Sprint 4 (PR [#90](https://github.com/JoseJavierML/Querencia/pull/90)) y **sin cargar en producción**. Simulado contra producción sin escribir y ensayado con `--aplicar` en la base de pruebas. Cubierto por `cargarContenido.test.js` y `veloView.test.js`.

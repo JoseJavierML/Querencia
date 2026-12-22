@@ -9,7 +9,7 @@ timestamp: 2026-12-22
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo y la revisión de títulos y nombres de vista y la retirada del correo del autor en la API de El Muro. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro y el contenido nuevo de El Muro y El Velo. Faltan la revisión manual en producción y el cierre.
 
 No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -27,6 +27,7 @@ No añade funcionalidades grandes: refuerza la aplicación que ya había. Parte 
 | 8 | [#85](https://github.com/JoseJavierML/Querencia/pull/85) | 120 discos nuevos para El Archivo, cargados en producción: de 31 a 151 (D-50) | 36 / 518 |
 | 9 | [#88](https://github.com/JoseJavierML/Querencia/pull/88) | Títulos con punto final (D-51) y cuatro vistas con «El»: El Muro, El Diario, El Velo y El Archivo (D-52) | 37 / 535 |
 | 10 | [#89](https://github.com/JoseJavierML/Querencia/pull/89) | La API de El Muro devuelve el alias del autor y nunca su correo (D-53) | 37 / 539 |
+| 11 | [#90](https://github.com/JoseJavierML/Querencia/pull/90) | 9 debates nuevos para El Muro y una pista diaria para El Velo hasta el 15/01/2027 (D-54) | 38 / 550 |
 
 ## Decisiones
 
@@ -41,6 +42,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-51:** los títulos acaban en punto, como la marca. Los botones y los datos guardados, no.
 - **D-52:** las cuatro vistas empiezan por «El». Solo cambia el texto visible, no las rutas.
 - **D-53:** la API de El Muro devuelve el alias del autor y nunca su correo.
+- **D-54:** 9 debates nuevos en El Muro y una pista diaria en El Velo del 22/12/2026 al 15/01/2027.
 
 ## Protección de `main`
 
