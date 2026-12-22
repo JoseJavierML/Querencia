@@ -98,7 +98,27 @@ const crearDocumento = () => {
     return { document, elements };
 };
 
-const cargarDiario = ({ entries = [], apiOverrides = {} } = {}) => {
+const FUENTE_DIARIO = fs.readFileSync(DIARIO_PATH, 'utf8');
+
+// `vm` no admite `import`, así que se quitan enteros, ocupen una línea o varias. El patrón exige la
+// sintaxis completa para que uno mal escrito no arrastre el código que le sigue.
+const NOMBRES = String.raw`(?:\{[\w$\s,]*\}|\*\s*as\s+[\w$]+)`;
+const IMPORT = new RegExp(
+    String.raw`^[^\S\n]*import\b\s*(?:(?:[\w$]+|(?:[\w$]+\s*,\s*)?${NOMBRES})\s*from\s*)?(['"])[^'"\n]+\1[^\S\n]*;?[^\S\n]*$`,
+    'gm'
+);
+
+const quitarImports = (codigo) => {
+    // Se conservan los saltos de línea para que los errores señalen la línea real de diario.js.
+    const resultado = codigo.replace(IMPORT, (texto) => texto.replace(/[^\n]/g, ''));
+    const resto = resultado.match(/^[^\S\n]*import\b(?!\s*[.(]).*$/m);
+    if (resto) {
+        throw new Error(`La prueba no sabe quitar este import de diario.js: ${resto[0].trim()}`);
+    }
+    return resultado;
+};
+
+const cargarDiario = ({ entries = [], apiOverrides = {}, fuente = FUENTE_DIARIO } = {}) => {
     const { document, elements } = crearDocumento();
     const picker = crearPickerMock();
     let stored = entries.map((entry) => ({ ...entry }));
@@ -121,8 +141,7 @@ const cargarDiario = ({ entries = [], apiOverrides = {} } = {}) => {
         setTimeout: jest.fn(() => 1), clearTimeout: jest.fn(), Intl
     };
 
-    const source = fs.readFileSync(DIARIO_PATH, 'utf8').replace(/^\s*import[^\n]*$/gm, '');
-    vm.runInNewContext(source, context, { filename: DIARIO_PATH });
+    vm.runInNewContext(quitarImports(fuente), context, { filename: DIARIO_PATH });
 
     return {
         elements, picker, api, appendMiniVinyl,
@@ -239,5 +258,43 @@ describe('diario frontend: guardar el eco', () => {
         await harness.elements.diaryForm.dispatch('submit', { preventDefault: jest.fn() });
         expect(harness.api.crearEntradaDiario).not.toHaveBeenCalled();
         expectBorrador(harness, datos);
+    });
+});
+
+describe('diario frontend: imports que quita la prueba', () => {
+    test.each([
+        ['en una línea', "import { api } from './api.js';"],
+        ['en varias líneas', "import {\n    api,\n    otra as alias\n} from './api.js';"],
+        ['en varias líneas con saltos de Windows', "import {\r\n    api\r\n} from './api.js';\r"],
+        ['por defecto y con nombre', "import api, {\n    otra\n} from './api.js';"],
+        ['de todo el módulo', "import * as api from './api.js';"],
+        ['sin nombres', "import './api.js';"],
+        ['sin punto y coma', "import { api } from './api.js'"]
+    ])('quita un import %s y deja el resto en su línea', (_caso, texto) => {
+        const saltos = texto.split('\n').length;
+
+        expect(quitarImports(`${texto}\nconst valor = 1;`)).toBe(`${'\n'.repeat(saltos)}const valor = 1;`);
+    });
+
+    test('el Diario funciona igual con sus imports repartidos en varias líneas', async () => {
+        const fuente = FUENTE_DIARIO.replace(/^import \{ (.+?) \} from/gm, 'import {\n    $1\n} from');
+        expect(fuente).not.toBe(FUENTE_DIARIO);
+
+        const harness = await preparar({ entries: [ENTRADA_LECTURA], fuente });
+        rellenarBorrador(harness);
+        harness.abrirEntrada();
+        harness.elements.backToEditorBtn.dispatch('click', {});
+
+        expectBorrador(harness);
+    });
+
+    test.each([
+        ['sin cerrar la llave', "import {\n    api\nfrom './api.js';"],
+        ['sin el archivo', 'import { api };'],
+        ['con la ruta sin cerrar', "import { api } from './api.js;"],
+        ['con una sintaxis que el patrón no conoce', "import { api /* cliente */ } from './api.js';"]
+    ])('un import %s falla con un mensaje claro', (_caso, texto) => {
+        expect(() => cargarDiario({ fuente: `${texto}\n${FUENTE_DIARIO}` }))
+            .toThrow(/^La prueba no sabe quitar este import de diario\.js: import \{/);
     });
 });

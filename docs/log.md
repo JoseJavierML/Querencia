@@ -1,5 +1,11 @@
 # Cronología
 
+## 2026-12-22 — La prueba del Diario admite imports de varias líneas
+
+Rama `test/diario-imports`, a partir del comentario de `JoseManuelR2` en el PR #61. [diarioFrontend.test.js](../backend/diarioFrontend.test.js) quitaba los `import` de `diario.js` línea a línea, así que uno repartido en varias dejaba código suelto y un error poco claro. Ahora los quita enteros, conserva la numeración de las líneas y, si encuentra uno que no reconoce, falla indicando cuál es. No cambia el código de la aplicación.
+
+La suite pasa con 33 suites y 474 tests.
+
 ## 2026-12-22 — El disco del plato no se corta al elegirlo otra vez
 
 Rama `fix/archivo-disco-en-curso`, Issue #76 (la abrió `sdiaz23uclm`). En El Archivo, volver a elegir el disco que ya sonaba lo cargaba desde cero. Ahora [archivo.js](../backend/frontend/js/archivo.js) mira antes cómo está: si suena no hace nada, si está en pausa sigue donde iba y si ha terminado empieza de nuevo. Vale para la portada, la ficha, el estante y el arrastre. Si ese disco también espera en el estante, conserva su turno y suena otra vez al terminar. Después de un error de YouTube, elegirlo de nuevo lo vuelve a cargar.
