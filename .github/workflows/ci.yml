@@ -11,6 +11,18 @@ jobs:
     name: Pruebas y Validación (CI)
     runs-on: ubuntu-latest
 
+    # Base de datos propia de cada ejecución: no se comparte y no necesita secretos.
+    services:
+      mongodb:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
     - name: Checkout del código
       uses: actions/checkout@v3
@@ -27,7 +39,7 @@ jobs:
 
     - name: Ejecutar pruebas automatizadas
       env:
-        MONGO_URI: ${{ secrets.MONGO_URI }}
+        MONGO_URI: mongodb://127.0.0.1:27017/querencia_test
       run: |
         cd backend
         npm test

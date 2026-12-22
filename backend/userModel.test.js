@@ -1,3 +1,4 @@
+const os = require('os');
 const mongoose = require('mongoose');
 require('dotenv').config();
 const UserModel = require('./userModel');
@@ -7,7 +8,9 @@ beforeAll(async () => {
         ? process.env.MONGO_URI.replace('/querencia?', '/querencia_test?') 
         : 'mongodb://127.0.0.1:27017/querencia_test';
         
-    await mongoose.connect(testUri);
+    // El driver carga `os` con import(), que Jest no admite: sin esto se identifica con los
+    // datos vacíos y un servidor MongoDB estándar rechaza la conexión.
+    await mongoose.connect(testUri, { runtimeAdapters: { os } });
 });
 
 beforeEach(async () => {
