@@ -309,6 +309,24 @@ describe('Servicio de El Archivo', () => {
         expect(fetchImpl).toHaveBeenCalledTimes(3);
     });
 
+    test('una ficha revisada a mano no se refresca ni recibe otro vídeo, aunque haya caducado', async () => {
+        const cached = createCachedVinyl({
+            genre: 'Flamenco',
+            youtubeVideoId: null,
+            curatedAt: new Date('2020-01-01T00:00:00.000Z'),
+            lastFmInfo: { ...createCachedVinyl().lastFmInfo, fetchedAt: new Date('2020-01-01T00:00:00.000Z') }
+        });
+        const repo = createRepo({ findByCatalogKey: jest.fn().mockResolvedValue(cached) });
+        const { service, fetchImpl } = buildService({ repo });
+
+        const result = await service.searchVinyl({ artist: 'Camarón de la Isla', title: 'La leyenda del tiempo' });
+
+        expect(result).toMatchObject({ cached: true, stale: false, vinyl: { genre: 'Flamenco', youtubeVideoId: null } });
+        expect(fetchImpl).not.toHaveBeenCalled();
+        expect(repo.updateById).not.toHaveBeenCalled();
+        expect(repo.touchById).toHaveBeenCalledWith(cached._id);
+    });
+
     test('conserva la copia caducada si Last.fm no responde', async () => {
         const cached = createCachedVinyl({
             lastFmInfo: {

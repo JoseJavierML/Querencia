@@ -97,6 +97,17 @@ const createArchivoCache = ({
     };
 
     const resolveCachedResult = async (cached) => {
+        // Ficha revisada a mano: ni se refresca con el proveedor ni se le busca otro vídeo.
+        if (cached.curatedAt) {
+            await touchSafely(cached._id);
+            return {
+                vinyl: toVinylResponse(cached),
+                cached: true,
+                created: false,
+                stale: false
+            };
+        }
+
         if (isFresh(cached)) {
             const enriched = cached.youtubeVideoId ? cached : await enrichCachedVinyl(cached);
             await touchSafely(cached._id);

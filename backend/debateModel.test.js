@@ -138,6 +138,13 @@ describe('Esquema Debate', () => {
     });
 });
 
+const NOW = new Date('2026-12-23T10:00:00.000Z');
+// Un debate sin estado ni fecha es de antes de poder programarlos y sigue a la vista.
+const VISIBLE_NOW = {
+    status: { $in: ['publicado', null] },
+    $or: [{ publishedAt: null }, { publishedAt: { $lte: NOW } }]
+};
+
 describe('Repositorio de debates', () => {
     afterEach(() => {
         jest.restoreAllMocks();
@@ -189,11 +196,11 @@ describe('Repositorio de debates', () => {
             .spyOn(Debate, 'findOneAndUpdate')
             .mockResolvedValue(debate);
 
-        const result = await DebateRepository.toggleReaction(id, 'profundo', userId);
+        const result = await DebateRepository.toggleReaction(id, 'profundo', userId, NOW);
 
         expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
         expect(findOneAndUpdate).toHaveBeenCalledWith(
-            { _id: id, 'reactions.profundo': userId },
+            { _id: id, ...VISIBLE_NOW, 'reactions.profundo': userId },
             { $pull: { 'reactions.profundo': userId } },
             { new: true }
         );
@@ -209,12 +216,12 @@ describe('Repositorio de debates', () => {
             .mockResolvedValueOnce(null)
             .mockResolvedValueOnce(debate);
 
-        const result = await DebateRepository.toggleReaction(id, 'profundo', userId);
+        const result = await DebateRepository.toggleReaction(id, 'profundo', userId, NOW);
 
         expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
         expect(findOneAndUpdate).toHaveBeenNthCalledWith(
             2,
-            { _id: id },
+            { _id: id, ...VISIBLE_NOW },
             { $addToSet: { 'reactions.profundo': userId } },
             { new: true }
         );

@@ -134,6 +134,47 @@ const VeloRepository = {
             .lean();
     },
 
+    // Rango [from, to), con los límites a medianoche UTC como `releaseDate`.
+    findBetween: async (from, to) => {
+        return VeloTrack.find({ releaseDate: { $gte: from, $lt: to } })
+            .sort({ releaseDate: 1 })
+            .populate('vinylId', VINYL_POPULATE_FIELDS)
+            .lean();
+    },
+
+    findReleaseDatesFrom: async (from) => {
+        const tracks = await VeloTrack.find({ releaseDate: { $gte: from } })
+            .select('releaseDate')
+            .sort({ releaseDate: 1 })
+            .lean();
+        return tracks.map(({ releaseDate }) => releaseDate);
+    },
+
+    countByVinylId: async (vinylId) => VeloTrack.countDocuments({ vinylId }),
+
+    // Las dos operaciones siguientes no tocan una pista que ya tiene reflexiones, aunque la
+    // reflexión llegue mientras el administrador decide.
+    updateIfUnheard: async (id, updates) => {
+        return VeloTrack.findOneAndUpdate(
+            { _id: id, 'reflections.0': { $exists: false } },
+            { $set: updates },
+            { new: true, runValidators: true }
+        ).lean();
+    },
+
+    deleteIfUnheard: async (id) => {
+        return VeloTrack.findOneAndDelete({ _id: id, 'reflections.0': { $exists: false } }).lean();
+    },
+
+    updateByVinylIdFrom: async (vinylId, from, updates) => {
+        const { modifiedCount } = await VeloTrack.updateMany(
+            { vinylId, releaseDate: { $gte: from } },
+            { $set: updates },
+            { runValidators: true }
+        );
+        return modifiedCount;
+    },
+
     updateById: async (id, updates) => {
         if (!mongoose.isValidObjectId(id)) {
             return null;

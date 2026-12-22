@@ -502,4 +502,53 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - La lista de pistas está en un repositorio público: quien la busque puede saber qué canción toca cada día.
 - Un vídeo puede retirarse antes de su fecha. Todos se volvieron a comprobar el 22/12/2026.
 
-**Estado:** vigente. Preparado en el PR [#90](https://github.com/JoseJavierML/Querencia/pull/90) y cargado en producción el 22/12/2026: El Muro pasa de 3 a 12 debates y El Velo de 10 a 35 pistas. Los registros anteriores no cambiaron. Cubierto por `cargarContenido.test.js` y `veloView.test.js`.
+**Estado:** vigente. Preparado en el PR [#90](https://github.com/JoseJavierML/Querencia/pull/90) y cargado en producción el 22/12/2026: El Muro pasa de 3 a 12 debates y El Velo de 10 a 35 pistas. Los registros anteriores no cambiaron. Cubierto por `cargarContenido.test.js` y `veloView.test.js`. Desde D-55 los debates se pueden programar y el calendario se gestiona desde el panel.
+
+## D-55 — El contenido se gestiona desde el panel
+
+**Qué se decidió:** los discos de El Archivo, el calendario de El Velo y los debates de El Muro se crean, corrigen y programan desde `admin.html`. Los scripts de carga quedan para poblar una base nueva o hacer una ampliación grande.
+
+**Por qué:** corregir un vídeo equivocado o dejar un debate para el jueves exigía escribir un script, abrir un pull request y ejecutarlo contra producción. Son tareas de edición y no deberían pasar por la terminal.
+
+**Permisos:** todas las rutas nuevas cuelgan de `/api/admin` en [cmsRouter.js](../backend/cmsRouter.js), que comprueba la sesión y el rol una sola vez, en la entrada. Una prueba recorre todas las rutas registradas y falla si alguna responde algo distinto de `401` sin sesión o `403` a un oyente.
+
+**El Archivo:**
+
+- **iTunes** se consulta desde el servidor, con el mismo cliente, los mismos géneros (D-50) y el mismo tiempo máximo que la búsqueda pública. El resultado elegido rellena el formulario, pero no guarda nada: todos los campos se pueden corregir antes.
+- **Género.** Solo se admite uno de los filtros de la galería. Si iTunes devuelve otro, la ficha queda sin clasificar y el panel muestra el género original para ayudar a elegir.
+- **Vídeo.** Se prueba en el propio formulario, con el reproductor de YouTube. Guardar un vídeo sin probar o que ha fallado pide confirmación. Si el título del vídeo no se parece al de la canción, se avisa sin impedir el guardado: muchos vídeos correctos llevan otro título.
+- **Duplicados.** Se comparan artista y título normalizados (`catalogKey`), y el índice único cubre dos altas simultáneas.
+- **Por completar** reúne las fichas sin portada, vídeo, álbum o año y las que tienen un género fuera de los filtros.
+- **Ficha revisada.** Guardar desde el panel pone fecha en `curatedAt`, y la caché ya no refresca esa ficha con los datos del proveedor. Sin esto, la corrección se perdería al caducar.
+- **Borrado.** Si el disco está en El Velo, El Diario o El Muro, el servidor responde `409` con el recuento y solo borra con `?confirmar=1`. Los ecos, los debates y las pistas se conservan y pierden el enlace.
+
+**El Velo:**
+
+- **Calendario.** Un mes en cuadrícula, con el «hoy» de Madrid. Los discos se arrastran a un día o se eligen al pulsarlo, que es la vía para móvil y teclado.
+- **Días ocupados.** Sustituir pide confirmación, y mover una pista a un día ocupado propone intercambiarlas.
+- **Lo ya escuchado no cambia.** No se pueden tocar los días pasados ni una pista con reflexiones, porque se escribieron para esa canción. La condición va en la propia consulta a MongoDB, así que también se cumple si la reflexión llega mientras se decide.
+- **Sustituir crea una pista nueva** en lugar de editar la anterior: el identificador distingue qué canción se escuchó (Issue #60).
+- **Correcciones.** Las pistas guardan una copia de los datos del disco. Al corregir un disco se actualizan las suyas de hoy en adelante.
+- **Aviso.** El panel avisa si quedan menos de 7 días seguidos programados a partir de mañana.
+
+**El Muro:**
+
+- **Campos.** `status` vale `borrador` o `publicado`, y `publishedAt` es opcional. Un debate programado es uno publicado con fecha futura: aparece solo, sin ninguna tarea periódica.
+- **Debates anteriores.** Los 12 que ya había no tienen esos campos y se sirven como publicados. No hace falta migrar nada. Un estado desconocido no se publica.
+- **API pública.** `GET /api/debates` filtra en la consulta, no en el navegador, y tampoco se puede reaccionar a un debate que aún no es público. Se mantiene `authorName` sin correo (D-53).
+- **Hora.** Se escribe y se muestra en hora de Madrid. El servidor exige una fecha con zona horaria.
+
+**Alternativas descartadas:**
+
+- **Guardar solo la fecha, sin estado:** un borrador necesitaría una fecha inventada muy lejana.
+- **Un gestor de contenidos externo:** otra cuenta, otro panel y otra base de datos para tres tipos de contenido.
+- **Subir portadas:** exige almacenamiento propio. Las de iTunes ya son públicas.
+
+**Limitaciones:**
+
+- No hay historial de cambios: lo borrado solo se recupera de una copia de la base de datos.
+- Sustituir e intercambiar son varias escrituras sin transacción. Si una falla, el servicio devuelve las pistas a su sitio, pero un corte del servidor en ese instante podría dejar una fuera del calendario.
+- Que el vídeo se reproduzca no garantiza que sea la canción correcta: hay que escucharlo.
+- «Por completar» no detecta un vídeo equivocado en una ficha completa. Es el caso de «Lágrimas Negras», que se encuentra buscando el disco.
+
+**Estado:** vigente desde el Sprint 4 (PR [#92](https://github.com/JoseJavierML/Querencia/pull/92)). Cubierto por `catalogAdminService.test.js`, `veloCalendarService.test.js`, `cmsRouter.test.js`, `cmsPersistence.test.js`, `debateModel.test.js`, `debateService.test.js`, `madridTime.test.js`, `youtubeTester.test.js` y `adminContent.test.js`.

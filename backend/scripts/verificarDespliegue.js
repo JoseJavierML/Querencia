@@ -8,7 +8,10 @@ const PRIVATE_ROUTES = [
     '/api/velo/today',
     '/api/velo/tracks',
     '/api/archivo/discos',
-    '/api/users'
+    '/api/users',
+    '/api/admin/discos',
+    '/api/admin/velo/calendario',
+    '/api/admin/debates'
 ];
 const FOREIGN_ORIGIN = 'https://origen-ajeno.example';
 const REQUEST_TIMEOUT_MS = 15000;

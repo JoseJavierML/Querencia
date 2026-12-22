@@ -9,9 +9,9 @@ timestamp: 2026-12-02
 
 ## Backend
 
-- **API/presentación:** [server.js](../backend/server.js) define las rutas HTTP, valida entradas básicas y construye respuestas; exporta `{ app, start }`, de modo que `app` se puede importar sin conectar a MongoDB ni abrir un puerto, y registra manejadores globales de `404` y de error con respuesta JSON bajo `/api`. [httpErrors.js](../backend/httpErrors.js) aporta `HttpError` para los errores con estado. [diaryRouter.js](../backend/diaryRouter.js) expone las rutas del diario, [debateRouter.js](../backend/debateRouter.js) expone las del muro, [veloRouter.js](../backend/veloRouter.js) expone la escucha ciega y la administración de su cola, y [archivoRouter.js](../backend/archivoRouter.js) expone el catálogo, el detalle y la búsqueda de El Archivo, traduciendo errores de dominio a HTTP. [adminRouter.js](../backend/adminRouter.js) agrupa las rutas de administración de usuarios y [healthRouter.js](../backend/healthRouter.js) indica la versión en marcha y si MongoDB responde.
-- **Lógica de aplicación:** [userModel.js](../backend/userModel.js), [authMiddleware.js](../backend/authMiddleware.js), [sessionService.js](../backend/sessionService.js), [loginLimiter.js](../backend/loginLimiter.js), [signupLimiter.js](../backend/signupLimiter.js), [clientIp.js](../backend/clientIp.js), [adminMiddleware.js](../backend/adminMiddleware.js), [validation.js](../backend/validation.js), [timeConstants.js](../backend/timeConstants.js), [diaryService.js](../backend/diaryService.js), [debateService.js](../backend/debateService.js), [debateConstants.js](../backend/debateConstants.js), [veloService.js](../backend/veloService.js), [veloConstants.js](../backend/veloConstants.js), [archivoService.js](../backend/archivoService.js), [archivoConstants.js](../backend/archivoConstants.js), [archivoUtils.js](../backend/archivoUtils.js), [archivoErrors.js](../backend/archivoErrors.js), [httpJsonClient.js](../backend/httpJsonClient.js), [lastfmClient.js](../backend/lastfmClient.js), [youtubeClient.js](../backend/youtubeClient.js), [archivoCache.js](../backend/archivoCache.js), [vinylMapper.js](../backend/vinylMapper.js) y [vinylResponse.js](../backend/vinylResponse.js) gestionan usuarios, sesión, roles, límites de acceso, validaciones compartidas, entradas del diario, debates, pistas del Velo, reflexiones a ciegas, normalización musical, adaptadores externos, caché de El Archivo y la representación pública compartida de los vinilos. `archivoService.js` queda como orquestador y delega el transporte, los proveedores, la caché y el mapeo en los módulos anteriores.
-- **Datos:** [database.js](../backend/database.js) conecta Mongoose con MongoDB; `userModel.js` usa el modelo persistente `User`, [sessionModel.js](../backend/sessionModel.js) define `Session` con el hash del token y su caducidad, [diaryModel.js](../backend/diaryModel.js) define `DiaryEntry` con referencia a `User` y un `vinylId` opcional, [debateModel.js](../backend/debateModel.js) define `Debate` con autor, portada opcional (`coverImageUrl`), flag de anonimato (`isAnonymous`), un `vinylId` opcional y reacciones como arrays de `ObjectId`, [veloTrackModel.js](../backend/veloTrackModel.js) define `VeloTrack` con una pista única por fecha, metadatos musicales, un `vinylId` opcional y un array de reflexiones con `userId` y `text`, y [vinylModel.js](../backend/vinylModel.js) define `Vinyl` con la ficha musical, la clave de catálogo única y el repositorio de caché. Los tres repositorios de Diario, Muro y Velo pueblan `vinylId` con los campos públicos de `Vinyl`.
+- **API/presentación:** [server.js](../backend/server.js) define las rutas HTTP, valida entradas básicas y construye respuestas; exporta `{ app, start }`, de modo que `app` se puede importar sin conectar a MongoDB ni abrir un puerto, y registra manejadores globales de `404` y de error con respuesta JSON bajo `/api`. [httpErrors.js](../backend/httpErrors.js) aporta `HttpError` para los errores con estado. [diaryRouter.js](../backend/diaryRouter.js) expone las rutas del diario, [debateRouter.js](../backend/debateRouter.js) expone las del muro, [veloRouter.js](../backend/veloRouter.js) expone la escucha ciega y la administración de su cola, y [archivoRouter.js](../backend/archivoRouter.js) expone el catálogo, el detalle y la búsqueda de El Archivo, traduciendo errores de dominio a HTTP. [adminRouter.js](../backend/adminRouter.js) agrupa las rutas de administración de usuarios y [cmsRouter.js](../backend/cmsRouter.js), la gestión de discos, calendario y debates del panel, y [healthRouter.js](../backend/healthRouter.js) indica la versión en marcha y si MongoDB responde.
+- **Lógica de aplicación:** [userModel.js](../backend/userModel.js), [authMiddleware.js](../backend/authMiddleware.js), [sessionService.js](../backend/sessionService.js), [loginLimiter.js](../backend/loginLimiter.js), [signupLimiter.js](../backend/signupLimiter.js), [clientIp.js](../backend/clientIp.js), [adminMiddleware.js](../backend/adminMiddleware.js), [validation.js](../backend/validation.js), [timeConstants.js](../backend/timeConstants.js), [diaryService.js](../backend/diaryService.js), [debateService.js](../backend/debateService.js), [debateConstants.js](../backend/debateConstants.js), [catalogAdminService.js](../backend/catalogAdminService.js), [veloCalendarService.js](../backend/veloCalendarService.js), [veloService.js](../backend/veloService.js), [veloConstants.js](../backend/veloConstants.js), [archivoService.js](../backend/archivoService.js), [archivoConstants.js](../backend/archivoConstants.js), [archivoUtils.js](../backend/archivoUtils.js), [archivoErrors.js](../backend/archivoErrors.js), [httpJsonClient.js](../backend/httpJsonClient.js), [lastfmClient.js](../backend/lastfmClient.js), [youtubeClient.js](../backend/youtubeClient.js), [archivoCache.js](../backend/archivoCache.js), [vinylMapper.js](../backend/vinylMapper.js) y [vinylResponse.js](../backend/vinylResponse.js) gestionan usuarios, sesión, roles, límites de acceso, validaciones compartidas, entradas del diario, debates, pistas del Velo, reflexiones a ciegas, normalización musical, adaptadores externos, caché de El Archivo y la representación pública compartida de los vinilos. `archivoService.js` queda como orquestador y delega el transporte, los proveedores, la caché y el mapeo en los módulos anteriores.
+- **Datos:** [database.js](../backend/database.js) conecta Mongoose con MongoDB; `userModel.js` usa el modelo persistente `User`, [sessionModel.js](../backend/sessionModel.js) define `Session` con el hash del token y su caducidad, [diaryModel.js](../backend/diaryModel.js) define `DiaryEntry` con referencia a `User` y un `vinylId` opcional, [debateModel.js](../backend/debateModel.js) define `Debate` con autor, portada opcional (`coverImageUrl`), flag de anonimato (`isAnonymous`), estado y fecha de publicación, un `vinylId` opcional y reacciones como arrays de `ObjectId`, [veloTrackModel.js](../backend/veloTrackModel.js) define `VeloTrack` con una pista única por fecha, metadatos musicales, un `vinylId` opcional y un array de reflexiones con `userId` y `text`, y [vinylModel.js](../backend/vinylModel.js) define `Vinyl` con la ficha musical, la clave de catálogo única y el repositorio de caché. Los tres repositorios de Diario, Muro y Velo pueblan `vinylId` con los campos públicos de `Vinyl`.
 - **Datos de desarrollo:** [seedDebate.js](../backend/seedDebate.js) crea un debate inicial idempotente con portada musical. Reutiliza un administrador existente o crea un autor técnico si la base de datos todavía no tiene ninguno.
 - **Servicios transversales:** [logger.js](../backend/logger.js) registra actividad, [htmlUtils.js](../backend/htmlUtils.js) escapa HTML y serializa valores para scripts inline, y [mailer.js](../backend/mailer.js) prepara el correo de confirmación. `mailer.js` exige `BACKEND_URL` para construir el enlace de verificación y ya no usa una URL de producción hardcodeada.
 
@@ -23,9 +23,9 @@ Mongoose define las colecciones persistentes del MVP. Los repositorios encapsula
 - **`Session`** ([sessionModel.js](../backend/sessionModel.js)): `tokenHash` único con el SHA-256 del token, `email`, `emailKey` en minúsculas para cerrar todas las sesiones de una cuenta, `role`, `createdAt` y `expiresAt`, con un índice TTL que elimina las caducadas (D-45).
 - **`LoginAttempt`** ([loginAttemptModel.js](../backend/loginAttemptModel.js)): hash de la red o de la cuenta como `_id`, `count` y `expiresAt`, con un índice TTL. No guarda la IP ni el correo (D-46).
 - **`DiaryEntry`** ([diaryModel.js](../backend/diaryModel.js)): `userId` como `ObjectId` de `User`, `text`, `title` opcional, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt` generado por el servidor. La consulta por `userId` sostiene el aislamiento del diario.
-- **`Debate`** ([debateModel.js](../backend/debateModel.js)): `title` y `content` obligatorios, `coverImageUrl` opcional, `isAnonymous` booleano con `false` por defecto, `authorId` como `ObjectId` de `User`, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt`. `reactions` es un subesquema con tres arrays de `ObjectId`: `profundo`, `melancolico` y `rompeEsquemas`.
+- **`Debate`** ([debateModel.js](../backend/debateModel.js)): `title` y `content` obligatorios, `coverImageUrl` opcional, `isAnonymous` booleano con `false` por defecto, `authorId` como `ObjectId` de `User`, `vinylId` opcional como `ObjectId` de `Vinyl`, `status` (`borrador` o `publicado`), `publishedAt` opcional y `createdAt`. Los debates anteriores a D-55 no tienen `status` ni `publishedAt` y cuentan como publicados. `reactions` es un subesquema con tres arrays de `ObjectId`: `profundo`, `melancolico` y `rompeEsquemas`.
 - **`VeloTrack`** ([veloTrackModel.js](../backend/veloTrackModel.js)): `releaseDate` obligatoria y única, `audioUrl`, `title`, `artist`, `coverUrl` opcional, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt`. `reflections` es un array de subdocumentos con `userId` como `ObjectId` de `User`, `text` y `createdAt`; la unicidad de `releaseDate` impide dos pistas para el mismo día.
-- **`Vinyl`** ([vinylModel.js](../backend/vinylModel.js)): `title` y `artist` obligatorios, `album` y `coverUrl` opcionales, `genre` normalizado, `youtubeVideoId` opcional pero validado, `lastFmInfo` como subdocumento sin `_id`, `catalogKey` obligatoria y única, `createdAt`, `updatedAt` y `lastAccessedAt`. El repositorio encapsula la búsqueda por clave, el listado filtrado, el `upsert` atómico, la actualización por identificador y el registro del último acceso.
+- **`Vinyl`** ([vinylModel.js](../backend/vinylModel.js)): `title` y `artist` obligatorios, `album` y `coverUrl` opcionales, `genre` normalizado, `youtubeVideoId` opcional pero validado, `lastFmInfo` como subdocumento sin `_id`, `catalogKey` obligatoria y única, `curatedAt` si la ficha se ha guardado desde el panel, `createdAt`, `updatedAt` y `lastAccessedAt`. El repositorio encapsula la búsqueda por clave, el listado filtrado, el `upsert` atómico, la actualización por identificador y el registro del último acceso.
 
 ## Frontend
 
@@ -60,7 +60,7 @@ La fecha diaria se calcula con `Intl.DateTimeFormat` en `Europe/Madrid` y se nor
 
 En el frontend, `velo.html` mantiene dos estados excluyentes. El estado ciego solo monta el reproductor y el textarea; no inserta título, artista ni portada en el DOM. `velo.js` usa `api.obtenerVeloDelDia()` al cargar y `api.reflexionarVelo(text)` al enviar. Cuando la API responde con la pista revelada, se renderizan la portada, los metadatos, el reproductor y el muro de reflexiones con `textContent`; la reflexión propia se marca como “Tu reflexión” y las demás se numeran como “Voz 01”, “Voz 02”, etc. Con `resting`, la vista muestra el estado entre entregas (`#emptyState`): la pausa, la última escucha en `#restLast` (o solo la fecha, velada) con su mini-vinilo y tres enlaces `.rest-path` a El Archivo, El Diario y El Muro. La tarjeta de carga se retrasa 0,45 s para que una respuesta rápida no la muestre, y el campo de la reflexión solo se enfoca con puntero fino y sin desplazar la página. El reproductor usa `<audio controls>` para archivos directos y transforma los enlaces conocidos de YouTube, Spotify, SoundCloud, Vimeo y Bandcamp en iframes embebibles que no muestran los metadatos antes de tiempo.
 
-La administración de la cola vive en `admin.html` y `admin.js`: el formulario permite programar una pista para hoy o para una fecha futura, la tabla muestra fecha, título, artista, número de reflexiones y estado, y el botón “Editar” rellena el mismo formulario para actualizar una pista no pasada. `api.js` centraliza las llamadas `crearPistaVelo`, `listarPistasVelo` y `actualizarPistaVelo`. Desde T14, el panel comprueba el acceso con `GET /api/admin/dashboard` antes de cargar, lista los oyentes con su rol y su verificación, confirma los borrados en un diálogo propio (`#confirmModal`) y muestra estados de carga, vacío y error con reintento en la lista y en la cola. Para un administrador, la insignia de perfil que pinta `auth.js` enlaza con el panel.
+La administración de El Velo vive en `admin.html`: el calendario mensual programa discos de El Archivo (D-55) y, debajo, un formulario permite programar una pista suelta para hoy o para una fecha futura. La tabla muestra fecha, título, artista, número de reflexiones y estado, y el botón “Editar” rellena ese formulario para actualizar una pista no pasada. `api.js` centraliza las llamadas `crearPistaVelo`, `listarPistasVelo` y `actualizarPistaVelo`. Desde T14, el panel comprueba el acceso con `GET /api/admin/dashboard` antes de cargar, lista los oyentes con su rol y su verificación, confirma los borrados en un diálogo propio (`#confirmModal`) y muestra estados de carga, vacío y error con reintento en la lista y en la cola. Para un administrador, la insignia de perfil que pinta `auth.js` enlaza con el panel.
 
 El login de `index.html` y el callback de Google redirigen a `muro.html`. El registro intenta iniciar sesión automáticamente para entrar al muro; si la cuenta sigue pendiente de verificación, muestra el aviso y no crea una sesión ficticia.
 
@@ -114,7 +114,7 @@ Los errores del servicio se clasifican para que el router pueda responder con pr
 El flujo se diseña como cache-aside con escritura de refresco:
 
 1. Normalización de la entrada y cálculo de la clave cuando el cliente envía artista y título.
-2. Lectura de MongoDB. Si la ficha está vigente, se devuelve sin consultar el proveedor de metadatos y se actualiza `lastAccessedAt`. Si falta el audio, se intenta resolver con YouTube como máximo una vez al día para no consumir cuota en cada búsqueda.
+2. Lectura de MongoDB. Una ficha revisada en el panel (`curatedAt`) se devuelve tal cual, sin refrescarla ni buscarle otro vídeo (D-55). Si la ficha está vigente, se devuelve sin consultar el proveedor de metadatos y se actualiza `lastAccessedAt`. Si falta el audio, se intenta resolver con YouTube como máximo una vez al día para no consumir cuota en cada búsqueda.
 3. Si la ficha está caducada, se refresca con el proveedor (`lookup` de iTunes) y, si el audio aún no existe, a YouTube. La actualización se hace por `_id`, no por `catalogKey`, para evitar duplicados si cambia la grafía canónica.
 4. Si el refresco falla, se devuelve la ficha anterior con `stale: true`. La lectura sigue disponible aunque el proveedor esté caído o limite las consultas.
 5. Si no hay ficha, se resuelve el candidato con el proveedor (iTunes y, si está habilitado, Last.fm), se intenta YouTube y se ejecuta `upsertByCatalogKey`.
@@ -174,9 +174,35 @@ El Sprint 3 no cambia los endpoints ni los contratos de respuesta. Su objetivo e
 - **Acceso.** Desde el Sprint 4, `loginLimiter.js` limita los intentos fallidos de inicio de sesión, `signupLimiter.js` limita las altas por red, `clientIp.js` obtiene la IP real en App Engine y CORS solo admite el origen de `BACKEND_URL` (D-46, D-48). Los dos límites comparten la colección `loginattempts`.
 - **Salud y versión.** El workflow escribe el commit en la variable `COMMIT_SHA` de `app.yaml`, porque App Engine no recibe el repositorio Git, y `GET /api/health` lo devuelve. Sin esa variable, o si no es un commit completo, devuelve `local`. La ruta no expone el motivo de un fallo, que solo queda en el registro del servidor. [verificarDespliegue.js](../backend/scripts/verificarDespliegue.js) la usa después de cada despliegue (D-49).
 
+## Panel editorial
+
+Desde el Sprint 4, `admin.html` tiene cuatro secciones: Oyentes, El Archivo, El Velo y El Muro (D-55). Cada una se carga al abrirla y tiene su propia dirección (`#archivo`, `#velo`, `#muro`).
+
+**Servidor.** [cmsRouter.js](../backend/cmsRouter.js) comprueba la sesión y el rol en la entrada y convierte cada error de dominio en un estado y un `code`. La lógica está en tres servicios:
+
+- [catalogAdminService.js](../backend/catalogAdminService.js): lista, valida, crea, corrige y borra discos, busca en iTunes y cuenta en cuántas pistas, ecos y debates aparece cada disco.
+- [veloCalendarService.js](../backend/veloCalendarService.js): compone el mes, asigna, mueve, intercambia y quita pistas, y calcula los días seguidos programados. Usa las mismas funciones de fecha que El Velo, con la zona de Madrid.
+- [debateService.js](../backend/debateService.js): añade la edición y el estado de publicación. `DebateRepository.findPublished` filtra en la consulta lo que puede ver cualquiera.
+
+**Navegador:**
+
+| Módulo | Qué hace |
+|---|---|
+| [admin.js](../backend/frontend/js/admin.js) | Oyentes, cola de El Velo y arranque del panel |
+| [adminTabs.js](../backend/frontend/js/adminTabs.js) | Pestañas, con flechas del teclado y dirección propia |
+| [adminUi.js](../backend/frontend/js/adminUi.js) | Avisos y diálogos de confirmación |
+| [adminCatalog.js](../backend/frontend/js/adminCatalog.js) | Lista de discos, buscador de iTunes y formulario |
+| [youtubeTester.js](../backend/frontend/js/youtubeTester.js) | Prueba de un vídeo de YouTube antes de guardarlo |
+| [adminCalendar.js](../backend/frontend/js/adminCalendar.js) | Calendario de El Velo, con arrastre y diálogo por día |
+| [adminDebates.js](../backend/frontend/js/adminDebates.js) | Borradores, programación y vista previa |
+| [madridTime.js](../backend/frontend/js/madridTime.js) | Conversión entre la hora de Madrid y la fecha ISO |
+| [dom.js](../backend/frontend/js/dom.js) | Creación de nodos con `textContent` |
+
+Los estilos están en [admin.css](../backend/frontend/css/admin.css).
+
 ## Endpoints
 
-`server.js` monta cuatro routers de dominio bajo `/api/diario`, `/api/debates`, `/api/velo` y `/api/archivo`, y `adminRouter.js` bajo `/api` para la administración de usuarios. Las rutas de autenticación siguen definidas directamente en `server.js`.
+`server.js` monta cuatro routers de dominio bajo `/api/diario`, `/api/debates`, `/api/velo` y `/api/archivo`, `adminRouter.js` bajo `/api` para la administración de usuarios y `cmsRouter.js` bajo `/api/admin` para la de contenidos. Las rutas de autenticación siguen definidas directamente en `server.js`.
 
 ### Autenticación, usuarios y administración
 
@@ -194,6 +220,27 @@ El Sprint 3 no cambia los endpoints ni los contratos de respuesta. Su objetivo e
 | GET | `/api/users` | Administrador con sesión; devuelve `email`, `role` y `status` |
 | DELETE | `/api/users/:email` | Administrador con sesión; `400` si el correo llega vacío; `409` si intenta borrar su propia cuenta; cierra las sesiones abiertas de la cuenta borrada |
 
+### Gestión de contenidos
+
+Todas exigen sesión y rol de administrador: `401` sin sesión y `403` a un oyente. Los errores llevan `message` y `code`.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/admin/discos` | Lista los discos con lo que le falta a cada uno; `buscar` filtra por texto y `revision=1` deja solo los incompletos |
+| GET | `/api/admin/discos/:id` | Devuelve un disco y cuántas veces se usa en El Velo, El Diario y El Muro |
+| POST | `/api/admin/discos` | Crea un disco; `409` con `VINYL_DUPLICATED` si ya existe |
+| PUT | `/api/admin/discos/:id` | Corrige un disco y sus pistas de El Velo de hoy en adelante |
+| DELETE | `/api/admin/discos/:id` | Borra un disco; `409` con `VINYL_IN_USE` si está en uso y no se envía `confirmar=1` |
+| GET | `/api/admin/itunes` | Busca `termino` en iTunes por canciones o, con `tipo=album`, por álbumes; `502` o `504` si iTunes falla o tarda |
+| GET | `/api/admin/velo/calendario` | Devuelve los días de `mes` (`AAAA-MM`, el actual por defecto) y la cobertura |
+| PUT | `/api/admin/velo/calendario/:date` | Programa `vinylId`; `409` con `DATE_OCCUPIED` si hay pista y no se envía `replace` |
+| POST | `/api/admin/velo/calendario/:date/mover` | Mueve la pista a `to`; si está ocupado, `swap` las intercambia |
+| DELETE | `/api/admin/velo/calendario/:date` | Quita la pista; `409` con `TRACK_HEARD` si tiene reflexiones |
+| GET | `/api/admin/debates` | Lista todos los debates con su estado: `borrador`, `programado` o `publicado` |
+| POST | `/api/admin/debates` | Crea un borrador, publica ahora o programa con `publishedAt` |
+| PUT | `/api/admin/debates/:id` | Edita un debate y su publicación |
+| DELETE | `/api/admin/debates/:id` | Borra un debate |
+
 ### Diario
 
 | Método | Ruta | Quién puede |
@@ -207,7 +254,7 @@ El Sprint 3 no cambia los endpoints ni los contratos de respuesta. Su objetivo e
 | Método | Ruta | Quién puede |
 |---|---|---|
 | POST | `/api/debates` | Administrador con sesión; crea un debate con portada opcional, anonimato opcional y `vinylId` opcional |
-| GET | `/api/debates` | Público; con token válido añade `reactedByMe`; cada reacción incluye `label`, el debate incluye `coverImageUrl` e `isAnonymous` y añade `vinyl` si hay vínculo; `authorName` es el alias del autor, sin correo, y `null` si es anónimo |
+| GET | `/api/debates` | Público; solo devuelve debates publicados cuya fecha ha llegado; con token válido añade `reactedByMe`; cada reacción incluye `label`, el debate incluye `coverImageUrl` e `isAnonymous` y añade `vinyl` si hay vínculo; `authorName` es el alias del autor, sin correo, y `null` si es anónimo |
 | DELETE | `/api/debates/:id` | Administrador con sesión; elimina un debate |
 | POST | `/api/debates/:id/react` | Usuario con sesión; alterna su reacción y devuelve `label`, `count` y `reactedByMe` |
 

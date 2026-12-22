@@ -9,10 +9,16 @@ const {
     MAX_CONTENT_LENGTH
 } = require('./debateConstants');
 
+const NOW = new Date('2026-12-23T10:00:00.000Z');
+const TOMORROW = '2026-12-24T18:00:00.000Z';
+
 const createFakes = () => ({
     debateRepository: {
         create: jest.fn(),
         findAll: jest.fn(),
+        findPublished: jest.fn(),
+        findById: jest.fn(),
+        updateById: jest.fn(),
         deleteById: jest.fn(),
         toggleReaction: jest.fn()
     },
@@ -30,7 +36,7 @@ describe('Servicio de debates', () => {
         const fakes = createFakes();
         debateRepository = fakes.debateRepository;
         userRepository = fakes.userRepository;
-        service = createDebateService({ debateRepository, userRepository });
+        service = createDebateService({ debateRepository, userRepository, now: () => NOW });
     });
 
     test('crea un debate recortando título y contenido y usando el ObjectId del autor', async () => {
@@ -212,19 +218,20 @@ describe('Servicio de debates', () => {
 
     test('lista los debates sin usuario cuando la lectura es pública', async () => {
         const debates = [{ _id: 'debate-1' }];
-        debateRepository.findAll.mockResolvedValue(debates);
+        debateRepository.findPublished.mockResolvedValue(debates);
 
         const result = await service.listDebates();
 
         expect(userRepository.findByEmail).not.toHaveBeenCalled();
-        expect(debateRepository.findAll).toHaveBeenCalled();
+        expect(debateRepository.findPublished).toHaveBeenCalledWith(NOW);
+        expect(debateRepository.findAll).not.toHaveBeenCalled();
         expect(result).toEqual({ debates, viewerId: null });
     });
 
     test('lista los debates con el ObjectId del usuario autenticado', async () => {
         const debates = [{ _id: 'debate-1' }];
         userRepository.findByEmail.mockResolvedValue({ _id: 'usuario-1' });
-        debateRepository.findAll.mockResolvedValue(debates);
+        debateRepository.findPublished.mockResolvedValue(debates);
 
         const result = await service.listDebates({ email: 'ana@uclm.es' });
 
@@ -238,7 +245,7 @@ describe('Servicio de debates', () => {
         await expect(service.listDebates({ email: 'fantasma@querencia.es' }))
             .rejects.toBeInstanceOf(DebateUserNotFoundError);
 
-        expect(debateRepository.findAll).not.toHaveBeenCalled();
+        expect(debateRepository.findPublished).not.toHaveBeenCalled();
     });
 
     test('rechaza una reacción desconocida antes de buscar al usuario', async () => {
@@ -268,7 +275,8 @@ describe('Servicio de debates', () => {
             expect(debateRepository.toggleReaction).toHaveBeenCalledWith(
                 'debate-1',
                 reaction,
-                'usuario-1'
+                'usuario-1',
+                NOW
             );
             expect(result).toEqual({
                 debate,
@@ -316,5 +324,93 @@ describe('Servicio de debates', () => {
 
         await expect(service.deleteDebate({ id: 'debate-inexistente' }))
             .rejects.toBeInstanceOf(DebateNotFoundError);
+    });
+
+    describe('borradores y programación', () => {
+        const DRAFT = { title: 'Título', content: 'Contenido', status: 'borrador' };
+        const PUBLISHED = { ...DRAFT, status: 'publicado' };
+
+        beforeEach(() => {
+            userRepository.findByEmail.mockResolvedValue({ _id: 'admin-1' });
+            debateRepository.create.mockImplementation(async (data) => data);
+            debateRepository.updateById.mockImplementation(async (id, updates) => ({ _id: id, ...updates }));
+        });
+
+        test('crear sin estado, como hace El Muro, no guarda ni estado ni fecha', async () => {
+            await service.createDebate({ email: 'admin@querencia.es', title: 'Título', content: 'Contenido' });
+
+            const [data] = debateRepository.create.mock.calls[0];
+            expect(data).not.toHaveProperty('status');
+            expect(data).not.toHaveProperty('publishedAt');
+        });
+
+        test.each([
+            ['un borrador no tiene fecha, aunque se envíe', { ...DRAFT, publishedAt: TOMORROW }, 'borrador', null],
+            ['publicar sin fecha es publicar ahora', PUBLISHED, 'publicado', NOW],
+            ['una fecha futura lo programa', { ...PUBLISHED, publishedAt: TOMORROW }, 'publicado', new Date(TOMORROW)],
+            ['admite la hora con desfase', { ...PUBLISHED, publishedAt: '2026-12-24T19:00:00+01:00' }, 'publicado', new Date(TOMORROW)]
+        ])('%s', async (_name, input, status, publishedAt) => {
+            expect(await service.createDebate({ ...input, email: 'admin@querencia.es' }))
+                .toMatchObject({ status, publishedAt });
+        });
+
+        test.each([
+            ['un estado inventado', { ...DRAFT, status: 'oculto' }],
+            ['un estado vacío', { ...DRAFT, status: null }],
+            ['una fecha pasada', { ...PUBLISHED, publishedAt: '2026-12-23T09:59:00.000Z' }],
+            ['una fecha sin zona horaria', { ...PUBLISHED, publishedAt: '2026-12-24T18:00' }],
+            ['una fecha que no existe', { ...PUBLISHED, publishedAt: '2026-13-40T18:00:00Z' }],
+            ['un número', { ...PUBLISHED, publishedAt: 1798200000000 }]
+        ])('rechaza %s', async (_name, input) => {
+            await expect(service.createDebate({ ...input, email: 'admin@querencia.es' }))
+                .rejects.toBeInstanceOf(DebateValidationError);
+            expect(debateRepository.create).not.toHaveBeenCalled();
+        });
+
+        test('editar un debate antiguo no le pone fecha ni lo mueve de sitio', async () => {
+            debateRepository.findById.mockResolvedValue({ _id: 'd1', createdAt: new Date('2026-11-01T10:00:00Z') });
+
+            expect(await service.updateDebate({ ...PUBLISHED, id: 'd1' }))
+                .toMatchObject({ status: 'publicado', publishedAt: null, state: 'publicado' });
+        });
+
+        test.each([
+            ['un borrador', { status: 'borrador', publishedAt: null }],
+            ['un programado', { status: 'publicado', publishedAt: new Date(TOMORROW) }]
+        ])('publicar %s sin fecha lo publica ahora', async (_name, stored) => {
+            debateRepository.findById.mockResolvedValue({ _id: 'd1', createdAt: new Date('2026-11-01T10:00:00Z'), ...stored });
+
+            expect(await service.updateDebate({ ...PUBLISHED, id: 'd1' }))
+                .toMatchObject({ publishedAt: NOW, state: 'publicado' });
+        });
+
+        test('no edita un debate que no existe', async () => {
+            debateRepository.findById.mockResolvedValue(null);
+
+            await expect(service.updateDebate({ ...PUBLISHED, id: 'd1' })).rejects.toBeInstanceOf(DebateNotFoundError);
+            expect(debateRepository.updateById).not.toHaveBeenCalled();
+        });
+
+        test('El Muro ordena por fecha de publicación, no de escritura', async () => {
+            const antiguo = { _id: 'antiguo', createdAt: new Date('2026-12-20T10:00:00Z') };
+            const programado = { _id: 'programado', createdAt: new Date('2026-12-01T10:00:00Z'), publishedAt: new Date('2026-12-22T10:00:00Z') };
+            debateRepository.findPublished.mockResolvedValue([antiguo, programado]);
+
+            expect((await service.listDebates()).debates.map(({ _id }) => _id)).toEqual(['programado', 'antiguo']);
+        });
+
+        test('el panel lista primero los borradores, luego los programados por cercanía y al final los publicados', async () => {
+            const createdAt = new Date('2026-12-01T10:00:00Z');
+            debateRepository.findAll.mockResolvedValue([
+                { _id: 'publicado', createdAt },
+                { _id: 'lejano', createdAt, status: 'publicado', publishedAt: new Date('2027-01-10T10:00:00Z') },
+                { _id: 'cercano', createdAt, status: 'publicado', publishedAt: new Date(TOMORROW) },
+                { _id: 'borrador', createdAt, status: 'borrador' }
+            ]);
+
+            expect((await service.listAllDebates()).map(({ _id, state }) => [_id, state])).toEqual([
+                ['borrador', 'borrador'], ['cercano', 'programado'], ['lejano', 'programado'], ['publicado', 'publicado']
+            ]);
+        });
     });
 });

@@ -52,6 +52,9 @@ const DiaryRepository = {
             .lean();
     },
 
+    // Solo el recuento: el panel avisa de que un disco está en uso sin leer ningún eco.
+    countByVinylId: async (vinylId) => DiaryEntry.countDocuments({ vinylId }),
+
     deleteByIdForUser: async (id, userId) => {
         if (!mongoose.isValidObjectId(id)) {
             return null;

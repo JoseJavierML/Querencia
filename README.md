@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo y unifica los títulos y los nombres de las cuatro vistas. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **38 suites y 550 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas y lleva la gestión de los contenidos al panel de administración. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **45 suites y 761 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 38 suites y 550 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js` y `loginAttemptModel.test.js`, que prueban los usuarios, las sesiones y los intentos de acceso contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 45 suites y 761 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -129,7 +129,7 @@ Los avisos del muro, como “Reflexión publicada” o “Reflexión eliminada�
 - `authorName` es la parte del correo del autor anterior a la arroba, o `la Administración` si su cuenta ya no existe. La API no devuelve nunca el correo completo (D-53).
 - Las reacciones válidas son `profundo`, `melancolico` y `rompeEsquemas`.
 - `createdAt` lo genera el servidor.
-- No hay edición de reflexiones en este MVP. El borrado queda reservado a administradores.
+- Los borradores, la edición y la publicación programada están en el [panel de administración](#panel-de-administración). `GET /api/debates` solo devuelve los debates publicados cuya fecha ha llegado.
 
 ### Redirección tras autenticación
 
@@ -196,7 +196,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 
 ### Administración de la cola
 
-`backend/frontend/admin.html` incorpora la sección “La cola de El Velo”. Desde ella se puede programar una pista para hoy o para un día futuro, consultar la cola completa, ver cuántas reflexiones ha recibido cada pista y editar las que todavía no han pasado. El formulario reutiliza la estética del panel: glassmorphism oscuro, acentos dorados y tipografías literarias, sin emojis.
+La sección El Velo del [panel de administración](#panel-de-administración) reúne el calendario mensual y “La cola de El Velo”, con las reflexiones que ha recibido cada pista y un formulario para programar una pista que no esté en El Archivo.
 
 ## El Archivo — Discoteca Interactiva
 
@@ -293,6 +293,19 @@ La primera llamada consulta iTunes y YouTube y guarda la ficha. Una segunda llam
 - Los metadatos culturales se guardan normalizados y, si hay resumen, sin HTML; el frontend los renderiza con `textContent` para no introducir contenido no confiable.
 - La subida física de carátulas no forma parte de esta iteración. Igual que en el Muro y en El Velo, la portada se referencia mediante URL externa.
 
+## Panel de administración
+
+`admin.html` está reservado a las cuentas con rol `admin` y tiene cuatro secciones (D-55):
+
+- **Oyentes.** Cuentas registradas, con su rol y su verificación.
+- **El Archivo.** Alta, edición y borrado de discos. El buscador de iTunes rellena el formulario y el vídeo de YouTube se prueba antes de guardar. «Por completar» reúne las fichas a las que les falta algo o cuyo género no es un filtro de la galería.
+- **El Velo.** Calendario mensual. Los discos se arrastran a un día o se eligen al pulsarlo. Avisa si quedan menos de 7 días seguidos programados.
+- **El Muro.** Debates en borrador, programados y publicados, con vista previa. Las horas son de Madrid.
+
+Las rutas están bajo `/api/admin` y el servidor comprueba el rol en todas. La tabla completa está en [docs/arquitectura.md](docs/arquitectura.md#gestión-de-contenidos).
+
+No se pueden cambiar los días pasados de El Velo ni una pista que ya tenga reflexiones. No hay historial de cambios: un disco o un debate borrado solo se recupera de una copia de la base de datos.
+
 ## Sprint 3: refactor y mejoras
 
 La primera parte del Sprint 3 (T1–T5) reorganiza el MVP para reducir duplicación y separar responsabilidades, sin añadir funcionalidades. La segunda (T6–T14) rediseña El Archivo y mejora El Velo, las vistas en móvil y el panel de administración. El detalle completo está en [docs/sprint-3.md](docs/sprint-3.md).
@@ -318,7 +331,7 @@ cd backend
 npm test
 ```
 
-Resultado: 38 suites, 550 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 45 suites, 761 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -386,4 +399,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Títulos y vistas:** títulos con punto final y El Muro, El Diario, El Velo y El Archivo con el mismo nombre en toda la aplicación.
 - [x] **Privacidad de El Muro:** la API pública devuelve el alias del autor y nunca su correo.
 - [x] **Contenido hasta el 15/01/2027:** 9 debates nuevos en El Muro y una pista diaria en El Velo, cargados en producción. 38 suites / 550 tests.
+- [x] **Panel editorial:** discos, calendario de El Velo y debates programados desde `admin.html`. 45 suites / 761 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

@@ -37,6 +37,12 @@ const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
 const { createAdminRouter } = require('./adminRouter');
 const { createHealthRouter } = require('./healthRouter');
+const { DEFAULT_HTTP_TIMEOUT_MS } = require('./archivoConstants');
+const { createHttpJsonClient } = require('./httpJsonClient');
+const { createItunesClient } = require('./itunesClient');
+const { createCatalogAdminService } = require('./catalogAdminService');
+const { createVeloCalendarService } = require('./veloCalendarService');
+const { createCmsRouter } = require('./cmsRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -103,6 +109,32 @@ const adminRouter = createAdminRouter({
     revokeSessions: sessionService.closeAllFor
 });
 
+const veloCalendarService = createVeloCalendarService({
+    veloRepository: VeloRepository,
+    vinylRepository: VinylRepository
+});
+
+const catalogAdminService = createCatalogAdminService({
+    vinylRepository: VinylRepository,
+    debateRepository: DebateRepository,
+    diaryRepository: DiaryRepository,
+    veloRepository: VeloRepository,
+    itunes: createItunesClient({
+        ...createHttpJsonClient({ fetchImpl: globalThis.fetch, timeoutMs: DEFAULT_HTTP_TIMEOUT_MS }),
+        now: () => new Date(),
+        country: process.env.ARCHIVO_ITUNES_COUNTRY
+    }),
+    onVinylUpdated: veloCalendarService.syncVinyl
+});
+
+const cmsRouter = createCmsRouter({
+    catalogAdminService,
+    veloCalendarService,
+    debateService,
+    authMiddleware,
+    adminMiddleware: isAdminMiddleware
+});
+
 if (isAppEngine()) {
     // Respaldo de getClientIp: X-Forwarded-For termina en «cliente, balanceador». Con `true`,
     // Express tomaría la primera entrada, que puede inventar el cliente.
@@ -130,6 +162,7 @@ app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
 app.use('/api/archivo', archivoRouter);
 app.use('/api', adminRouter);
+app.use('/api/admin', cmsRouter);
 
 if (googleOAuthConfigured) {
     passport.use(new GoogleStrategy({

@@ -205,7 +205,7 @@ function crearModalLectura() {
         }
 
         title.textContent = debate.title || 'Reflexión sin título';
-        meta.textContent = `${obtenerAutorVisible(debate)} • ${formatearFecha(debate.createdAt)}`;
+        meta.textContent = `${obtenerAutorVisible(debate)} • ${formatearFecha(debate.publishedAt || debate.createdAt)}`;
         text.textContent = typeof debate.content === 'string' ? debate.content : '';
         appendMiniVinyl(vinylSlot, debate);
 
@@ -365,7 +365,7 @@ function crearTarjeta(debate, esAdmin) {
 
     const meta = document.createElement('div');
     meta.className = 'debate-meta';
-    meta.textContent = `${obtenerAutorVisible(debate)} • ${formatearFecha(debate.createdAt)}`;
+    meta.textContent = `${obtenerAutorVisible(debate)} • ${formatearFecha(debate.publishedAt || debate.createdAt)}`;
 
     const titulo = document.createElement('h2');
     titulo.className = 'debate-title';

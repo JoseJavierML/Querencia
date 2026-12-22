@@ -69,6 +69,11 @@ const loadCatalog = async () => {
     return catalogPromise;
 };
 
+/** Tras cambiar un disco desde el panel, los selectores abiertos vuelven a pedir el catálogo. */
+const invalidateVinylCatalog = () => {
+    catalogCache = null;
+};
+
 const createVinylPicker = ({
     container,
     label = 'Vinilo de El Archivo (opcional)',
@@ -339,7 +344,7 @@ const createVinylPicker = ({
     };
 
     const ensureCatalog = async () => {
-        if (catalog || loading) {
+        if ((catalog && catalog === catalogCache) || loading) {
             return;
         }
 
@@ -465,4 +470,4 @@ const createVinylPicker = ({
     };
 };
 
-export { createVinylPicker };
+export { createVinylPicker, invalidateVinylCatalog };

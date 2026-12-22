@@ -43,6 +43,7 @@ const toDebateResponse = (debate, viewerId = null, sessionEmail = null) => {
         coverImageUrl: debate.coverImageUrl || null,
         isAnonymous,
         createdAt: debate.createdAt,
+        publishedAt: debate.publishedAt || debate.createdAt,
         authorName: isAnonymous ? null : getAuthorName(debate, sessionEmail),
         reactions: toReactionsResponse(debate.reactions, viewerId),
         ...(vinyl ? { vinylId: vinyl._id, vinyl } : {})
@@ -149,4 +150,4 @@ const createDebateRouter = ({ debateService, authMiddleware, adminMiddleware }) 
     return router;
 };
 
-module.exports = { createDebateRouter };
+module.exports = { createDebateRouter, toDebateResponse };
