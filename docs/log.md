@@ -1,5 +1,13 @@
 # Cronología
 
+## 2026-12-22 — Contenido de El Muro y El Velo cargado en producción
+
+Rama `docs/contenido-cargado`. `cargarContenido.js --aplicar` publicó los 9 debates y programó las 25 pistas, sin fallos (D-54). El Muro pasa de 3 a 12 debates y El Velo de 10 a 35 pistas, con una por día hasta el 15/01/2027.
+
+- **Datos anteriores.** Los 3 debates y las 10 pistas que ya estaban son idénticos a la copia hecha antes de cargar, y una segunda simulación no encontró nada que añadir.
+- **API pública.** `GET /api/debates` devuelve los 12 debates y ningún correo (D-53).
+- **Pendiente.** Falta verlo en producción con una sesión iniciada, dentro de la revisión manual.
+
 ## 2026-12-22 — Contenido para El Muro y El Velo hasta el 15/01/2027
 
 Pull Request #90, rama `feat/contenido-muro-velo`. [contenidoEditorial.js](../backend/scripts/contenidoEditorial.js) reúne 9 debates y 25 pistas, una por día desde el 22/12/2026, y [cargarContenido.js](../backend/scripts/cargarContenido.js) los carga sin tocar lo que ya hay (D-54).

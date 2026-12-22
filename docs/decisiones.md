@@ -502,4 +502,4 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - La lista de pistas está en un repositorio público: quien la busque puede saber qué canción toca cada día.
 - Un vídeo puede retirarse antes de su fecha. Todos se volvieron a comprobar el 22/12/2026.
 
-**Estado:** preparado en el Sprint 4 (PR [#90](https://github.com/JoseJavierML/Querencia/pull/90)) y **sin cargar en producción**. Simulado contra producción sin escribir y ensayado con `--aplicar` en la base de pruebas. Cubierto por `cargarContenido.test.js` y `veloView.test.js`.
+**Estado:** vigente. Preparado en el PR [#90](https://github.com/JoseJavierML/Querencia/pull/90) y cargado en producción el 22/12/2026: El Muro pasa de 3 a 12 debates y El Velo de 10 a 35 pistas. Los registros anteriores no cambiaron. Cubierto por `cargarContenido.test.js` y `veloView.test.js`.
