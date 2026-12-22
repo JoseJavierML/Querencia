@@ -2,7 +2,7 @@
 type: Sprint
 title: Sprint 3
 description: Refactor interno del MVP, rediseño de El Archivo, que sustituye los cajones por una galería de portadas y rehace el tocadiscos a 33⅓ RPM, revisión de las vistas en móvil y puesta al día del panel de administración.
-timestamp: 2026-12-08
+timestamp: 2026-12-22
 ---
 
 # Sprint 3
@@ -15,11 +15,11 @@ La segunda parte (T6–T8, Issue #62 y Pull Request #63, rama `feat/rediseno-arc
 
 La tercera parte corrige El Archivo en uso real. T9 (Pull Request #64, rama `fix/archivo-busqueda-itunes`) cambia el proveedor de metadatos a iTunes Search API / Apple Music, deja Last.fm como respaldo opcional, migra las fichas guardadas y corrige la carga de la configuración y la exposición de errores internos. T10 (Pull Request #65, rama `fix/archivo-portada-ficha`) evita que la ficha muestre la portada del disco anterior al cambiar rápido de disco. T11 (Issue #67, rama `fix/vistas-movil`) revisa todas las vistas en móvil y corrige los desbordamientos, la navegación cortada y los controles demasiado pequeños. T12 (Pull Request #70, rama `feat/estante-cola-tocadiscos`) añade bajo el tocadiscos un estante de escucha con la cola de discos en espera.
 
-T13 (Issue #71, rama `feat/velo-estado-reposo`) audita El Velo y le da un estado propio entre entregas: una pausa explicada, la última escucha y caminos para seguir por Querencia. T11 y T12 corresponden a los Pull Requests #68 y #70, fusionados antes.
+T13 (Issue #71, Pull Request #72, rama `feat/velo-estado-reposo`) audita El Velo y le da un estado propio entre entregas: una pausa explicada, la última escucha y caminos para seguir por Querencia. T11, T12 y T13 corresponden a los Pull Requests #68, #70 y #72, fusionados en `main` el 5 de diciembre.
 
-T14 (Issue #73, rama `feat/mejora-vista-admin`) audita el panel de administración y lo alinea con el resto de vistas: métricas reales, oyentes con su rol y su verificación, confirmación integrada, estados de carga, vacío y error, y rutas propias en `adminRouter.js` que impiden borrar la cuenta propia.
+T14 (Issue #73, Pull Request #74, rama `feat/mejora-vista-admin`), fusionada el 8 de diciembre, audita el panel de administración y lo alinea con el resto de vistas: métricas reales, oyentes con su rol y su verificación, confirmación integrada, estados de carga, vacío y error, y rutas propias en `adminRouter.js` que impiden borrar la cuenta propia.
 
-La suite automatizada queda en **28 suites y 386 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64 y #65.
+La suite automatizada queda en **28 suites y 386 tests pasados** con `cd backend && npm test`. El servidor se puede importar sin abrir puertos ni conectar a MongoDB gracias a la separación entre `app` y `start()`. El Archivo rediseñado se verificó en navegador a 1440×900 y 390×844, y con Lighthouse antes y después del cambio. Siguen pendientes la verificación manual del dock global, los modales de las otras vistas y el Diario extraído, y el despliegue en Google App Engine se ejecutó con éxito tras las fusiones de #64, #65, #70, #72 y #74.
 
 ## Objetivo
 
@@ -286,7 +286,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 **Evidencia:** [listeningShelf.test.js](../backend/listeningShelf.test.js) cubre la cola (añadir, duplicados, discos sin audio, límite, reordenar, retirar, avance, persistencia, sincronización con el catálogo y almacenamiento bloqueado) y el pintado. [archivoView.test.js](../backend/archivoView.test.js) añade diez casos: el estado vacío, el botón «+», la ficha, el arrastre de la galería al estante sin duplicados, la reordenación por botones y por arrastre, retirar, poner una funda en el plato con un toque o arrastrándola, el avance automático al terminar el disco y la persistencia al recargar. `cd backend && npm test`: 23 suites y 323 tests en su rama; 24 suites y 331 tests al combinarla con `main`, que ya incluía las ocho pruebas del Diario del PR #61. Captura de escritorio en [capturas/estante-tocadiscos.png](capturas/estante-tocadiscos.png).
 
-### T13 — El Velo entre entregas (Issue #71)
+### T13 — El Velo entre entregas (Issue #71, PR #72)
 
 **Qué se hizo:**
 
@@ -305,13 +305,13 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 ![El Velo en reposo](capturas/velo-reposo.png)
 
-### T14 — Panel de administración (Issue #73)
+### T14 — Panel de administración (Issue #73, PR #74)
 
 **Qué se hizo:**
 
 - Auditoría en local de `admin.html` a 1440×900, 390×844 y 360×800 con un administrador, dos oyentes y dos pistas temporales, borrados al terminar. Se encontraron métricas que no se comprobaban («Seguro», «tiempo real»), un correo de administrador escrito en el HTML, un `MutationObserver` que añadía clases a lo que pintaba `admin.js`, estilos sin uso, `confirm()` y `alert()` nativos, el rol en crudo y sin el estado de verificación, ningún reintento si fallaba la carga, ningún enlace al panel desde las demás vistas y, en móvil, el botón «Eliminar» y las acciones de la cola fuera de la vista. Además, `DELETE /api/users/:email` permitía al administrador borrar su propia cuenta.
 - [adminRouter.js](../backend/adminRouter.js) reúne `GET /api/admin/dashboard`, `GET /api/users` y `DELETE /api/users/:email`, que salen de `server.js` sin cambiar sus rutas. El listado expone solo `email`, `role` y `status` (`toPublicUser`), y el borrado de la cuenta propia responde `409` (D-44).
-- [admin.html](../backend/frontend/admin.html) usa la misma barra de navegación que el resto de vistas, una cabecera centrada en serif y un resumen con cuatro métricas calculadas en el cliente: oyentes, administradores, cuentas sin verificar y pistas por sonar. Los oyentes pasan de una tabla a la lista `#usersList`, con inicial, correo y etiquetas de rol y verificación; la cuenta propia se marca como «Tu cuenta» y no tiene botón de borrar. El buscador filtra por correo, rol o estado.
+- [admin.html](../backend/frontend/admin.html) usa la misma barra de navegación que el resto de vistas, una cabecera centrada en serif y un resumen con cuatro métricas calculadas en el cliente: cuentas, administradores, cuentas sin verificar y pistas por sonar. Los oyentes pasan de una tabla a la lista `#usersList`, con inicial, correo y etiquetas de rol y verificación; la cuenta propia se marca como «Tu cuenta» y no tiene botón de borrar. El buscador filtra por correo, rol o estado.
 - [admin.js](../backend/frontend/js/admin.js) comprueba el acceso con `api.comprobarAccesoAdmin()` antes de cargar nada y, con `403`, muestra `#adminGate`. Las acciones destructivas se confirman en `#confirmModal`, con trampa de foco (`handleFocusTrap`) y Escape, y los resultados se avisan en `#adminToast`. La lista y la cola tienen estados de carga, vacío, sin coincidencias y error, con `#usersRetryBtn` y `#veloRetryBtn` para reintentar. En móvil, cada pista de la cola se lee como una tarjeta con su estado y sus acciones a la vista.
 - [api.js](../backend/frontend/js/api.js) añade `comprobarAccesoAdmin`, `listarUsuarios` y `eliminarUsuario`. En [auth.js](../backend/frontend/js/auth.js), la insignia de perfil de un administrador enlaza con el panel desde las demás vistas.
 - La regla `[hidden] { display: none !important; }` corrige un fallo que apareció durante la auditoría: los botones con `display: inline-flex` seguían visibles aunque tuvieran el atributo `hidden`.
@@ -324,7 +324,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 - La lista de oyentes y la cola tienen estados de carga, vacío y error con reintento.
 - Sin desbordamiento horizontal ni errores en consola a 1440×900, 390×844 y 360×800, con todas las acciones visibles en móvil.
 
-**Evidencia:** [adminRouter.test.js](../backend/adminRouter.test.js) cubre el acceso, el listado con sus valores por defecto, el borrado, el `409` de la cuenta propia los errores, el `400` del correo vacío y el cierre de sesiones (14 pruebas). [adminView.test.js](../backend/adminView.test.js) prueba la vista con jsdom: estructura, acceso, oyentes, búsqueda, estados, confirmación, cola y el enlace de la cabecera (22 pruebas; 19 de las 21 iniciales fallan con la vista anterior). [authMiddleware.test.js](../backend/authMiddleware.test.js) prueba `revokeSessionsFor` (2 pruebas). `cd backend && npm test`: 28 suites y 386 tests. En el navegador, los tres tamaños quedan sin desbordamiento horizontal ni errores en consola; el borrado real de una cuenta temporal la quita de la lista y de la API, y el intento de borrar la propia responde `409`. Captura a 1440×900 en [admin-panel.png](capturas/admin-panel.png), con solo las cuentas temporales de la auditoría.
+**Evidencia:** [adminRouter.test.js](../backend/adminRouter.test.js) cubre el acceso, el listado con sus valores por defecto, el borrado, el `409` de la cuenta propia, los errores, el `400` del correo vacío y el cierre de sesiones (14 pruebas). [adminView.test.js](../backend/adminView.test.js) prueba la vista con jsdom: estructura, acceso, oyentes, búsqueda, estados, confirmación, cola y el enlace de la cabecera (22 pruebas; 19 de las 21 iniciales fallan con la vista anterior). [authMiddleware.test.js](../backend/authMiddleware.test.js) prueba `revokeSessionsFor` (2 pruebas). `cd backend && npm test`: 28 suites y 386 tests. En el navegador, los tres tamaños quedan sin desbordamiento horizontal ni errores en consola; el borrado real de una cuenta temporal la quita de la lista y de la API, y el intento de borrar la propia responde `409`. Captura a 1440×900 en [admin-panel.png](capturas/admin-panel.png), con solo las cuentas temporales de la auditoría.
 
 ![Panel de administración](capturas/admin-panel.png)
 
@@ -345,7 +345,7 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 | Comprobación | Resultado |
 |---|---|
-| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha.; 25 suites, 348 tests y 0 fallos tras el estado entre entregas de El Velo; 27 suites, 380 tests y 0 fallos tras la puesta al día del panel de administración; 28 suites, 386 tests y 0 fallos tras atender la revisión del PR #74. |
+| `cd backend && npm test` | 16 suites y 222 tests tras el refactor; 20 suites y 277 tests tras el rediseño de El Archivo; 22 suites y 302 tests tras el cambio a iTunes; 22 suites, 305 tests y 0 fallos tras la corrección de la portada de la ficha; 23 suites, 313 tests y 0 fallos tras la corrección del borrador del Diario (#61); 24 suites, 331 tests y 0 fallos tras el estante de escucha; 25 suites, 348 tests y 0 fallos tras el estado entre entregas de El Velo; 27 suites, 380 tests y 0 fallos tras la puesta al día del panel de administración; 28 suites, 386 tests y 0 fallos tras atender la revisión del PR #74. |
 | Importación de `server.js` | `app` y `start` disponibles; sin conexión ni `listen`. |
 | Sintaxis de módulos del frontend | 13 archivos correctos con `node --input-type=module --check`. |
 | Arranque con `npm start` | Correcto en local: conexión con MongoDB y servidor en el puerto 3000. |
@@ -390,8 +390,9 @@ El MIME anterior de `vinylPlayer.js` era `application/x-querencia-vinyl`, mientr
 
 ## Trabajo abierto
 
+- Pasa al Sprint 4: El Velo guarda la reflexión en la pista del día siguiente si se envía después de medianoche (Issue #60, con el Pull Request #75 en revisión).
+- Pasa al Sprint 4: en El Archivo, volver a pulsar el disco que ya suena lo reinicia (Issue #76).
 - Verificar manualmente en navegador el dock global, los modales y el Diario extraído.
-- Dar de alta los secretos `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en el repositorio para que el despliegue resuelva el audio con YouTube Data API.
 - Revisar a mano los géneros que asigna Apple Music y completar la portada del disco sin coincidencia.
 - Añadir una prueba de humo sobre la URL pública al final del job `deploy`.
 - Comprobar en el navegador el avance automático del estante con un disco que suene completo.
