@@ -2,6 +2,7 @@ const express = require('express');
 const { createVeloRouter } = require('./veloRouter');
 const isAdminMiddleware = require('./adminMiddleware');
 const {
+    createVeloService,
     VeloValidationError,
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
@@ -94,7 +95,7 @@ describe('Rutas del Velo', () => {
         expect(getToday).not.toHaveBeenCalled();
     });
 
-    test('GET /today devuelve exclusivamente el audio cuando el velo sigue cerrado', async () => {
+    test('GET /today devuelve solo el id y el audio cuando el velo sigue cerrado', async () => {
         const getToday = jest.fn().mockResolvedValue({
             track: createTrack(),
             hasReflected: false,
@@ -107,8 +108,7 @@ describe('Rutas del Velo', () => {
         });
 
         expect(status).toBe(200);
-        expect(body).toEqual({ audioUrl: 'https://example.com/pista.mp3' });
-        expect(Object.keys(body)).toHaveLength(1);
+        expect(body).toEqual({ _id: 'pista-1', audioUrl: 'https://example.com/pista.mp3' });
         expect(getToday).toHaveBeenCalledWith({ email: 'ana@uclm.es' });
     });
 
@@ -269,6 +269,35 @@ describe('Rutas del Velo', () => {
         expect(status).toBe(409);
         expect(body.code).toBe('TRACK_CHANGED');
         expect(body.message).toMatch(/nuevo día/);
+    });
+
+    test('una reflexión abierta antes de medianoche no se guarda en la pista del día siguiente (#60)', async () => {
+        const tracks = {
+            '2026-11-05': createTrack({ _id: 'pista-1', reflections: [] }),
+            '2026-11-06': createTrack({ _id: 'pista-2', reflections: [] })
+        };
+        const addReflection = jest.fn();
+        let now = new Date('2026-11-05T22:59:00.000Z'); // 23:59 en Madrid
+        server = await startServer(createVeloService({
+            veloRepository: {
+                findByReleaseDate: async (date) => tracks[date.toISOString().slice(0, 10)],
+                addReflection
+            },
+            userRepository: { findByEmail: async () => ({ _id: 'usuario-1' }) },
+            now: () => now
+        }));
+
+        const today = await request('/api/velo/today', { headers: jsonHeaders(USER_TOKEN) });
+        now = new Date('2026-11-05T23:01:00.000Z'); // 00:01 en Madrid
+        const { status, body } = await request('/api/velo/today/reflect', {
+            method: 'POST',
+            headers: jsonHeaders(USER_TOKEN),
+            body: JSON.stringify({ text: 'Escrita antes de medianoche', trackId: today.body._id })
+        });
+
+        expect(status).toBe(409);
+        expect(body.code).toBe('TRACK_CHANGED');
+        expect(addReflection).not.toHaveBeenCalled();
     });
 
     test('POST /today/reflect devuelve 409 si el usuario ya había participado', async () => {

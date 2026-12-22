@@ -131,7 +131,7 @@ const createVeloRouter = ({ veloService, authMiddleware, adminMiddleware }) => {
             });
 
             if (!hasReflected) {
-                return res.status(200).json({ audioUrl: track.audioUrl });
+                return res.status(200).json({ _id: track._id, audioUrl: track.audioUrl });
             }
 
             return res.status(200).json(toRevealedTrackResponse(track, viewerId));
