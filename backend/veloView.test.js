@@ -137,7 +137,8 @@ describe('Vista de El Velo: entre entregas', () => {
         expect(isShown('loadingState')).toBe(true);
         expect(isShown('emptyState')).toBe(false);
         expect($('.page-header .eyebrow').textContent).toBe('Escucha ciega');
-        expect($('.page-header .lede').textContent).not.toMatch(/al día|diaria/i);
+        // La cabecera se ve siempre, haya o no pista: no promete ni niega una frecuencia (D-54).
+        expect($('.page-header .lede').textContent).not.toMatch(/al día|diari|cada día|semana|a su tiempo|no llega/i);
     });
 
     test('sin pieza ni historial muestra la pausa y los caminos para seguir escuchando', async () => {
