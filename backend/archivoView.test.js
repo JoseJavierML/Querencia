@@ -339,6 +339,137 @@ describe('Vista de El Archivo: tocadiscos', () => {
         expect($('#turntableStatus').textContent).toBe('En pausa.');
     });
 
+    describe('elegir otra vez el disco que ya está en el plato (Issue #76)', () => {
+        const put = (id) => card(id).querySelector('.sleeve-put').click();
+        const dropOnDeck = (id) => {
+            const store = {};
+            const send = (target, type) => {
+                const event = new Event(type, { bubbles: true, cancelable: true });
+                event.dataTransfer = {
+                    setData: (format, value) => { store[format] = value; },
+                    getData: (format) => store[format] || ''
+                };
+                target.dispatchEvent(event);
+            };
+            send(card(id), 'dragstart');
+            send($('#turntableDock'), 'dragover');
+            send($('#turntableDock'), 'drop');
+        };
+        const playFirst = async () => {
+            await bootPage();
+            put('v1');
+            await flush();
+            return youtube.players[0];
+        };
+
+        test.each([
+            ['la portada', () => put('v1')],
+            ['la ficha', () => { card('v1').querySelector('.sleeve').click(); $('#discoPlay').click(); }],
+            ['el arrastre', () => dropOnDeck('v1')]
+        ])('si está sonando, elegirlo desde %s no lo corta', async (_origen, elegir) => {
+            const player = await playFirst();
+
+            elegir();
+            await flush();
+
+            expect(player.loadVideoById).toHaveBeenCalledTimes(1);
+            expect(player.playVideo).toHaveBeenCalledTimes(1);
+            expect(player.pauseVideo).not.toHaveBeenCalled();
+            expect(player.seekTo).not.toHaveBeenCalled();
+            expect($('#turntable').dataset.mode).toBe('playing');
+            expect($('#turntableStatus').textContent).toBe('Sonando en el tocadiscos.');
+        });
+
+        test('si está cargando audio a mitad de la canción, tampoco lo corta', async () => {
+            const player = await playFirst();
+            $('#playToggle').click();
+            player.emit(youtube.YT.PlayerState.BUFFERING);
+
+            put('v1');
+            await flush();
+
+            expect(player.loadVideoById).toHaveBeenCalledTimes(1);
+            expect(player.playVideo).toHaveBeenCalledTimes(1);
+        });
+
+        test('si está en pausa, continúa donde iba', async () => {
+            const player = await playFirst();
+            $('#playToggle').click();
+            expect($('#turntable').dataset.mode).toBe('paused');
+
+            put('v1');
+            await flush();
+
+            expect(player.playVideo).toHaveBeenCalledTimes(2);
+            expect(player.loadVideoById).toHaveBeenCalledTimes(1);
+            expect(player.seekTo).not.toHaveBeenCalled();
+            expect($('#turntable').dataset.mode).toBe('playing');
+        });
+
+        test('si ha terminado, vuelve a empezar desde el principio', async () => {
+            const player = await playFirst();
+            player.emit(youtube.YT.PlayerState.ENDED);
+            expect($('#turntable').dataset.mode).toBe('ended');
+
+            put('v1');
+            await flush();
+
+            expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+            expect(player.loadVideoById).toHaveBeenLastCalledWith(VIDEO_A);
+            expect($('#turntable').dataset.mode).toBe('playing');
+        });
+
+        test.each([['sonando', false], ['en pausa', true]])(
+            'con un disco %s, elegir otro distinto lo cambia',
+            async (_estado, pausado) => {
+                const player = await playFirst();
+                if (pausado) $('#playToggle').click();
+
+                put('v2');
+                await flush();
+
+                expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+                expect(player.loadVideoById).toHaveBeenLastCalledWith(VIDEO_B);
+                expect($('#turntableTitle').textContent).toBe('Kind of Blue');
+                expect($('#turntable').dataset.mode).toBe('playing');
+            }
+        );
+
+        test('si YouTube dio un error, elegirlo otra vez lo intenta de nuevo', async () => {
+            const player = await playFirst();
+            player.state = youtube.YT.PlayerState.BUFFERING;
+            player.options.events.onError({ data: 5 });
+
+            put('v1');
+            await flush();
+
+            expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+        });
+
+        test('si además espera en el estante, conserva su turno y suena una vez más al terminar', async () => {
+            const player = await playFirst();
+            const waiting = () => document.querySelectorAll('#shelfList .shelf-item').length;
+            card('v1').querySelector('.sleeve-queue').click();
+
+            $('#shelfList [data-shelf-action="play"]').click();
+            await flush();
+            expect(player.loadVideoById).toHaveBeenCalledTimes(1);
+            expect(waiting()).toBe(1);
+
+            // YouTube puede avisar del final antes de actualizar getPlayerState.
+            player.getPlayerState = () => youtube.YT.PlayerState.PLAYING;
+            player.emit(youtube.YT.PlayerState.ENDED);
+            await flush();
+            expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+            expect(waiting()).toBe(0);
+
+            player.emit(youtube.YT.PlayerState.ENDED);
+            await flush();
+            expect(player.loadVideoById).toHaveBeenCalledTimes(2);
+            expect($('#turntable').dataset.mode).toBe('ended');
+        });
+    });
+
     test('la ficha del disco se abre desde la portada y su botón pone el disco en el plato', async () => {
         await bootPage();
 

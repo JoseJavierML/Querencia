@@ -1,5 +1,11 @@
 # Cronología
 
+## 2026-12-22 — El disco del plato no se corta al elegirlo otra vez
+
+Rama `fix/archivo-disco-en-curso`, Issue #76 (la abrió `sdiaz23uclm`). En El Archivo, volver a elegir el disco que ya sonaba lo cargaba desde cero. Ahora [archivo.js](../backend/frontend/js/archivo.js) mira antes cómo está: si suena no hace nada, si está en pausa sigue donde iba y si ha terminado empieza de nuevo. Vale para la portada, la ficha, el estante y el arrastre. Si ese disco también espera en el estante, conserva su turno y suena otra vez al terminar. Después de un error de YouTube, elegirlo de nuevo lo vuelve a cargar.
+
+[archivoView.test.js](../backend/archivoView.test.js) suma 10 pruebas, y el cambio se comprobó también en el navegador con el reproductor real de YouTube. La suite pasa con 33 suites y 462 tests.
+
 ## 2026-12-22 — Seguridad de acceso
 
 Pull Request #81, rama `feat/seguridad-acceso`. `POST /api/login` limita los intentos fallidos con [loginLimiter.js](../backend/loginLimiter.js) y [loginAttemptModel.js](../backend/loginAttemptModel.js): 5 por cuenta y red, y 50 por red, cada 15 minutos. [clientIp.js](../backend/clientIp.js) obtiene la IP real en App Engine sin fiarse de lo que envíe el cliente. CORS deja de admitir cualquier origen y se limita al de `BACKEND_URL`. La contraseña aleatoria de las cuentas creadas con Google se genera con `crypto.randomBytes(32)` en lugar de `Math.random()`; los usos que quedan de `Math.random()` son del frontend y no afectan a la seguridad (D-46).
