@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas y permite instalar la aplicación y escribir en El Diario sin conexión. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **55 suites y 944 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas , permite instalar la aplicación y escribir en El Diario sin conexión y prepara los avisos diarios de El Velo. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **61 suites y 1070 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -35,6 +35,8 @@ Copia `backend/.env.example` a `backend/.env` y completa los valores. `BACKEND_U
 | `COMMIT_SHA` | No | Commit que devuelve `GET /api/health`. Lo escribe el workflow al desplegar; en local no hace falta y la ruta devuelve `local`. |
 | `DIARY_MAX_TEXT_LENGTH` | No | Reduce el límite de 5000 caracteres del diario. |
 | `LASTFM_API_KEY` | No | Clave del respaldo opcional con Last.fm; solo se usa si `ARCHIVO_LASTFM_ENABLED` es `true`. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Claves y contacto de los avisos de El Velo. Sin ellas, los avisos quedan apagados. |
+| `PUSH_CRON_SECRET` | No | Secreto de la tarea diaria que envía los avisos, de 32 caracteres como mínimo. |
 | `YOUTUBE_API_KEY` | No | Activa YouTube Data API; si falta, se usa el scraping. |
 | `LASTFM_API_URL`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL` | No | Endpoints alternativos para pruebas o proxies. |
 | `YOUTUBE_SCRAPING_ENABLED` | No | `true` por defecto; permite desactivar el fallback. |
@@ -58,7 +60,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 55 suites y 944 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 61 suites y 1070 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -200,6 +202,20 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 - La reflexión se recorta, es obligatoria y admite entre 1 y 5000 caracteres. No se puede editar ni enviar dos veces para la misma pista.
 - Las reflexiones se devuelven con `text`, `userId` e `isMine`; el frontend no muestra los correos.
 - La autorización real está en el servidor: `POST` y `PUT` de `/api/velo/tracks` exigen `authMiddleware` e `isAdminMiddleware`, y devuelven `403` a cualquier usuario que no sea administrador.
+
+### Avisos
+
+Desde El Velo se puede activar un aviso al día, solo si hay pista y sin decir qué suena. Es por dispositivo y usa las notificaciones del navegador (Web Push). En iPhone hace falta tener la aplicación instalada.
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| GET | `/api/push/config` | Con sesión: si están activos y la clave pública |
+| POST | `/api/push/subscribe` | Con sesión |
+| DELETE | `/api/push/unsubscribe` | Con sesión |
+| POST | `/api/push/test` | Administrador, a sus propios dispositivos |
+| POST | `/api/push/cron/velo` | Tarea diaria, con su secreto |
+
+Sin las claves VAPID los avisos quedan apagados y el control no aparece. Los pasos para activarlos están en [docs/procesos.md](docs/procesos.md#avisos-de-el-velo) y la decisión en D-58.
 
 ### Administración de la cola
 
@@ -345,7 +361,7 @@ cd backend
 npm test
 ```
 
-Resultado: 55 suites, 944 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 61 suites, 1070 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -416,4 +432,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Panel editorial:** discos, calendario de El Velo y debates programados desde `admin.html`. 45 suites / 761 tests.
 - [x] **Salud y enlaces:** estado de la aplicación en el panel y revisión semanal de vídeos y portadas. 51 suites / 849 tests.
 - [x] **Sin conexión:** aplicación instalable y El Diario con sincronización sin duplicados. 55 suites / 944 tests.
+- [x] **Avisos de El Velo:** un aviso diario opcional por Web Push, apagado hasta cargar las claves VAPID. 61 suites / 1070 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

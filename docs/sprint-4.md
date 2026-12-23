@@ -9,7 +9,7 @@ timestamp: 2026-12-23
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, y la aplicación instalable con El Diario sin conexión. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, la aplicación instalable con El Diario sin conexión y los avisos de El Velo, apagados hasta cargar sus claves. Faltan la revisión manual en producción y el cierre.
 
 Empezó reforzando la aplicación que ya había y después amplió el panel de administración. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -31,6 +31,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 12 | [#92](https://github.com/JoseJavierML/Querencia/pull/92) | Discos de El Archivo, calendario de El Velo y debates de El Muro desde el panel (D-55) | 45 / 761 |
 | 13 | [#93](https://github.com/JoseJavierML/Querencia/pull/93) | Salud operativa en el panel y revisión semanal de vídeos y portadas (D-56) | 51 / 849 |
 | 14 | [#94](https://github.com/JoseJavierML/Querencia/pull/94) | Aplicación instalable y El Diario sin conexión, con sincronización sin duplicados (D-57) | 55 / 944 |
+| 15 | [#95](https://github.com/JoseJavierML/Querencia/pull/95) | Avisos diarios opcionales de El Velo por Web Push (D-58) | 61 / 1070 |
 
 ## Decisiones
 
@@ -49,6 +50,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-55:** los discos, el calendario de El Velo y los debates se gestionan desde el panel, sin scripts.
 - **D-56:** el panel enseña sesiones, límites de acceso y contenido, y revisa los vídeos y las portadas. Una tarea semanal revisa el catálogo del repositorio.
 - **D-57:** la aplicación se instala y se abre sin red. Los ecos escritos sin conexión se guardan en el dispositivo y se envían una sola vez. Las respuestas de la API nunca se guardan en la caché.
+- **D-58:** un aviso al día, opcional y solo si hay pista. El servidor solo escribe a proveedores push conocidos, y sin claves VAPID todo queda apagado.
 
 ## Protección de `main`
 
@@ -82,6 +84,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - [ ] Abrir el panel con una cuenta de administrador y corregir los tres discos pendientes: «Lágrimas Negras» (tiene el vídeo de otra canción), «La Marca» y «El primer rayo de luz (Tangos)».
 - [ ] Programar un debate y comprobar que aparece en El Muro a su hora.
 - [ ] Instalar la aplicación en un móvil, escribir un eco en modo avión y comprobar que llega una sola vez al recuperar la conexión.
+- [ ] Cargar las claves VAPID y `PUSH_CRON_SECRET`, activar los avisos en un móvil y en un ordenador, ver llegar la prueba y el aviso diario, y abrir El Velo al pulsarlos ([pasos](procesos.md#avisos-de-el-velo)).
 - [ ] En Salud, lanzar la primera revisión de enlaces y comprobar los recuentos.
 
 ## Riesgos y limitaciones
@@ -91,6 +94,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - Si la verificación falla, los usuarios siguen viendo la versión desplegada mientras se corrige (D-49).
 - La tarea semanal solo revisa los 120 discos del repositorio. Los otros 31 y los cambios hechos desde el panel se revisan pulsando «Revisar ahora» (D-56).
 - Los ecos sin enviar se guardan sin cifrar en el dispositivo hasta que se sincronizan o se cierra sesión (D-57).
+- La hora de los avisos no es exacta, porque GitHub puede retrasar la tarea diaria (D-58).
 
 ## Trabajo abierto
 
