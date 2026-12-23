@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/mapa.css">
+    <link rel="stylesheet" href="css/relacionados.css">
     <style>
         :root {
             --bg-base: #060608;
@@ -2660,6 +2661,23 @@
                     <div class="disco-tags" id="discoTags" hidden></div>
                 </div>
             </div>
+
+            <section class="related" id="discoRelated" aria-labelledby="relatedHeading">
+                <h3 id="relatedHeading">Si te gustó este disco...</h3>
+                <p class="related-lede">Un vínculo documentado consta en una fuente. Una afinidad solo dice que coinciden los datos de los dos discos: no es una influencia.</p>
+                <p class="related-state" id="relatedState" role="status"></p>
+                <button class="disco-retry" id="relatedRetry" type="button" hidden>Volver a intentarlo</button>
+                <div id="relatedBody" hidden>
+                    <div class="related-filters" id="relatedFilters" role="group" aria-label="Tipo de vínculo"></div>
+                    <div class="related-view">
+                        <div class="related-figure">
+                            <div class="related-graph" id="relatedGraph" role="group" aria-label="Grafo de discos relacionados. Se recorre con las flechas."></div>
+                            <p class="related-caption" id="relatedCaption" aria-hidden="true"></p>
+                        </div>
+                        <ul class="related-list" id="relatedList" aria-label="Discos relacionados"></ul>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 

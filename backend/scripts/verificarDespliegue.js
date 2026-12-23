@@ -164,6 +164,20 @@ const verifyDeployment = async ({
         return `${ubicados} en España, ${fueraDeEspana} fuera y ${sinUbicar} sin ubicar, de ${total}`;
     };
 
+    const checkRelated = async () => {
+        const { discos } = await getJson('/api/mapa', 200);
+        if (!Array.isArray(discos) || discos.length === 0) return 'sin discos que relacionar';
+
+        const path = `/api/archivo/${discos[0]._id}/relacionados`;
+        const related = await getJson(path, 200);
+        expectThat(Array.isArray(related.relacionados), `${path} no devuelve una lista`);
+        expectThat(!EMAIL_PATTERN.test(JSON.stringify(related)), `${path} enseña un correo`);
+
+        const { status } = await get('/api/archivo/no-es-un-id/relacionados');
+        expectThat(status === 400, `un identificador mal escrito responde ${status} en lugar de 400`);
+        return `${related.relacionados.length} para el primer disco`;
+    };
+
     const checkUnknownRoute = async () => {
         await getJson('/api/ruta-que-no-existe', 404);
     };
@@ -200,6 +214,7 @@ const verifyDeployment = async ({
         await run('Rutas privadas sin sesión', checkPrivateRoutes);
         await run('Muro', checkWall);
         await run('Mapa', checkMap);
+        await run('Discos relacionados', checkRelated);
         await run('Ruta inexistente', checkUnknownRoute);
         await run('CORS', checkCors);
     }

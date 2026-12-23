@@ -9,7 +9,8 @@ jest.mock('./frontend/js/api.js', () => ({
         listarCatalogoArchivo: jest.fn(),
         buscarArchivo: jest.fn(),
         obtenerDiscoArchivo: jest.fn(),
-        obtenerMapa: jest.fn()
+        obtenerMapa: jest.fn(),
+        obtenerRelacionados: jest.fn()
     }
 }));
 
@@ -56,6 +57,40 @@ const MAP = {
         { _id: 'v2', territorios: [] },
         { _id: 'v3', territorios: ['cadiz'] }
     ]
+};
+
+const RELATED = {
+    v1: {
+        disco: CATALOG.discos[0],
+        relacionados: [
+            {
+                disco: CATALOG.discos[2],
+                tipo: 'documentado',
+                motivos: [
+                    { tipo: 'documentado', clase: 'colaboracion', texto: 'Grabaron nueve discos juntos entre 1969 y 1977.', fuente: 'https://es.wikipedia.org/wiki/Camar%C3%B3n_de_la_Isla' },
+                    { tipo: 'afinidad', clase: 'genero', texto: 'género (Flamenco)', fuente: null },
+                    { tipo: 'afinidad', clase: 'procedencia', texto: 'procedencia (Cádiz)', fuente: null }
+                ]
+            },
+            {
+                disco: CATALOG.discos[1],
+                tipo: 'afinidad',
+                motivos: [
+                    { tipo: 'afinidad', clase: 'estilo', texto: 'estilo (Fusión)', fuente: null },
+                    { tipo: 'afinidad', clase: 'epoca', texto: 'época (1979 y 1975)', fuente: null }
+                ]
+            }
+        ]
+    },
+    v2: { disco: CATALOG.discos[1], relacionados: [] },
+    v3: {
+        disco: CATALOG.discos[2],
+        relacionados: [{
+            disco: CATALOG.discos[0],
+            tipo: 'artista',
+            motivos: [{ tipo: 'artista', clase: 'artista', texto: 'También es de <b>Paco</b>.', fuente: null }]
+        }]
+    }
 };
 
 const PAGE_BODY = (() => {
@@ -128,6 +163,7 @@ const bootPage = async ({ catalog = CATALOG, catalogError = null, keepShelf = fa
     }
     api.listarCatalogoArchivo.mockResolvedValue(catalog);
     api.obtenerMapa.mockResolvedValue(MAP);
+    api.obtenerRelacionados.mockImplementation((id) => Promise.resolve(RELATED[id]));
     api.obtenerDiscoArchivo.mockImplementation((id) => Promise.resolve(
         CATALOG.discos.find((disc) => disc._id === id)
     ));
@@ -394,6 +430,147 @@ describe('Vista de El Archivo: El Mapa', () => {
 
         expect(document.querySelector('#archiveMap img')).toBeNull();
         expect($('.map-artists strong').textContent).toBe(name);
+    });
+});
+
+describe('Vista de El Archivo: discos relacionados', () => {
+    const nodes = () => [...document.querySelectorAll('#relatedGraph .related-node')];
+    const items = () => [...document.querySelectorAll('#relatedList .related-item')];
+    const chip = (type) => $(`#relatedFilters [data-type="${type}"]`);
+    const openCard = async (id) => {
+        card(id).querySelector('.sleeve').click();
+        await flush();
+    };
+
+    test('la ficha enseña las mismas relaciones en el grafo y en la lista', async () => {
+        await bootPage();
+        await openCard('v1');
+
+        expect(api.obtenerRelacionados).toHaveBeenCalledWith('v1');
+        expect($('#relatedHeading').textContent).toBe('Si te gustó este disco...');
+        expect($('#relatedBody').hidden).toBe(false);
+        expect($('#discoRelated').getAttribute('aria-busy')).toBe('false');
+        expect(nodes().map((node) => node.dataset.vinylId)).toEqual(['v3', 'v2']);
+        expect(items().map((item) => item.querySelector('.related-title').textContent)).toEqual(['Soleá', 'Kind of Blue']);
+        expect(document.querySelectorAll('#relatedGraph line')).toHaveLength(2);
+        expect($('#relatedGraph svg').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('el vínculo documentado lleva su fuente y la afinidad se rotula como calculada', async () => {
+        await bootPage();
+        await openCard('v1');
+        const [documented, affinity] = items();
+
+        expect(documented.querySelector('.related-kind').textContent).toBe('Vínculo documentado');
+        expect(documented.querySelector('.related-reason').textContent)
+            .toBe('Colaboración. Grabaron nueve discos juntos entre 1969 y 1977. Fuente');
+        expect(documented.querySelector('.related-reason a').rel).toBe('noopener noreferrer');
+        expect(documented.querySelector('.related-affinity').textContent)
+            .toBe('Coinciden en género (Flamenco) y procedencia (Cádiz).');
+
+        expect(affinity.querySelector('.related-kind').textContent).toBe('Afinidad calculada');
+        expect(affinity.querySelector('.related-reason')).toBeNull();
+        expect(affinity.querySelector('a')).toBeNull();
+        expect(nodes()[1].getAttribute('aria-label'))
+            .toBe('Miles Davis, «Kind of Blue». Afinidad calculada. Coinciden en estilo (Fusión) y época (1979 y 1975).');
+        expect($('.related-lede').textContent).toContain('no es una influencia');
+    });
+
+    test('se filtra por tipo de vínculo, y el tipo que no hay queda desactivado', async () => {
+        await bootPage();
+        await openCard('v1');
+
+        expect(chip('').textContent).toBe('Todos2');
+        expect(chip('artista').disabled).toBe(true);
+
+        chip('afinidad').click();
+        expect(nodes().map((node) => node.dataset.vinylId)).toEqual(['v2']);
+        expect(items()).toHaveLength(1);
+        expect(chip('afinidad').getAttribute('aria-pressed')).toBe('true');
+        expect(chip('').getAttribute('aria-pressed')).toBe('false');
+
+        chip('').click();
+        expect(items()).toHaveLength(2);
+    });
+
+    test('las flechas recorren el grafo con una sola parada de tabulador', async () => {
+        await bootPage();
+        await openCard('v1');
+        const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+        expect(nodes().map((node) => node.tabIndex)).toEqual([0, -1]);
+        nodes()[0].focus();
+        expect($('#relatedCaption').textContent).toContain('«Soleá»');
+
+        press('ArrowRight');
+        expect(document.activeElement).toBe(nodes()[1]);
+        expect(nodes().map((node) => node.tabIndex)).toEqual([-1, 0]);
+        expect($('#relatedCaption').textContent).toContain('«Kind of Blue»');
+
+        press('ArrowRight');
+        expect(document.activeElement).toBe(nodes()[0]);
+        press('End');
+        expect(document.activeElement).toBe(nodes()[1]);
+    });
+
+    test('se salta de un disco a otro y al cerrar el foco vuelve a la portada del principio', async () => {
+        await bootPage();
+        const opener = card('v1').querySelector('.sleeve');
+        opener.focus();
+        await openCard('v1');
+
+        nodes()[0].click();
+        await flush();
+        expect($('#discoModalTitle').textContent).toBe('Soleá');
+        expect(api.obtenerRelacionados).toHaveBeenLastCalledWith('v3');
+        expect($('#discoDialog').contains(document.activeElement)).toBe(true);
+        // El texto de una relación nunca se interpreta como HTML.
+        expect(items()[0].querySelector('b')).toBeNull();
+        expect(items()[0].textContent).toContain('<b>Paco</b>');
+
+        items()[0].querySelector('.related-open').click();
+        await flush();
+        expect($('#discoModalTitle').textContent).toBe('La leyenda del tiempo');
+
+        $('#discoClose').click();
+        expect(document.activeElement).toBe(opener);
+    });
+
+    test('sin relaciones lo dice, y no deja un grafo vacío', async () => {
+        await bootPage();
+        await openCard('v2');
+
+        expect($('#relatedState').textContent).toBe('No hay datos suficientes para relacionar este disco con otros.');
+        expect($('#relatedBody').hidden).toBe(true);
+        expect($('#relatedRetry').hidden).toBe(true);
+    });
+
+    test('un fallo no estropea la ficha y se puede volver a intentar', async () => {
+        await bootPage();
+        api.obtenerRelacionados.mockRejectedValueOnce(new Error('No se pudieron buscar los discos relacionados. Inténtalo de nuevo.'));
+        await openCard('v1');
+
+        expect($('#discoModalTitle').textContent).toBe('La leyenda del tiempo');
+        expect($('#relatedState').textContent).toContain('No se pudieron buscar');
+        expect($('#relatedBody').hidden).toBe(true);
+
+        $('#relatedRetry').click();
+        await flush();
+        expect($('#relatedRetry').hidden).toBe(true);
+        expect(items()).toHaveLength(2);
+    });
+
+    test('una respuesta que llega tarde no pisa el disco que está abierto', async () => {
+        await bootPage();
+        let answerLate;
+        api.obtenerRelacionados.mockImplementationOnce(() => new Promise((resolve) => { answerLate = resolve; }));
+        await openCard('v1');
+        $('#discoClose').click();
+        await openCard('v3');
+
+        answerLate(RELATED.v1);
+        await flush();
+        expect(items().map((item) => item.querySelector('.related-title').textContent)).toEqual(['La leyenda del tiempo']);
     });
 });
 

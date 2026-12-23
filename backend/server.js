@@ -37,6 +37,8 @@ const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
 const { createMapaService } = require('./mapaService');
 const { createMapaRouter } = require('./mapaRouter');
+const { createRelacionadosService } = require('./relacionadosService');
+const { createRelacionadosRouter } = require('./relacionadosRouter');
 const { createAdminRouter } = require('./adminRouter');
 const { createHealthRouter } = require('./healthRouter');
 const { createFrontendAssets } = require('./frontendAssets');
@@ -112,6 +114,10 @@ const archivoRouter = createArchivoRouter({
 
 const mapaRouter = createMapaRouter({
     mapaService: createMapaService({ vinylRepository: VinylRepository })
+});
+
+const relacionadosRouter = createRelacionadosRouter({
+    relacionadosService: createRelacionadosService({ vinylRepository: VinylRepository })
 });
 
 const pushConfig = readPushConfig();
@@ -213,6 +219,8 @@ app.use('/api/health', createHealthRouter({ pingDatabase, commit: process.env.CO
 app.use('/api/diario', diaryRouter);
 app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
+// Antes que el resto de El Archivo, que exige sesión en todas sus rutas.
+app.use('/api/archivo', relacionadosRouter);
 app.use('/api/archivo', archivoRouter);
 app.use('/api/mapa', mapaRouter);
 app.use('/api/push', pushRouter);

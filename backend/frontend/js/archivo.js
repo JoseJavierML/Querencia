@@ -16,6 +16,7 @@ import {
     normalizeCatalog
 } from './archivoCatalog.js';
 import { createArchiveMap, describeDecade } from './archiveMap.js';
+import { createRelatedDiscs } from './relatedDiscs.js';
 import { renderGallery, renderSkeleton, setQueueButtonState } from './archivoGallery.js';
 import { createTurntableDeck } from './turntableDeck.js';
 import {
@@ -1313,6 +1314,20 @@ const loadDetail = async (vinylId, requestId) => {
     }
 };
 
+const relatedDiscs = createRelatedDiscs({
+    section: document.getElementById('discoRelated'),
+    state: document.getElementById('relatedState'),
+    retry: document.getElementById('relatedRetry'),
+    body: document.getElementById('relatedBody'),
+    filters: document.getElementById('relatedFilters'),
+    graph: document.getElementById('relatedGraph'),
+    caption: document.getElementById('relatedCaption'),
+    list: document.getElementById('relatedList'),
+    load: (id) => api.obtenerRelacionados(id),
+    // Se salta de ficha en ficha sin cerrar: al salir, el foco vuelve a la portada del principio.
+    onOpen: (disc) => openDetail(disc, state.modalOpener)
+});
+
 const openDetail = (vinyl, opener) => {
     if (!vinyl || !vinyl._id) return;
 
@@ -1333,12 +1348,14 @@ const openDetail = (vinyl, opener) => {
     discoClose.focus({ preventScroll: true });
 
     loadDetail(vinyl._id, requestId);
+    relatedDiscs.show(vinyl._id);
 };
 
 const closeDetail = ({ focusPlay = false } = {}) => {
     if (discoModal.hidden) return;
 
     state.detailRequestId += 1;
+    relatedDiscs.cancel();
     clearDiscoCover();
     discoModal.hidden = true;
     discoDialog.setAttribute('aria-busy', 'false');

@@ -1,4 +1,4 @@
-const { TERRITORIOS, ORIGENES, SIN_CONFIRMAR, findOrigins } = require('./origenesArtistas');
+const { TERRITORIOS, ORIGENES, SIN_CONFIRMAR, splitArtists, findOrigins } = require('./origenesArtistas');
 const { slugify } = require('./archivoUtils');
 const { CATALOGO_VINILOS } = require('./scripts/catalogoVinilos');
 
@@ -45,6 +45,13 @@ describe('Procedencia de los artistas', () => {
     test('una colaboración suma los orígenes de quienes firman, sin inventar el que falta', () => {
         expect(namesOf('Michel Camilo & Tomatito')).toEqual(['Michel Camilo', 'Tomatito']);
         expect(namesOf('C. Tangana, Niño de Elche & La Húngara')).toEqual(['C. Tangana', 'Niño de Elche']);
+    });
+
+    test('separa a quienes firman un disco, consten o no', () => {
+        expect(splitArtists('C. Tangana, Niño de Elche & La Húngara')).toEqual(['C. Tangana', 'Niño de Elche', 'La Húngara']);
+        expect(splitArtists('Lole y Manuel')).toEqual(['Lole y Manuel']);
+        expect(splitArtists('  ')).toEqual([]);
+        expect(splitArtists(null)).toEqual([]);
     });
 
     test.each([undefined, null, '', '   ', 'Artista que no está', 'Elbicho'])('sin dato no devuelve nada: %j', (artist) => {
