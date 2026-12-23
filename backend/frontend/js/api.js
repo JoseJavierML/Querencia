@@ -1,4 +1,4 @@
-import { cerrarSesion, fetchAutenticado } from './auth.js';
+import { fetchAutenticado, solicitarCierreSesion } from './auth.js';
 import { ApiError } from './apiError.js';
 
 const BASE_URL = '/api';
@@ -42,7 +42,10 @@ async function fetchAPI(endpoint, options = {}) {
         return data;
     } catch (error) {
         console.error('Error de comunicación con la API:', error);
-        throw error;
+        // Sin `status`: la petición no llegó al servidor. El navegador lo dice en inglés («Failed to fetch»).
+        throw error instanceof ApiError
+            ? error
+            : new Error('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.', { cause: error });
     }
 }
 
@@ -74,15 +77,18 @@ export const api = {
         return data;
     },
 
-    crearEntradaDiario: (text, title = '', vinylId = null) => fetchAPI('/diario', {
+    // En El Diario, una sesión caducada no saca de la página: puede haber un texto a medias.
+    crearEntradaDiario: (text, title = '', vinylId = null, { clientRequestId, writtenAt } = {}) => fetchAPI('/diario', {
         method: 'POST',
-        body: JSON.stringify({ text, title, vinylId })
+        body: JSON.stringify({ text, title, vinylId, clientRequestId, writtenAt }),
+        skipAuthRedirect: true
     }),
 
-    listarDiario: () => fetchAPI('/diario', { method: 'GET' }),
+    listarDiario: () => fetchAPI('/diario', { method: 'GET', skipAuthRedirect: true }),
 
     eliminarEntradaDiario: (id) => fetchAPI(`/diario/${encodeURIComponent(id)}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        skipAuthRedirect: true
     }),
 
     crearDebate: (title, content, coverImageUrl = '', isAnonymous = false, vinylId = null) => fetchAPI('/debates', {
@@ -241,13 +247,5 @@ export const api = {
         }
     },
 
-    logout: async () => {
-        try {
-            await fetchAPI('/logout', { method: 'POST' });
-        } catch (error) {
-            console.warn('Sesión ya expirada en el servidor, limpiando localmente.');
-        } finally {
-            cerrarSesion();
-        }
-    }
+    logout: solicitarCierreSesion
 };

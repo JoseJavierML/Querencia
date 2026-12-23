@@ -1,4 +1,7 @@
 import { api } from './api.js';
+import { cerrarSesion, obtenerUsuarioActual } from './auth.js';
+import { diaryOutbox } from './diaryOutbox.js';
+import { createDiarySync } from './diarySync.js';
 import { createVinylPicker } from './vinylPicker.js';
 import { appendMiniVinyl } from './vinylPlayer.js';
 
@@ -16,19 +19,45 @@ const readingContent = document.getElementById('readingContent');
 const backToEditorBtn = document.getElementById('backToEditorBtn');
 const deleteReadingBtn = document.getElementById('deleteReadingBtn');
 const readingVinyl = document.getElementById('readingVinyl');
+const syncNotice = document.getElementById('syncNotice');
+const syncMessage = document.getElementById('syncMessage');
+const syncAction = document.getElementById('syncAction');
 
 const diaryVinylPicker = createVinylPicker({
     container: document.getElementById('diaryVinylPicker'),
     label: 'El vinilo de este eco (opcional)',
     hint: 'Adjunta una escucha de El Archivo a tu pensamiento.',
-    emptyMessage: 'El Archivo aún está vacío. Busca discos en su sección para llenar los cajones.'
+    emptyMessage: 'El Archivo aún está vacío. Busca discos en su sección para llenar los cajones.',
+    onChange: () => programarBorrador()
 });
 
 const MAX_TITLE_LENGTH = 50;
 const EXCERPT_LENGTH = 40;
+const DRAFT_DELAY_MS = 400;
 
 let entradaSeleccionada = null;
 let estadoTimeout = null;
+let borradorTimeout = null;
+let ecosGuardados = [];
+let ecosPendientes = [];
+// Lo que se enseña en lugar de los ecos guardados mientras no se hayan podido leer.
+let avisoLista = null;
+let accionAviso = null;
+
+const cuentaActual = () => (obtenerUsuarioActual() || {}).email || '';
+const hayConexion = () => navigator.onLine !== false;
+
+const sincronizacion = createDiarySync({
+    outbox: diaryOutbox,
+    // La fecha solo se manda en los envíos tardíos. En el momento, vale más el reloj del servidor.
+    send: (eco, { late }) => api.crearEntradaDiario(eco.text, eco.title, eco.vinylId, {
+        clientRequestId: eco.clientRequestId,
+        ...(late ? { writtenAt: eco.writtenAt } : {})
+    }),
+    getOwner: cuentaActual,
+    isOnline: hayConexion,
+    onChange: mostrarSincronizacion
+});
 
 const formateadorFecha = new Intl.DateTimeFormat('es-ES', {
     dateStyle: 'long',
@@ -93,7 +122,8 @@ function mostrarLectura(entrada) {
     entradaSeleccionada = entrada;
     const titulo = obtenerTitulo(entrada);
 
-    readingDate.textContent = formatearFecha(entrada.createdAt);
+    readingDate.textContent = formatearFecha(entrada.createdAt)
+        + (entrada.pendiente ? ` · ${describirPendiente(entrada)}` : '');
     if (titulo) {
         readingTitle.textContent = titulo;
         readingTitle.classList.remove('is-untitled');
@@ -147,6 +177,14 @@ function crearEntradaVisual(entrada) {
 
     abrir.append(fecha, titulo);
 
+    if (entrada.pendiente) {
+        item.className += ' is-pending';
+        const aviso = document.createElement('span');
+        aviso.className = 'entry-tag';
+        aviso.textContent = describirPendiente(entrada);
+        abrir.append(aviso);
+    }
+
     const borrar = document.createElement('button');
     borrar.type = 'button';
     borrar.className = 'entry-delete';
@@ -159,48 +197,183 @@ function crearEntradaVisual(entrada) {
     return item;
 }
 
-function renderizarEntradas(entradas) {
-    if (!entriesList) return;
-    entriesList.replaceChildren();
+function describirPendiente(entrada) {
+    return entrada.error ? `No se pudo enviar: ${entrada.error}` : 'Pendiente de sincronizar';
+}
 
-    if (!Array.isArray(entradas) || entradas.length === 0) {
-        const vacio = document.createElement('li');
-        vacio.className = 'entry-empty';
-        vacio.textContent = 'Aún no has escrito ningún eco.';
-        entriesList.appendChild(vacio);
-        return;
+function crearMensajeLista(clase, texto) {
+    const mensaje = document.createElement('li');
+    mensaje.className = clase;
+    mensaje.textContent = texto;
+    return mensaje;
+}
+
+function renderizarEntradas() {
+    if (!entriesList) return;
+
+    // Lo pendiente va arriba, con lo último que se escribió primero, como el resto.
+    const elementos = [...ecosPendientes].reverse().map(crearEntradaVisual);
+    if (avisoLista) {
+        elementos.push(crearMensajeLista(avisoLista.clase, avisoLista.texto));
+    } else {
+        elementos.push(...ecosGuardados.map(crearEntradaVisual));
+    }
+    if (elementos.length === 0) {
+        elementos.push(crearMensajeLista('entry-empty', 'Aún no has escrito ningún eco.'));
     }
 
-    const fragmento = document.createDocumentFragment();
-    entradas.forEach((entrada) => fragmento.appendChild(crearEntradaVisual(entrada)));
-    entriesList.appendChild(fragmento);
+    entriesList.replaceChildren(...elementos);
     marcarEntradaActiva();
 }
 
-function mostrarErrorEntradas(mensaje) {
-    if (!entriesList) return;
-    entriesList.replaceChildren();
-    const fallo = document.createElement('li');
-    fallo.className = 'entry-error';
-    fallo.textContent = mensaje;
-    entriesList.appendChild(fallo);
-}
+const LISTA_SIN_RED = { clase: 'entry-empty', texto: 'Los ecos que ya guardaste volverán a verse cuando haya conexión.' };
 
 async function cargarEntradas() {
+    if (!hayConexion()) {
+        // Si ya se habían leído, se siguen viendo.
+        if (avisoLista || ecosGuardados.length === 0) avisoLista = LISTA_SIN_RED;
+        renderizarEntradas();
+        return;
+    }
+
     try {
         const entradas = await api.listarDiario();
-        renderizarEntradas(entradas);
+        ecosGuardados = Array.isArray(entradas) ? entradas : [];
+        avisoLista = null;
+        sincronizacion.report(null);
 
-        if (entradaSeleccionada) {
-            const sigueExistiendo = Array.isArray(entradas)
-                && entradas.some((entrada) => String(entrada._id) === String(entradaSeleccionada._id));
+        if (entradaSeleccionada && !entradaSeleccionada.pendiente) {
+            const sigueExistiendo = ecosGuardados
+                .some((entrada) => String(entrada._id) === String(entradaSeleccionada._id));
             if (!sigueExistiendo) mostrarEditor();
         }
     } catch (error) {
-        mostrarErrorEntradas('No se pudo cargar tu diario.');
-        mostrarEstado(error.message || 'No se pudo cargar tu diario.', 'error');
+        avisoLista = error.status ? { clase: 'entry-error', texto: 'No se pudo cargar tu diario.' } : LISTA_SIN_RED;
+        avisarDeFallo(error, 'No se pudo cargar tu diario.');
     }
 }
+
+/** De la falta de red y de la sesión caducada avisa el recuadro superior, sin salir de la página. */
+function avisarDeFallo(error, mensaje) {
+    sincronizacion.report(error);
+    if (error.status && error.status !== 401) {
+        mostrarEstado(error.message || mensaje, 'error');
+    } else {
+        mostrarEstado(mensaje, 'error');
+    }
+}
+
+function mostrarSincronizacion({ pending, syncing, sessionExpired, offline }) {
+    ecosPendientes = pending.map((eco) => ({
+        ...eco,
+        _id: eco.clientRequestId,
+        createdAt: eco.writtenAt,
+        pendiente: true
+    }));
+    renderizarEntradas();
+
+    if (!syncNotice || !syncMessage || !syncAction) return;
+
+    const cuantos = `${pending.length} ${pending.length === 1 ? 'eco pendiente' : 'ecos pendientes'} de sincronizar.`;
+    let aviso = null;
+    if (offline) {
+        aviso = {
+            texto: `Sin conexión. Lo que guardes se queda en este dispositivo.${pending.length > 0 ? ` ${cuantos}` : ''}`,
+            // Si el navegador cree que hay red no avisará de su vuelta: se ofrece probar a mano.
+            boton: hayConexion() ? 'Reintentar' : '',
+            accion: recuperarConexion
+        };
+    } else if (sessionExpired) {
+        aviso = {
+            texto: 'Tu sesión ha caducado. Vuelve a entrar para enviar tus ecos: lo que has escrito sigue en este dispositivo.',
+            boton: 'Iniciar sesión',
+            accion: volverAEntrar
+        };
+    } else if (pending.length > 0) {
+        aviso = {
+            texto: syncing ? 'Sincronizando tus ecos…' : cuantos,
+            boton: 'Sincronizar ahora',
+            accion: () => sincronizar({ retryRejected: true })
+        };
+    }
+
+    syncNotice.hidden = !aviso;
+    syncMessage.textContent = aviso ? aviso.texto : '';
+    syncAction.hidden = !(aviso && aviso.boton);
+    syncAction.textContent = (aviso && aviso.boton) || '';
+    syncAction.disabled = syncing;
+    accionAviso = aviso ? aviso.accion : null;
+}
+
+async function sincronizar(opciones) {
+    const enviados = await sincronizacion.syncAll(opciones);
+    if (enviados.length === 0) return;
+
+    // Si se estaba leyendo uno de ellos, la lectura sigue abierta con el eco ya guardado.
+    const leido = entradaSeleccionada
+        && enviados.find(({ clientRequestId }) => clientRequestId === entradaSeleccionada._id);
+    if (leido) mostrarLectura(leido.saved);
+
+    mostrarEstado(enviados.length === 1 ? 'Eco sincronizado.' : `${enviados.length} ecos sincronizados.`, 'success');
+    await cargarEntradas();
+}
+
+function leerEditor() {
+    return {
+        text: diaryText ? diaryText.value : '',
+        title: diaryTitle ? diaryTitle.value : '',
+        vinyl: diaryVinylPicker.getVinyl()
+    };
+}
+
+/** Guarda lo que hay en el editor. Un fallo no se avisa: el texto sigue en pantalla. */
+async function guardarBorrador() {
+    clearTimeout(borradorTimeout);
+    const borrador = leerEditor();
+    try {
+        if (borrador.text.trim() || borrador.title.trim()) {
+            await diaryOutbox.saveDraft(cuentaActual(), borrador);
+        } else {
+            await diaryOutbox.removeDraft(cuentaActual());
+        }
+    } catch (error) {
+        // Sin IndexedDB no hay borradores.
+    }
+}
+
+function programarBorrador() {
+    clearTimeout(borradorTimeout);
+    borradorTimeout = setTimeout(guardarBorrador, DRAFT_DELAY_MS);
+}
+
+async function recuperarBorrador() {
+    const borrador = await diaryOutbox.loadDraft(cuentaActual()).catch(() => null);
+    if (!borrador || !diaryText || diaryText.value.trim()) return;
+
+    diaryText.value = borrador.text;
+    if (diaryTitle) diaryTitle.value = borrador.title;
+    if (borrador.vinyl) diaryVinylPicker.setValue(borrador.vinyl);
+    mostrarEstado('Hemos recuperado tu borrador.');
+}
+
+function crearIdentificador() {
+    // `randomUUID` solo existe en páginas seguras; en local por IP hace falta la alternativa.
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function vaciarEditor() {
+    diaryText.value = '';
+    if (diaryTitle) diaryTitle.value = '';
+    diaryVinylPicker.clear();
+    return guardarBorrador();
+}
+
+const MOTIVOS_PENDIENTE = {
+    red: 'Sin conexión: tu eco queda guardado en este dispositivo.',
+    servidor: 'No se pudo enviar ahora: tu eco queda guardado en este dispositivo.',
+    sesion: 'Tu sesión ha caducado: tu eco queda guardado en este dispositivo.'
+};
 
 async function guardarEntrada(event) {
     event.preventDefault();
@@ -220,17 +393,32 @@ async function guardarEntrada(event) {
         return;
     }
 
+    clearTimeout(borradorTimeout);
     saveEntryBtn.disabled = true;
     mostrarEstado('Guardando tu eco...');
 
     try {
-        const vinylId = diaryVinylPicker.getValue();
-        await api.crearEntradaDiario(texto, titulo, vinylId);
-        diaryText.value = '';
-        if (diaryTitle) diaryTitle.value = '';
-        diaryVinylPicker.clear();
-        mostrarEstado('Eco guardado.', 'success');
-        await cargarEntradas();
+        const { status, reason, stored, message } = await sincronizacion.save({
+            clientRequestId: crearIdentificador(),
+            owner: cuentaActual(),
+            text: texto,
+            title: titulo,
+            vinylId: diaryVinylPicker.getValue(),
+            vinyl: diaryVinylPicker.getVinyl(),
+            writtenAt: new Date().toISOString()
+        });
+
+        if (status === 'enviado') {
+            await vaciarEditor();
+            mostrarEstado('Eco guardado.', 'success');
+            await cargarEntradas();
+        } else if (status === 'pendiente' && stored) {
+            await vaciarEditor();
+            mostrarEstado(MOTIVOS_PENDIENTE[reason], 'success');
+        } else {
+            mostrarEstado(message || 'No se pudo guardar el eco. Tu texto sigue en el editor.', 'error');
+            await guardarBorrador();
+        }
     } catch (error) {
         mostrarEstado(error.message || 'No se pudo guardar el eco.', 'error');
     } finally {
@@ -250,7 +438,11 @@ async function eliminarEntrada(entrada, boton) {
     mostrarEstado('Eliminando eco...');
 
     try {
-        await api.eliminarEntradaDiario(entrada._id);
+        if (entrada.pendiente) {
+            await sincronizacion.discard(entrada._id);
+        } else {
+            await api.eliminarEntradaDiario(entrada._id);
+        }
 
         if (entradaSeleccionada
             && String(entradaSeleccionada._id) === String(entrada._id)) {
@@ -260,37 +452,70 @@ async function eliminarEntrada(entrada, boton) {
         mostrarEstado('Eco eliminado.', 'success');
         await cargarEntradas();
     } catch (error) {
-        mostrarEstado(error.message || 'No se pudo eliminar el eco.', 'error');
+        avisarDeFallo(error, 'No se pudo eliminar el eco.');
     } finally {
         if (boton) boton.disabled = false;
     }
 }
 
 async function ejecutarLogout() {
-    try {
-        await api.logout();
-    } catch (error) {
-        localStorage.clear();
-        sessionStorage.clear();
-        window.location.href = 'index.html';
-    }
+    // Para que el aviso de salida cuente también lo último que se ha escrito.
+    await guardarBorrador();
+    await api.logout();
+}
+
+/** Lo pendiente y el borrador se quedan en el dispositivo hasta que la misma cuenta vuelva. */
+async function volverAEntrar() {
+    await guardarBorrador();
+    cerrarSesion();
 }
 
 window.ejecutarLogout = ejecutarLogout;
 
 async function inicializarDiario() {
-    try {
-        const tieneSesion = await api.checkSession();
-        if (!tieneSesion) {
-            window.location.href = 'index.html';
-            return;
-        }
-        await cargarEntradas();
-    } catch (error) {
-        mostrarErrorEntradas('No se pudo cargar tu diario.');
-        mostrarEstado(error.message || 'No se pudo verificar la sesión.', 'error');
+    if (!cuentaActual()) {
+        window.location.href = 'index.html';
+        return;
     }
+    if (hayConexion()) {
+        try {
+            const tieneSesion = await api.checkSession();
+            if (!tieneSesion) {
+                window.location.href = 'index.html';
+                return;
+            }
+        } catch (error) {
+            // Si el servidor no responde se puede seguir escribiendo. La lista dirá que no ha cargado.
+        }
+    }
+
+    await recuperarBorrador();
+    await sincronizacion.refresh();
+    await cargarEntradas();
+    await sincronizar();
 }
+
+async function recuperarConexion() {
+    await sincronizacion.refresh();
+    if (avisoLista) await cargarEntradas();
+    await sincronizar();
+}
+
+[diaryTitle, diaryText].forEach((campo) => {
+    if (campo) campo.addEventListener('input', programarBorrador);
+});
+
+if (syncAction) {
+    syncAction.addEventListener('click', () => accionAviso && accionAviso());
+}
+
+window.addEventListener('online', recuperarConexion);
+window.addEventListener('offline', () => sincronizacion.refresh());
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') guardarBorrador();
+    // El navegador no siempre avisa de que ha vuelto la red: al volver a la pestaña se reintenta.
+    else if (ecosPendientes.length > 0) recuperarConexion();
+});
 
 if (diaryForm) {
     diaryForm.addEventListener('submit', guardarEntrada);

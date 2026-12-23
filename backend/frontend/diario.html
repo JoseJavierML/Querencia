@@ -2,6 +2,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>El Diario. | Querencia.</title>
+    <meta name="theme-color" content="#060608">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Querencia.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <!-- Tipografías literarias con alma -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -143,9 +149,64 @@
             margin: 2rem auto 0;
             display: grid;
             grid-template-columns: 280px 1fr;
-            gap: 5rem;
+            gap: 1.5rem 5rem;
             height: calc(100vh - 150px);
             min-height: 0;
+        }
+
+        main:has(> .sync-notice:not([hidden])) {
+            grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        /* --- Aviso de conexión y ecos pendientes --- */
+        .sync-notice {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem 1.5rem;
+            padding: 0.75rem 1.1rem;
+            border: 1px solid rgba(184, 147, 69, 0.28);
+            border-radius: 14px;
+            background: rgba(184, 147, 69, 0.07);
+            font-family: 'Lora', serif;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            color: var(--gold-light);
+        }
+
+        .sync-notice[hidden],
+        .sync-action[hidden] {
+            display: none;
+        }
+
+        .sync-notice p {
+            flex: 1 1 16rem;
+        }
+
+        .sync-action {
+            padding: 0.45rem 1.2rem;
+            border: 1px solid rgba(184, 147, 69, 0.45);
+            border-radius: 30px;
+            background: transparent;
+            color: var(--gold-light);
+            font: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .sync-action:hover:not(:disabled),
+        .sync-action:focus-visible {
+            border-color: var(--gold-light);
+            background: rgba(184, 147, 69, 0.16);
+            outline: none;
+        }
+
+        .sync-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         /* --- Sidebar (Memoria) --- */
@@ -241,6 +302,19 @@
             line-height: 1.55;
             color: rgba(255, 255, 255, 0.55);
             transition: color 0.4s ease;
+        }
+
+        .entry-tag {
+            display: inline-block;
+            margin-top: 0.55rem;
+            padding: 0.15rem 0.65rem;
+            border: 1px solid rgba(184, 147, 69, 0.35);
+            border-radius: 999px;
+            overflow-wrap: anywhere;
+            font-family: 'Lora', serif;
+            font-size: 0.75rem;
+            font-style: italic;
+            color: var(--gold-dark);
         }
 
         .entry-item:hover .entry-label,
@@ -644,6 +718,11 @@
     </nav>
 
     <main>
+        <div class="sync-notice" id="syncNotice" role="status" hidden>
+            <p id="syncMessage"></p>
+            <button class="sync-action" id="syncAction" type="button" hidden></button>
+        </div>
+
         <aside>
             <h2 class="sidebar-title">Tus Ecos.</h2>
             <ul class="entries-list" id="entriesList" aria-live="polite">
@@ -741,6 +820,7 @@
         animate();
     </script>
     <script type="module" src="js/auth.js"></script>
+    <script type="module" src="js/pwa.js"></script>
     <script type="module" src="js/diario.js"></script>
 
 
