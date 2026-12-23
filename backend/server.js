@@ -35,6 +35,8 @@ const { createVeloRouter } = require('./veloRouter');
 const { VinylRepository } = require('./vinylModel');
 const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
+const { createMapaService } = require('./mapaService');
+const { createMapaRouter } = require('./mapaRouter');
 const { createAdminRouter } = require('./adminRouter');
 const { createHealthRouter } = require('./healthRouter');
 const { createFrontendAssets } = require('./frontendAssets');
@@ -106,6 +108,10 @@ const archivoService = createArchivoService({
 const archivoRouter = createArchivoRouter({
     archivoService,
     authMiddleware
+});
+
+const mapaRouter = createMapaRouter({
+    mapaService: createMapaService({ vinylRepository: VinylRepository })
 });
 
 const pushConfig = readPushConfig();
@@ -208,6 +214,7 @@ app.use('/api/diario', diaryRouter);
 app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
 app.use('/api/archivo', archivoRouter);
+app.use('/api/mapa', mapaRouter);
 app.use('/api/push', pushRouter);
 app.use('/api', adminRouter);
 // Antes que `cmsRouter`, para que la sesión no se compruebe dos veces.

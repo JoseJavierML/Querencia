@@ -14,6 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/mapa.css">
     <style>
         :root {
             --bg-base: #060608;
@@ -2535,8 +2536,35 @@
         <section class="archive-collection" aria-labelledby="collectionTitle">
             <div class="collection-bar">
                 <h2 id="collectionTitle">La colección.</h2>
+                <button class="map-toggle" id="mapToggle" type="button" aria-expanded="false" aria-controls="archiveMap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11a6.5 6.5 0 0 0-13 0c0 4.9 6.5 11 6.5 11z" fill="none" stroke="currentColor" stroke-width="1.5"></path><circle cx="12" cy="10" r="2.2" fill="currentColor"></circle></svg>
+                    <span id="mapToggleText">Abrir El Mapa</span>
+                </button>
                 <p class="archive-summary" id="archiveSummary" aria-live="polite">Abriendo El Archivo...</p>
             </div>
+
+            <section class="archive-map" id="archiveMap" aria-labelledby="mapHeading" hidden>
+                <h3 class="map-heading" id="mapHeading">El Mapa.</h3>
+                <p class="map-lede">Los discos según la procedencia de sus artistas: dónde nacieron o dónde se formó el grupo. No indica dónde se grabaron.</p>
+
+                <div class="map-state" id="mapState" role="status">
+                    <p id="mapMessage"></p>
+                    <button class="disco-retry" id="mapRetry" type="button" hidden>Volver a intentar</button>
+                </div>
+
+                <div class="map-body" id="mapBody" hidden>
+                    <div class="map-stage" id="mapStage" role="group" aria-label="Provincias con discos"></div>
+                    <div class="map-side">
+                        <label class="map-label" for="mapTerritory">Procedencia</label>
+                        <select class="map-select" id="mapTerritory"></select>
+                        <p class="map-note" id="mapNote"></p>
+                    </div>
+                    <h4 class="map-label" id="timelineHeading">Línea temporal.</h4>
+                    <div class="timeline" id="mapTimeline" role="group" aria-labelledby="timelineHeading"></div>
+                    <p class="map-note">El año es el que da la tienda de iTunes. En una reedición o un recopilatorio puede ser posterior al original.</p>
+                    <div class="map-detail" id="mapDetail" hidden></div>
+                </div>
+            </section>
 
             <div class="genre-filters" id="genreFilters" role="group" aria-label="Filtrar por género"></div>
 

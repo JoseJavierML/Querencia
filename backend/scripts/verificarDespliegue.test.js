@@ -7,6 +7,7 @@ process.env.BACKEND_URL = 'https://querencia.example';
 jest.mock('../database.js', () => ({ connectDB: jest.fn(), pingDatabase: jest.fn(async () => ({ ok: 1 })) }));
 
 const { DebateRepository } = require('../debateModel');
+const { VinylRepository } = require('../vinylModel');
 const { app } = require('../server');
 const { verifyDeployment } = require('./verificarDespliegue');
 
@@ -40,6 +41,9 @@ const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), 
 
 beforeAll(async () => {
     jest.spyOn(DebateRepository, 'findPublished').mockResolvedValue([]);
+    jest.spyOn(VinylRepository, 'findAll').mockResolvedValue([
+        { _id: '1', artist: 'Triana', title: 'Abre la puerta', lastFmInfo: { published: '1975-04-14' } }
+    ]);
     await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
     localUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -59,7 +63,8 @@ describe('Verificación tras el despliegue', () => {
         });
 
         expect(failures).toEqual([]);
-        expect(lines).toHaveLength(7);
+        expect(lines).toHaveLength(8);
+        expect(lines).toContain('✓ Mapa (1 en España, 0 fuera y 0 sin ubicar, de 1)');
         const scripts = require('fs').readdirSync(require('path').join(__dirname, '../frontend/js'));
         expect(scripts.filter((name) => !visited.has(`/js/${name}`))).toEqual([]);
         expect(visited).toContain('/css/vinilos.css');
@@ -127,6 +132,11 @@ describe('Verificación tras el despliegue', () => {
         ['una ruta privada se abre sin sesión', '/api/users', () => jsonResponse([]), '/api/users responde 200'],
         ['el Muro no devuelve JSON', '/api/debates', () => new Response('<html>'), 'no devuelve un JSON válido'],
         ['el Muro no devuelve una lista', '/api/debates', () => jsonResponse({}), 'no devuelve una lista'],
+        ['el Mapa no trae discos', '/api/mapa', () => jsonResponse({}), 'no devuelve sus discos'],
+        ['el Mapa no cuadra', '/api/mapa', () => jsonResponse({ total: 1, ubicados: 1, fueraDeEspana: 0, sinUbicar: 1, discos: [{}] }), 'no cuadra el recuento'],
+        ['el Mapa enseña un correo', '/api/mapa', () => jsonResponse({
+            total: 1, ubicados: 1, fueraDeEspana: 0, sinUbicar: 0, discos: [{ title: 'persona@example.com' }]
+        }), 'enseña un correo'],
         ['una ruta inexistente responde 200', '/api/ruta-que-no-existe', () => jsonResponse({}), 'responde 200 en lugar de 404'],
         ['CORS admite cualquier origen', '/api/session', ({ headers }) => new Response('', {
             status: 401, headers: { 'Access-Control-Allow-Origin': headers.Origin || '*' }

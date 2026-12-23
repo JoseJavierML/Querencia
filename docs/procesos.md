@@ -2,7 +2,7 @@
 type: Proceso
 title: Flujo de trabajo, CI y despliegue
 description: Proceso observable en el historial y en el workflow de GitHub Actions, actualizado en el Sprint 4.
-timestamp: 2026-12-22
+timestamp: 2026-12-23
 ---
 
 # Procesos
@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **63 suites y 1080 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **66 suites y 1119 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -107,6 +107,16 @@ El Velo se comprueba con una sesión de administrador y otra de oyente. El admin
 
 La galería debe cargar con `GET /api/archivo/discos`, filtrar por género sin repetir la consulta y mostrar los estados de carga, vacío, error y reintento. Un clic simple debe abrir la ficha con los datos del catálogo musical y cerrarse con la “X”, el fondo o `Escape`, devolviendo el foco a la portada. El botón «Poner en el tocadiscos» y el arrastre deben llevar el vinilo al plato y reproducirlo. Elegirlo otra vez no debe cortarlo: si suena, sigue; si está en pausa, continúa donde iba; si ha terminado, empieza de nuevo. Si no tiene `youtubeVideoId`, debe mostrarse el aviso sin romper la página. El MIME compartido es `application/x-querencia-vinilo` y el dock global debe aceptar tanto ese tipo como `text/plain`.
 
+## Procedencia de los artistas
+
+Cuando se añade un disco de un artista nuevo, aparece «Sin ubicar» en El Mapa. Para situarlo:
+
+1. Buscar dónde nació el artista o dónde se formó el grupo, en una fuente que se pueda enlazar.
+2. Añadir su línea en [origenesArtistas.js](../backend/origenesArtistas.js), con el territorio, el municipio y la fuente. Si las fuentes no coinciden en el municipio, se deja `null`.
+3. Si no hay una fuente clara, no se rellena. Si el artista está en el catálogo del repositorio, se anota el motivo en `SIN_CONFIRMAR`.
+
+`origenesArtistas.test.js` falla si un artista del catálogo no está en ninguna de las dos listas, si falta la fuente o si el territorio no existe.
+
 ## Redirección y seed
 
 La redirección se comprueba desde `index.html`: un login correcto debe terminar en `muro.html`; el callback de Google también. Tras un registro, si la cuenta está activa se entra al muro y, si sigue pendiente de verificación, se muestra el aviso correspondiente sin inventar una sesión.
@@ -123,6 +133,7 @@ El workflow escribe también `COMMIT_SHA` con el commit desplegado, y el job `ve
 - **Web:** las seis páginas y todos sus scripts, módulos y estilos responden `200` con el tipo correcto.
 - **Sin conexión:** `sw.js` llega con `Cache-Control: no-cache`, el manifest con su tipo, y existen todos los archivos que guarda el Service Worker (D-57).
 - **API:** las rutas privadas responden `401` sin sesión, `GET /api/debates` responde `200` con una lista JSON y una ruta inexistente, `404`.
+- **El Mapa:** `GET /api/mapa` responde `200`, sus recuentos suman el total y no contiene ningún correo (D-60).
 - **CORS:** el origen propio recibe la cabecera `Access-Control-Allow-Origin` y un origen ajeno no.
 
 Un corte de red o un error `5xx` se reintenta dos veces. Si algo falla, el workflow queda en rojo, pero **no hay vuelta atrás automática**: la versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine (D-49).

@@ -200,6 +200,8 @@ export const api = {
         return fetchAPI(`/archivo/discos${query ? `?${query}` : ''}`, { method: 'GET' });
     },
 
+    obtenerMapa: () => fetchAPI('/mapa', { method: 'GET' }),
+
     obtenerDiscoArchivo: (id) => fetchAPI(
         `/archivo/disco/${encodeURIComponent(id)}`,
         { method: 'GET' }

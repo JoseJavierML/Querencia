@@ -1,7 +1,11 @@
 const {
     ALL_GENRES,
+    UNPLACED,
+    WITHOUT_YEAR,
+    applyTerritories,
     buildGenreFilters,
     coverSources,
+    decadeOf,
     describeCatalog,
     filterCatalog,
     getVideoId,
@@ -67,6 +71,28 @@ describe('Catálogo de la galería de El Archivo', () => {
         expect(filterCatalog(discs)).not.toBe(discs);
     });
 
+    test('combina género, procedencia y década, y trata aparte lo que no tiene dato', () => {
+        const discs = applyTerritories(normalizeCatalog(payload), [
+            { _id: 'a', territorios: ['cadiz'] },
+            { _id: 'b', territorios: ['cadiz', 'madrid'] }
+        ]);
+        const ids = (filters) => filterCatalog(discs, filters).map(({ _id }) => _id);
+
+        expect(ids({ territory: 'cadiz' })).toEqual(['a', 'b']);
+        expect(ids({ territory: 'madrid' })).toEqual(['b']);
+        expect(ids({ territory: UNPLACED })).toEqual(['c']);
+        expect(ids({ decade: 1970 })).toEqual(['a']);
+        expect(ids({ decade: WITHOUT_YEAR })).toEqual(['b']);
+        expect(ids({ genre: 'Flamenco', territory: 'cadiz', decade: 1970 })).toEqual(['a']);
+        expect(ids({ genre: 'Jazz', territory: 'cadiz' })).toEqual([]);
+        expect(ids({ genre: 'Jazz', territory: UNPLACED, decade: 1950 })).toEqual(['c']);
+    });
+
+    test('la década sale del año, sin adivinarla cuando falta', () => {
+        expect([1969, 1970, 1979, 2000].map((year) => decadeOf({ year }))).toEqual([1960, 1970, 1970, 2000]);
+        expect(decadeOf({ year: null })).toBe(WITHOUT_YEAR);
+    });
+
     test('incorpora el resultado del buscador en su sitio o sustituye la versión anterior', () => {
         const discs = normalizeCatalog(payload);
 
@@ -110,6 +136,10 @@ describe('Catálogo de la galería de El Archivo', () => {
         expect(describeCatalog({ total: 1, visible: 1, genre: '' })).toBe('1 disco en El Archivo.');
         expect(describeCatalog({ total: 29, visible: 29, genre: '' })).toBe('29 discos en El Archivo.');
         expect(describeCatalog({ total: 29, visible: 3, genre: 'Jazz' })).toBe('3 discos de Jazz, de 29 en El Archivo.');
+        expect(describeCatalog({ total: 29, visible: 1, genre: 'Jazz', territory: 'Cádiz', decade: 'Década de 1990' }))
+            .toBe('1 disco de Jazz · Cádiz · Década de 1990, de 29 en El Archivo.');
+        expect(describeCatalog({ total: 29, visible: 2, genre: '', territory: 'Sin ubicar' }))
+            .toBe('2 discos · Sin ubicar, de 29 en El Archivo.');
     });
 });
 
