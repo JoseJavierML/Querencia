@@ -131,3 +131,9 @@ describe('Repositorio del diario', () => {
         expect(findOneAndDelete).not.toHaveBeenCalled();
     });
 });
+
+test('el identificador del envío es único por usuario, sin afectar a los ecos que no lo tienen', () => {
+    const [, options] = DiaryEntry.schema.indexes().find(([fields]) => 'clientRequestId' in fields);
+
+    expect(options).toMatchObject({ unique: true, partialFilterExpression: { clientRequestId: { $type: 'string' } } });
+});

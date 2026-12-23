@@ -296,3 +296,26 @@ describe('Rutas del diario', () => {
         expect(body).toEqual({ message: 'No se pudo eliminar la entrada del diario' });
     });
 });
+
+describe('Envíos repetidos del diario', () => {
+    const body = { text: 'Eco', clientRequestId: '3f0c2f0e-6f0a-4c55-9f43-0b9d6f1f2a11', writtenAt: '2026-12-20T08:30:00.000Z' };
+    const post = () => request('/api/diario', { method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body) });
+
+    test('pasa el identificador y la fecha al servicio, y no los inventa si faltan', async () => {
+        const createEntry = jest.fn().mockResolvedValue({ _id: 'eco-1', text: 'Eco' });
+        server = await startServer({ createEntry });
+
+        expect((await post()).status).toBe(201);
+        await request('/api/diario', { method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ text: 'Eco' }) });
+        expect(createEntry.mock.calls).toEqual([
+            [{ email: 'ana@uclm.es', title: undefined, ...body }],
+            [{ email: 'ana@uclm.es', title: undefined, text: 'Eco' }]
+        ]);
+    });
+
+    test('un eco ya guardado responde 200 en lugar de 201, con el mismo contenido', async () => {
+        server = await startServer({ createEntry: async () => ({ _id: 'eco-1', text: 'Eco', userId: 'usuario-1', repeated: true }) });
+
+        expect(await post()).toEqual({ status: 200, body: { _id: 'eco-1', text: 'Eco', title: '', userId: 'usuario-1' } });
+    });
+});

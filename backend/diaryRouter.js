@@ -36,9 +36,11 @@ const createDiaryRouter = ({ diaryService, authMiddleware }) => {
                 email: req.user.email,
                 text: body.text,
                 title: body.title,
-                ...(body.vinylId !== undefined ? { vinylId: body.vinylId } : {})
+                ...(body.vinylId !== undefined ? { vinylId: body.vinylId } : {}),
+                ...(body.clientRequestId !== undefined ? { clientRequestId: body.clientRequestId } : {}),
+                ...(body.writtenAt !== undefined ? { writtenAt: body.writtenAt } : {})
             });
-            return res.status(201).json(toEntryResponse(entry));
+            return res.status(entry.repeated ? 200 : 201).json(toEntryResponse(entry));
         } catch (error) {
             if (error instanceof DiaryValidationError) {
                 return res.status(400).json({ message: error.message });
