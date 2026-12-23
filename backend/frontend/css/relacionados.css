@@ -1,0 +1,324 @@
+/* «Si te gustó este disco...»: grafo y lista de relaciones dentro de la ficha de un disco. */
+
+.related {
+    --line-documentado: var(--gold-light);
+    --line-artista: #b5545a;
+    --line-afinidad: #8d8a86;
+    margin-top: 2.2rem;
+    padding-top: 1.8rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.14);
+}
+
+.related h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.45rem;
+    font-weight: 400;
+    color: var(--gold-light);
+}
+
+.related-lede,
+.related-state,
+.related-caption,
+.related-reason,
+.related-affinity {
+    font-family: 'Lora', serif;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+.related-lede {
+    max-width: 38rem;
+    margin-top: 0.4rem;
+}
+
+.related-state {
+    margin-top: 1rem;
+}
+
+.related-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.2rem 0;
+}
+
+.related-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.2rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 999px;
+    background: none;
+    color: var(--text-main);
+    font-family: 'Lora', serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.related-chip:hover:not(:disabled),
+.related-chip[aria-pressed="true"] {
+    border-color: var(--gold-light);
+    background: rgba(184, 147, 69, 0.14);
+}
+
+.related-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* La muestra de línea hace de leyenda: el tipo se distingue también sin color. */
+.related-chip[class*="is-"]::before {
+    content: '';
+    width: 1.3rem;
+    border-top: 2px solid var(--line-documentado);
+}
+
+.related-chip.is-artista::before {
+    border-top: 4px double var(--line-artista);
+}
+
+.related-chip.is-afinidad::before {
+    border-top: 2px dashed var(--line-afinidad);
+}
+
+.related-count {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+}
+
+.related-view {
+    display: grid;
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    gap: 2.2rem;
+    align-items: start;
+}
+
+.related-figure {
+    position: sticky;
+    top: 0;
+}
+
+.related-graph {
+    position: relative;
+    width: 100%;
+    max-width: 23rem;
+    aspect-ratio: 1;
+    margin: 0 auto;
+}
+
+.related-graph svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.related-groove {
+    fill: none;
+    stroke: rgba(212, 175, 55, 0.08);
+    stroke-width: 0.3;
+}
+
+.related-line {
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.related-line.is-documentado {
+    stroke: var(--line-documentado);
+}
+
+.related-line.is-artista {
+    stroke: var(--line-artista);
+    stroke-width: 3;
+}
+
+.related-line.is-afinidad {
+    stroke: var(--line-afinidad);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 5;
+}
+
+.related-node,
+.related-center {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+}
+
+.related-node {
+    width: 12.4%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 2px solid var(--line-documentado);
+    background: #0b0b0e;
+    cursor: pointer;
+    transition: transform 0.25s ease;
+}
+
+.related-node.is-artista {
+    border: 4px double var(--line-artista);
+}
+
+.related-node.is-afinidad {
+    border: 2px dashed var(--line-afinidad);
+}
+
+.related-node:hover,
+.related-node:focus-visible {
+    z-index: 2;
+    transform: translate(-50%, -50%) scale(1.22);
+}
+
+.related-center {
+    left: 50%;
+    top: 50%;
+    width: 25%;
+    aspect-ratio: 1;
+    border: 3px solid #0b0b0e;
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.4), 0 0 28px rgba(0, 0, 0, 0.8);
+}
+
+.related-cover {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #17151a;
+}
+
+.related-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.related-initial {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold-dark);
+}
+
+/* Alto reservado: al recorrer el grafo, el texto cambia de largo y no debe mover la página. */
+.related-caption {
+    min-height: 6.4em;
+    margin-top: 0.8rem;
+    text-align: center;
+}
+
+.related-list {
+    display: grid;
+    gap: 1.1rem;
+    list-style: none;
+}
+
+.related-item {
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--line-documentado);
+}
+
+.related-item.is-artista {
+    border-left: 4px double var(--line-artista);
+}
+
+.related-item.is-afinidad {
+    border-left: 2px dashed var(--line-afinidad);
+}
+
+.related-open {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+}
+
+.related-open .related-cover {
+    flex: 0 0 2.9rem;
+    height: 2.9rem;
+    border-radius: 5px;
+}
+
+.related-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.related-title,
+.related-artist {
+    display: block;
+    font-family: 'Lora', serif;
+}
+
+.related-title {
+    font-size: 0.98rem;
+}
+
+.related-open:hover .related-title {
+    color: var(--gold-light);
+}
+
+.related-artist {
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.related-why {
+    padding: 0.35rem 0.2rem 0;
+}
+
+.related-kind {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.64rem;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+}
+
+.related-reason strong {
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.related-reason a {
+    color: var(--gold-light);
+    text-underline-offset: 3px;
+}
+
+.related-affinity {
+    font-size: 0.8rem;
+}
+
+.related-chip:focus-visible,
+.related-node:focus-visible,
+.related-open:focus-visible,
+.related-reason a:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .related-view {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+    }
+
+    .related-figure {
+        position: static;
+    }
+}

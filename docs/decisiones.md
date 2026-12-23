@@ -747,3 +747,36 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - El Mapa necesita conexión, como el resto de El Archivo.
 
 **Estado:** vigente desde el Sprint 4 (PR [#99](https://github.com/JoseJavierML/Querencia/pull/99)). Cubierto por `origenesArtistas.test.js`, `mapaService.test.js`, `mapaRouter.test.js`, `archivoCatalog.test.js` y `archivoView.test.js`.
+
+## D-61 — Un vínculo documentado y una afinidad calculada nunca se presentan igual
+
+**Qué se decidió:** la ficha de cada disco tiene una sección, «Si te gustó este disco...», con un grafo y una lista de discos relacionados. Cada relación es de uno de estos tres tipos:
+
+| Tipo | Qué significa | De dónde sale |
+|---|---|---|
+| Vínculo documentado | Los artistas colaboraron, compartieron grupo, son familia o uno influyó en el otro | `vinculosArtistas.js`, con su fuente, o un disco de El Archivo que firman juntos |
+| Mismo artista | Comparten a quien firma | El catálogo |
+| Afinidad calculada | Coinciden al menos dos datos: género, estilo, época o procedencia | Los datos de los dos discos |
+
+**Por qué separarlos:** que dos discos sean de la misma década y del mismo género no quiere decir que uno influyera en el otro. La página lo explica, la respuesta de la API lleva el tipo en cada relación y la línea del grafo es distinta en el trazo, no solo en el color.
+
+**Vínculos documentados:** son 139, entre 70 de los 82 artistas del repositorio: 82 colaboraciones, 33 influencias, 16 grupos en común y 8 familias. Cada uno se resume en una frase y enlaza el artículo de Wikipedia en español donde consta, consultado el 23/12/2026. Lo que un artículo no decía con claridad se quedó fuera.
+
+**Cómo se calcula la afinidad:** el género suma 3 puntos; el estilo, la procedencia y la década, 2 cada uno, y estar a cinco años o menos en décadas distintas, 1. Hacen falta dos coincidencias, porque con una se parecerían casi todos los discos. Un dato que falta no coincide con otro que falta. A igualdad de puntos va primero el más cercano en el tiempo.
+
+**Límites:** seis documentados, cuatro del mismo artista y seis afinidades. En los documentados y en las afinidades solo entra un disco por artista, para que un nombre con muchos discos no ocupe la lista entera.
+
+**API:** `GET /api/archivo/:id/relacionados` es pública y de solo lectura. Responde `400` si el identificador no es válido y `404` si el disco no existe. No devuelve datos de usuarios (D-53). El resto de `/api/archivo` sigue pidiendo sesión.
+
+**Grafo propio:** es un SVG con botones HTML encima, sin librerías. La lista dice lo mismo con palabras y no depende del grafo.
+
+**Alternativa descartada:** pedir artistas parecidos a Last.fm. Añadiría una llamada externa por ficha y no explica por qué dos artistas se parecen.
+
+**Limitaciones:**
+
+- El vínculo es entre artistas, no entre esas dos grabaciones.
+- Una sola fuente respalda cada vínculo, y Wikipedia puede contener errores.
+- Doce artistas no tienen vínculos documentados con otros del catálogo, así que en sus discos solo aparecen los otros dos tipos.
+- La afinidad depende de los datos de iTunes: un género mal clasificado o la fecha de una reedición también cuentan.
+
+**Estado:** vigente desde el Sprint 4 (PR [#100](https://github.com/JoseJavierML/Querencia/pull/100)). Cubierto por `vinculosArtistas.test.js`, `relacionadosService.test.js`, `relacionadosRouter.test.js` y `archivoView.test.js`.

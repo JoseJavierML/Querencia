@@ -1,5 +1,19 @@
 # Cronología
 
+## 2026-12-23 — Discos relacionados en cada ficha
+
+Pull Request #100, rama `feat/grafo-influencias-recomendaciones`. La ficha de un disco lleva a otros de El Archivo y explica por qué (D-61).
+
+- **Si te gustó este disco...** Un grafo y una lista con las mismas relaciones. Se filtran por tipo y se puede saltar de un disco a otro sin cerrar la ficha.
+- **Tres tipos.** Vínculo documentado, mismo artista y afinidad calculada. Se distinguen por el texto y por el trazo de la línea, y la página avisa de que una afinidad no es una influencia.
+- **Vínculos.** Son 139, entre 70 de los 82 artistas del repositorio, cada uno con el artículo donde consta. Con los 151 discos de producción, 134 tienen al menos uno.
+- **API.** `GET /api/archivo/:id/relacionados` es pública y de solo lectura. La verificación del despliegue comprueba la respuesta, que no trae correos y que rechaza un identificador mal escrito.
+- **El Mapa en producción.** De los 151 discos, 142 están en España, 6 fuera y 3 «Sin ubicar».
+
+No cambia ningún dato de producción ni se añaden dependencias. Se revisó en Chromium a 1440, 390 y 360 px con los datos en memoria, con ratón, tacto y teclado, y también con un fallo del servidor y su reintento. Se comprobó que El Mapa, El Muro, El Diario, El Velo y el panel siguen cargando. Falta probarlo en un móvil real.
+
+Se añaden 3 suites y 37 tests. La suite queda en 69 suites y 1156 tests.
+
 ## 2026-12-23 — El Mapa y la línea temporal de El Archivo
 
 Pull Request #99, rama `feat/mapa-sonoro-linea-temporal`. Los discos de El Archivo se pueden recorrer por la procedencia de sus artistas y por década (D-60).

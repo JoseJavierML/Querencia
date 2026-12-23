@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **66 suites y 1119 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **69 suites y 1156 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -117,6 +117,16 @@ Cuando se añade un disco de un artista nuevo, aparece «Sin ubicar» en El Mapa
 
 `origenesArtistas.test.js` falla si un artista del catálogo no está en ninguna de las dos listas, si falta la fuente o si el territorio no existe.
 
+## Vínculos entre artistas
+
+La ficha de un disco solo llama «vínculo documentado» a lo que consta en [vinculosArtistas.js](../backend/vinculosArtistas.js) o a un disco que los dos artistas firman juntos (D-61). Para añadir uno:
+
+1. Encontrarlo escrito en el artículo de uno de los dos artistas, o de otro que los nombre. Que se parezcan no basta.
+2. Añadir la línea con los dos artistas, la clase (`colaboracion`, `grupo`, `familia` o `influencia`), una frase que no diga más que la fuente y el artista cuyo artículo lo cuenta.
+3. No repetir la pareja: el orden da igual.
+
+`vinculosArtistas.test.js` falla si un artista no está en `origenesArtistas.js`, si falta la fuente, si la clase no existe o si la pareja está repetida. Si la fuente no es de ninguno de los dos ni aparece en la frase, hay que añadir la línea a la lista de esa prueba.
+
 ## Redirección y seed
 
 La redirección se comprueba desde `index.html`: un login correcto debe terminar en `muro.html`; el callback de Google también. Tras un registro, si la cuenta está activa se entra al muro y, si sigue pendiente de verificación, se muestra el aviso correspondiente sin inventar una sesión.
@@ -134,6 +144,7 @@ El workflow escribe también `COMMIT_SHA` con el commit desplegado, y el job `ve
 - **Sin conexión:** `sw.js` llega con `Cache-Control: no-cache`, el manifest con su tipo, y existen todos los archivos que guarda el Service Worker (D-57).
 - **API:** las rutas privadas responden `401` sin sesión, `GET /api/debates` responde `200` con una lista JSON y una ruta inexistente, `404`.
 - **El Mapa:** `GET /api/mapa` responde `200`, sus recuentos suman el total y no contiene ningún correo (D-60).
+- **Discos relacionados:** la ruta responde `200` con el primer disco del mapa, sin ningún correo, y `400` con un identificador mal escrito (D-61).
 - **CORS:** el origen propio recibe la cabecera `Access-Control-Allow-Origin` y un origen ajeno no.
 
 Un corte de red o un error `5xx` se reintenta dos veces. Si algo falla, el workflow queda en rojo, pero **no hay vuelta atrás automática**: la versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine (D-49).

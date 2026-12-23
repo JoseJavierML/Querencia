@@ -130,16 +130,17 @@ const SIN_CONFIRMAR = Object.freeze({
 const originsByArtist = new Map(ORIGENES.map((origin) => [slugify(origin.artista), origin]));
 const COLLABORATION_SEPARATOR = /\s+&\s+|\s*,\s+|\s+(?:feat|ft)\.?\s+/i;
 
-/** Orígenes confirmados de quien firma un disco. Una colaboración puede tener varios. */
-const findOrigins = (artist) => {
+/** Nombres de quienes firman un disco. */
+const splitArtists = (artist) => {
     if (typeof artist !== 'string' || !artist.trim()) return [];
-
     // Primero el nombre completo: así «Lole y Manuel» o un grupo con «&» no se parten.
-    const whole = originsByArtist.get(slugify(artist));
-    if (whole) return [whole];
-
-    const origins = artist.split(COLLABORATION_SEPARATOR).map((name) => originsByArtist.get(slugify(name)));
-    return [...new Set(origins.filter(Boolean))];
+    if (originsByArtist.has(slugify(artist))) return [artist.trim()];
+    return artist.split(COLLABORATION_SEPARATOR).map((name) => name.trim()).filter(Boolean);
 };
 
-module.exports = { TERRITORIOS, ORIGENES, SIN_CONFIRMAR, findOrigins };
+/** Orígenes confirmados de quien firma un disco. Una colaboración puede tener varios. */
+const findOrigins = (artist) => [
+    ...new Set(splitArtists(artist).map((name) => originsByArtist.get(slugify(name))).filter(Boolean))
+];
+
+module.exports = { TERRITORIOS, ORIGENES, SIN_CONFIRMAR, splitArtists, findOrigins };

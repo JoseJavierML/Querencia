@@ -202,6 +202,11 @@ export const api = {
 
     obtenerMapa: () => fetchAPI('/mapa', { method: 'GET' }),
 
+    obtenerRelacionados: (id) => fetchAPI(
+        `/archivo/${encodeURIComponent(id)}/relacionados`,
+        { method: 'GET' }
+    ),
+
     obtenerDiscoArchivo: (id) => fetchAPI(
         `/archivo/disco/${encodeURIComponent(id)}`,
         { method: 'GET' }

@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo y lo sitúa en un mapa y una línea temporal, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas, permite instalar la aplicación y escribir en El Diario sin conexión y prepara los avisos diarios de El Velo. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **66 suites y 1119 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo y lo sitúa en un mapa y una línea temporal, relaciona unos discos con otros, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas, permite instalar la aplicación y escribir en El Diario sin conexión y prepara los avisos diarios de El Velo. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **69 suites y 1156 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -60,7 +60,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 66 suites y 1119 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 69 suites y 1156 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -234,6 +234,7 @@ La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada
 
 - **Galería.** Al cargar la página se consulta una vez `GET /api/archivo/discos` mediante `api.listarCatalogoArchivo()`. Cada disco muestra su portada en carga diferida, el título, el artista, el género y el año. Los filtros por género se aplican en el navegador, sin repetir la consulta.
 - **El Mapa y la línea temporal.** Una sección plegable sitúa los discos por la provincia donde nació el artista o se formó el grupo, con el enlace a la fuente, y los reparte por años. Los dos filtran la galería y se combinan con el género. Lo que no está confirmado aparece como «Sin ubicar» (D-60). Se puede enlazar con `archivo.html#mapa`.
+- **Si te gustó este disco...** Cada ficha enseña discos relacionados en un grafo y en una lista, y se puede saltar de uno a otro. Distingue los vínculos documentados, con su fuente, de las afinidades calculadas a partir de los datos (D-61).
 - **Buscador.** El formulario sobre la galería envía una consulta libre a `POST /api/archivo/buscar` mediante `api.buscarArchivo({ query })`. El mismo cliente admite `{ artist, title }` cuando se indican los dos juntos. El disco devuelto se incorpora resaltado a la galería y se comporta como el resto. Los estados de carga, vacío, error y reintento muestran el `message` del servidor cuando existe.
 - **Ficha detallada (T5).** Un clic simple, sin arrastre, abre un diálogo con la carátula a un lado y la información del disco al otro. La ficha se solicita con `GET /api/archivo/disco/:id` mediante `api.obtenerDiscoArchivo(id)` y muestra título, artista, álbum, género, etiquetas, duración, año de publicación y enlace a Apple Music. La sinopsis, los oyentes y las reproducciones solo aparecen si la ficha los tiene, porque iTunes no los ofrece. El modal se cierra con la «X», el fondo o `Escape`, devuelve el foco a la portada de origen y permite reintentar si la consulta falla.
 - **Tocadiscos y arrastre (T6).** Un disco llega al plato con el botón «Poner en el tocadiscos», desde su ficha o arrastrando la portada. La YouTube Iframe API lo reproduce en un reproductor oculto, y el plato gira a 33⅓ RPM con el brazo sincronizado. Se puede pausar y reanudar, y se avisa cuando un vinilo no tiene audio. Elegir otra vez el disco que ya suena no lo corta.
@@ -274,12 +275,13 @@ El TTL se controla con `ARCHIVO_CACHE_TTL_DAYS` y vale 30 días por defecto. El 
 
 ### API de El Archivo
 
-Las rutas de `/api/archivo` exigen la cabecera `Authorization: Bearer <token>`. `GET /api/mapa` es pública y no devuelve datos de usuarios.
+Las rutas de `/api/archivo`, menos la de discos relacionados, exigen la cabecera `Authorization: Bearer <token>`. `GET /api/mapa` y `GET /api/archivo/:id/relacionados` son públicas y no devuelven datos de usuarios.
 
 | Método | Ruta | Cuerpo o parámetros | Respuesta |
 |---|---|---|---|
 | GET | `/api/archivo/discos` | Filtros opcionales `?genero=...` y `?artista=...` | `200` con `{ total, generos, discos }`. Cada disco es un resumen con su año de publicación, y `generos` trae el total de cada uno. |
 | GET | `/api/archivo/disco/:id` | Identificador `ObjectId` | `200` con la ficha completa; `400` si el identificador no es válido; `404` si no existe. |
+| GET | `/api/archivo/:id/relacionados` | Identificador `ObjectId` | `200` con `{ disco, relacionados }`. Cada relación lleva su `tipo` (`documentado`, `artista` o `afinidad`) y sus `motivos`; `400` si el identificador no es válido; `404` si no existe. |
 | POST | `/api/archivo/buscar` | `{ "query": "..." }` o `{ "artist": "...", "title": "..." }` | `201` si crea la ficha; `200` si reutiliza la caché; `400` si la entrada no es válida; `502`, `503` o `504` si falla un proveedor externo. |
 | GET | `/api/mapa` | — | `200` con `{ total, ubicados, fueraDeEspana, sinUbicar, anios, territorios, discos }`. |
 
@@ -366,7 +368,7 @@ cd backend
 npm test
 ```
 
-Resultado: 66 suites, 1119 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 69 suites, 1156 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -441,4 +443,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Pistas ya escuchadas:** la cola de El Velo tampoco deja cambiar una pista con reflexiones. 61 suites / 1078 tests.
 - [x] **Un solo sitio para los debates:** se publican y borran en el panel, y El Muro queda para leer y reaccionar. 63 suites / 1080 tests.
 - [x] **El Mapa:** los discos de El Archivo por procedencia y por década, con la fuente de cada dato. 66 suites / 1119 tests.
+- [x] **Discos relacionados:** grafo y lista en cada ficha, con los vínculos documentados separados de las afinidades. 69 suites / 1156 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

@@ -104,7 +104,7 @@ describe('Cómo se sirven', () => {
         const { files } = createFrontendAssets({ root: FRONTEND }).getShell();
 
         PAGES.filter((page) => page !== 'admin.html').forEach((page) => expect(files).toContain(`/${page}`));
-        expect(files).toEqual(expect.arrayContaining(['/js/diario.js', '/js/diaryOutbox.js', '/css/vinilos.css', '/css/mapa.css', '/js/archiveMap.js', '/js/spainMap.js', '/manifest.webmanifest', '/icons/icon-192.png']));
+        expect(files).toEqual(expect.arrayContaining(['/js/diario.js', '/js/diaryOutbox.js', '/css/vinilos.css', '/css/mapa.css', '/js/archiveMap.js', '/js/spainMap.js', '/css/relacionados.css', '/js/relatedDiscs.js', '/manifest.webmanifest', '/icons/icon-192.png']));
         expect(files.filter((file) => file.includes('admin') || file === '/sw.js')).toEqual([]);
     });
 });

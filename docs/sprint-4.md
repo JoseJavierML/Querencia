@@ -9,7 +9,7 @@ timestamp: 2026-12-23
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, la aplicación instalable con El Diario sin conexión, los avisos de El Velo, apagados hasta cargar sus claves, la retirada de los controles duplicados y el mapa de El Archivo con su línea temporal. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, la aplicación instalable con El Diario sin conexión, los avisos de El Velo, apagados hasta cargar sus claves, la retirada de los controles duplicados, el mapa de El Archivo con su línea temporal y los discos relacionados de cada ficha. Faltan la revisión manual en producción y el cierre.
 
 Empezó reforzando la aplicación que ya había y después amplió el panel de administración. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -36,6 +36,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 17 | [#97](https://github.com/JoseJavierML/Querencia/pull/97) | La cola de El Velo tampoco deja cambiar una pista que ya tiene reflexiones (D-55) | 61 / 1078 |
 | 18 | [#98](https://github.com/JoseJavierML/Querencia/pull/98) | Los debates se gestionan solo desde el panel y se retira código duplicado o sin uso (D-59) | 63 / 1080 |
 | 19 | [#99](https://github.com/JoseJavierML/Querencia/pull/99) | El Mapa y la línea temporal de El Archivo, con la procedencia de cada artista y su fuente (D-60) | 66 / 1119 |
+| 20 | [#100](https://github.com/JoseJavierML/Querencia/pull/100) | Discos relacionados en cada ficha, con los vínculos documentados separados de las afinidades (D-61) | 69 / 1156 |
 
 ## Decisiones
 
@@ -57,6 +58,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-58:** un aviso al día, opcional y solo si hay pista. El servidor solo escribe a proveedores push conocidos, y sin claves VAPID todo queda apagado.
 - **D-59:** los debates se publican y se borran solo desde el panel. El Muro queda para leer y reaccionar.
 - **D-60:** El Mapa sitúa cada disco por la procedencia de sus artistas, con su fuente. Lo que no se puede confirmar queda «Sin ubicar».
+- **D-61:** los discos se relacionan por vínculos documentados, con su fuente, o por afinidades calculadas, y nunca se presentan igual.
 
 ## Protección de `main`
 
@@ -72,8 +74,9 @@ Después de desplegar, el job «Verificación del Despliegue» comprueba la apli
 4. Las rutas privadas responden `401` sin sesión.
 5. El Muro responde `200` con una lista JSON.
 6. El Mapa responde `200`, sus recuentos suman el total y no contiene ningún correo.
-7. Una ruta inexistente responde `404`.
-8. CORS admite el origen propio y rechaza uno ajeno.
+7. Los discos relacionados responden `200` sin ningún correo, y `400` si el identificador está mal escrito.
+8. Una ruta inexistente responde `404`.
+9. CORS admite el origen propio y rechaza uno ajeno.
 
 **Si algo falla, el workflow queda en rojo, pero no hay vuelta atrás automática.** La versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine. El detalle está en [procesos.md](procesos.md#despliegue-continuo).
 
@@ -93,6 +96,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - [ ] Instalar la aplicación en un móvil, escribir un eco en modo avión y comprobar que llega una sola vez al recuperar la conexión.
 - [ ] Cargar las claves VAPID y `PUSH_CRON_SECRET`, activar los avisos en un móvil y en un ordenador, ver llegar la prueba y el aviso diario, y abrir El Velo al pulsarlos ([pasos](procesos.md#avisos-de-el-velo)).
 - [ ] Recorrer El Mapa y la línea temporal en un móvil.
+- [ ] Abrir una ficha en un móvil y saltar de un disco a otro desde el grafo y desde la lista.
 - [ ] En Salud, lanzar la primera revisión de enlaces y comprobar los recuentos.
 
 ## Riesgos y limitaciones
@@ -105,10 +109,11 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - La hora de los avisos no es exacta, porque GitHub puede retrasar la tarea diaria (D-58).
 - No hay recuperación de contraseña (D-59).
 - El Mapa indica de dónde es el artista, no dónde se grabó el disco. Los artistas nuevos salen «Sin ubicar» hasta que se añade su fuente (D-60).
+- Los vínculos documentados son entre artistas, no entre grabaciones, y cada uno se apoya en una sola fuente (D-61).
 
 ## Trabajo abierto
 
 - Hacer la revisión manual y corregir lo que aparezca. De ella depende pasar `RF-02`, la confirmación por correo, a «hecho».
-- Actualizar el tablero de DoneTonic cuando vuelva a estar disponible.
+- Mantener al día el tablero de DoneTonic.
 - Resolver o descartar `RF-08` y `RF-10`, que siguen pendientes en [requisitos.md](requisitos.md).
 - Escribir la retrospectiva al cerrar el sprint.
