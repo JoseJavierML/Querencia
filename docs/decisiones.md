@@ -780,3 +780,26 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - La afinidad depende de los datos de iTunes: un género mal clasificado o la fecha de una reedición también cuentan.
 
 **Estado:** vigente desde el Sprint 4 (PR [#100](https://github.com/JoseJavierML/Querencia/pull/100)). Cubierto por `vinculosArtistas.test.js`, `relacionadosService.test.js`, `relacionadosRouter.test.js` y `archivoView.test.js`.
+
+## D-62 — Conexión siempre cifrada, cabeceras de seguridad y contraseñas de 8 caracteres
+
+**Qué se decidió:** App Engine responde a cualquier petición por `http` con un `301` a `https`. Todas las respuestas llevan una política de contenido (CSP) y las cabeceras `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`. Las cuentas nuevas necesitan una contraseña de 8 caracteres como mínimo y 72 bytes como máximo.
+
+**Conexión:** la redirección está en `app.yaml`, que escribe [ci.yml](../.github/workflows/ci.yml), y actúa antes de que la petición llegue a la aplicación. La tarea diaria de avisos ya llamaba por `https`.
+
+**Política de contenido:** [securityHeaders.js](../backend/securityHeaders.js) admite los scripts propios, los de YouTube y ColorThief, y los que están escritos en las páginas, por la huella de su contenido. Un script inyectado no se ejecuta. Las huellas se calculan al arrancar: después de cambiar un script en línea hay que reiniciar el servidor local. Las dos páginas que genera el servidor, la vuelta de Google y la verificación del correo, solo ejecutan su propio script y no se guardan en caché.
+
+**Contraseñas:** el mínimo se comprueba en el servidor y el formulario avisa antes de enviar. bcrypt no lee más allá de 72 bytes. Las cuentas que ya existen no cambian.
+
+**Acceso:** el aviso de cuenta sin verificar solo aparece con la contraseña correcta, y una cuenta que no existe tarda lo mismo en responder. Si alguien entra con Google en una cuenta pendiente, la cuenta se activa y la contraseña del registro deja de valer, porque la pudo elegir otra persona.
+
+**Registro de actividad:** ya no se escriben los correos de quien se registra, los enlaces de verificación ni los códigos que devuelve Google.
+
+**Limitaciones:**
+
+- `style-src` necesita `'unsafe-inline'`, porque las páginas usan atributos `style`.
+- Las portadas de los debates pueden venir de cualquier servidor.
+- El registro sigue avisando de que un correo ya tiene cuenta.
+- El token de la sesión sigue en `localStorage`.
+
+**Estado:** vigente desde el Sprint 4 (PR [#101](https://github.com/JoseJavierML/Querencia/pull/101)). Cubierto por `securityHeaders.test.js`, `redactUrl.test.js`, `accessSecurity.test.js`, `userModel.test.js` y `verificarDespliegue.test.js`.

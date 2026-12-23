@@ -38,11 +38,11 @@ const sendVerificationEmail = async (email, token) => {
         };
 
         const info = await transporter.sendMail(mailOptions);
-        logger.info(`Correo de verificación enviado correctamente a: ${email}`);
+        logger.info('Correo de verificación enviado correctamente');
         return info;
 
     } catch (error) {
-        logger.error(`Nodemailer falló al enviar el correo a ${email}: ${error.message}`);
+        logger.error(`Nodemailer falló al enviar un correo: ${error.message}`);
         throw new Error('Fallo en el servidor de correo. Inténtalo de nuevo más tarde.');
     }
 };

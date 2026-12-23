@@ -1,5 +1,20 @@
 # Cronología
 
+## 2026-12-23 — Conexión cifrada y cabeceras de seguridad
+
+Pull Request #101, rama `fix/seguridad-web`. Sale de una revisión de seguridad de la aplicación publicada (D-62).
+
+- **Conexión.** Quien entra por `http` pasa a `https` antes de enviar nada.
+- **Cabeceras.** Todas las respuestas llevan una política de contenido y las demás cabeceras de seguridad.
+- **Contraseñas.** Las cuentas nuevas necesitan 8 caracteres como mínimo. Las que ya existen no cambian.
+- **Acceso.** El aviso de cuenta sin verificar solo sale con la contraseña correcta. Entrar con Google en una cuenta pendiente la activa y anula la contraseña del registro.
+- **Registro de actividad.** Ya no guarda correos, enlaces de verificación ni códigos de Google.
+- **Verificación del despliegue.** Comprueba las cabeceras y el paso de `http` a `https`.
+
+No cambia ningún dato de producción ni se añaden dependencias. Se revisó en Chromium con los datos en memoria: las siete páginas cargan sin que la política bloquee nada, suena un disco de El Archivo, El Velo abre YouTube, Spotify, Vimeo y SoundCloud, el Service Worker se instala y un script inyectado no se ejecuta.
+
+Se añaden 2 suites y 33 tests. La suite queda en 71 suites y 1189 tests.
+
 ## 2026-12-23 — Discos relacionados en cada ficha
 
 Pull Request #100, rama `feat/grafo-influencias-recomendaciones`. La ficha de un disco lleva a otros de El Archivo y explica por qué (D-61).

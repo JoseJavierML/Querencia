@@ -12,6 +12,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# El workflow solo necesita leer el código.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Pruebas y Validación (CI)
@@ -81,6 +85,12 @@ jobs:
           VAPID_PRIVATE_KEY: "${{ secrets.VAPID_PRIVATE_KEY }}"
           VAPID_SUBJECT: "${{ secrets.VAPID_SUBJECT }}"
           PUSH_CRON_SECRET: "${{ secrets.PUSH_CRON_SECRET }}"
+        # Quien entra por http pasa a https antes de enviar nada.
+        handlers:
+        - url: /.*
+          secure: always
+          redirect_http_response_code: 301
+          script: auto
         EOF
 
     - name: ☁️ Autenticar en Google Cloud

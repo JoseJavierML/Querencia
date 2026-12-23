@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **69 suites y 1156 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **71 suites y 1189 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -146,6 +146,7 @@ El workflow escribe también `COMMIT_SHA` con el commit desplegado, y el job `ve
 - **El Mapa:** `GET /api/mapa` responde `200`, sus recuentos suman el total y no contiene ningún correo (D-60).
 - **Discos relacionados:** la ruta responde `200` con el primer disco del mapa, sin ningún correo, y `400` con un identificador mal escrito (D-61).
 - **CORS:** el origen propio recibe la cabecera `Access-Control-Allow-Origin` y un origen ajeno no.
+- **Seguridad:** la portada lleva su política de contenido y las demás cabeceras, y una petición por `http` responde con el paso a `https` (D-62).
 
 Un corte de red o un error `5xx` se reintenta dos veces. Si algo falla, el workflow queda en rojo, pero **no hay vuelta atrás automática**: la versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine (D-49).
 

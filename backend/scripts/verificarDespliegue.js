@@ -195,6 +195,23 @@ const verifyDeployment = async ({
         expectThat(foreign !== FOREIGN_ORIGIN && foreign !== '*', `un origen ajeno recibe «${foreign}»`);
     };
 
+    const checkSecurity = async () => {
+        const { headers } = await get('/');
+        const policy = headers.get('content-security-policy') || '';
+        expectThat(policy.includes("frame-ancestors 'none'"), 'la portada llega sin su política de contenido');
+        expectThat(headers.get('strict-transport-security'), 'falta Strict-Transport-Security');
+        expectThat(headers.get('x-content-type-options') === 'nosniff', 'falta X-Content-Type-Options');
+
+        const insecure = new URL('/', baseUrl);
+        insecure.protocol = 'http:';
+        const { status, headers: redirect } = await get(insecure);
+        const target = redirect.get('location') || '';
+        expectThat(
+            [301, 302, 307, 308].includes(status) && target.startsWith('https://'),
+            `por http responde ${status} en lugar de pasar a https`
+        );
+    };
+
     const failures = [];
     const run = async (name, check) => {
         try {
@@ -217,6 +234,7 @@ const verifyDeployment = async ({
         await run('Discos relacionados', checkRelated);
         await run('Ruta inexistente', checkUnknownRoute);
         await run('CORS', checkCors);
+        await run('Cabeceras de seguridad y paso a https', checkSecurity);
     }
     return failures;
 };

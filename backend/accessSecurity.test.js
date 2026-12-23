@@ -23,6 +23,7 @@ const { sendVerificationEmail } = require('./mailer');
 const { getClientIp } = require('./clientIp');
 const { networkKey, MAX_PER_ACCOUNT } = require('./loginLimiter');
 const { signupKey, MAX_SIGNUPS_PER_NETWORK } = require('./signupLimiter');
+const logger = require('./logger');
 const { app } = require('./server');
 
 const codedError = (code) => Object.assign(new Error('Credenciales incorrectas'), { code });
@@ -122,7 +123,7 @@ describe('Límite de intentos en POST /api/login', () => {
 });
 
 describe('Límite de altas en POST /api/registro', () => {
-    const signUp = (headers = {}, body = { email: 'nueva@uclm.es', password: 'clave' }) => fetch(`${url}/api/registro`, {
+    const signUp = (headers = {}, body = { email: 'nueva@uclm.es', password: 'clave-de-prueba' }) => fetch(`${url}/api/registro`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Appengine-User-IP': '203.0.113.7', ...headers },
         body: JSON.stringify(body)
@@ -180,8 +181,34 @@ describe('Límite de altas en POST /api/registro', () => {
     });
 
     test('unos datos no válidos no llegan al contador', async () => {
-        expect((await signUp({}, { email: 'sin-arroba', password: 'clave' })).status).toBe(400);
+        expect((await signUp({}, { email: 'sin-arroba', password: 'clave-de-prueba' })).status).toBe(400);
         expect(mockAttempts.size).toBe(0);
+    });
+
+    test.each([
+        ['corta', '1234567', 'La contraseña debe tener al menos 8 caracteres'],
+        ['más larga de lo que lee bcrypt', 'ñ'.repeat(37), 'La contraseña es demasiado larga']
+    ])('una contraseña %s no crea la cuenta', async (_caso, password, message) => {
+        const response = await signUp({}, { email: 'nueva@uclm.es', password });
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ message });
+        expect(userModel.create).not.toHaveBeenCalled();
+        expect(mockAttempts.size).toBe(0);
+    });
+
+    test('un registro que falla no deja el correo en el registro de actividad', async () => {
+        const written = jest.spyOn(logger, 'error').mockImplementation(() => {});
+        sendVerificationEmail.mockRejectedValue(new Error('SMTP'));
+        userModel.delete.mockRejectedValue(new Error('sin conexión'));
+        await signUp();
+        userModel.create.mockRejectedValue(new Error('sin conexión'));
+        await signUp();
+
+        const lines = written.mock.calls.flat().join('\n');
+        written.mockRestore();
+        expect(lines).toContain('sin conexión');
+        expect(lines).not.toContain('nueva@uclm.es');
     });
 });
 

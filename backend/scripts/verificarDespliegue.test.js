@@ -15,8 +15,13 @@ const { verifyDeployment } = require('./verificarDespliegue');
 let server;
 let localUrl;
 
-// Lleva al servidor local las peticiones a la URL pública, como haría App Engine.
-const toLocalServer = (url, options) => fetch(new URL(url.pathname, localUrl), options);
+// Lleva al servidor local las peticiones a la URL pública y pasa a https las que llegan por http,
+// como haría App Engine.
+const toLocalServer = (url, options) => (
+    url.protocol === 'http:' && url.origin !== localUrl
+        ? new Response(null, { status: 301, headers: { Location: `https://${url.host}${url.pathname}` } })
+        : fetch(new URL(url.pathname, localUrl), options)
+);
 
 const verify = async (options = {}) => {
     const lines = [];
@@ -64,7 +69,7 @@ describe('Verificación tras el despliegue', () => {
         });
 
         expect(failures).toEqual([]);
-        expect(lines).toHaveLength(9);
+        expect(lines).toHaveLength(10);
         expect(lines).toContain('✓ Mapa (1 en España, 0 fuera y 0 sin ubicar, de 1)');
         expect(lines).toContain('✓ Discos relacionados (0 para el primer disco)');
         const scripts = require('fs').readdirSync(require('path').join(__dirname, '../frontend/js'));
@@ -154,5 +159,31 @@ describe('Verificación tras el despliegue', () => {
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain(expected);
+    });
+
+    test('detecta que por http se puede usar la aplicación', async () => {
+        const { failures } = await verify({
+            fetch: (url, options) => toLocalServer(new URL(url.pathname, process.env.BACKEND_URL), options)
+        });
+
+        expect(failures).toEqual([expect.stringContaining('por http responde 200 en lugar de pasar a https')]);
+    });
+
+    test.each([
+        ['content-security-policy', 'sin su política de contenido'],
+        ['strict-transport-security', 'falta Strict-Transport-Security'],
+        ['x-content-type-options', 'falta X-Content-Type-Options']
+    ])('detecta que falta %s', async (name, expected) => {
+        const { failures } = await verify({
+            fetch: async (url, options) => {
+                const response = await toLocalServer(url, options);
+                if (response.status !== 200) return response;
+                const headers = new Headers(response.headers);
+                headers.delete(name);
+                return new Response(await response.text(), { status: 200, headers });
+            }
+        });
+
+        expect(failures).toEqual([expect.stringContaining(expected)]);
     });
 });

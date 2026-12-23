@@ -48,6 +48,11 @@ test('registrarse pide verificar el correo si la cuenta aún no puede entrar', a
     expect(printed()).not.toMatch(/token-de-prueba|eva@querencia/);
 });
 
+test('la contraseña nueva pide el mismo mínimo que el servidor y la de entrar no pide ninguno', () => {
+    expect(document.getElementById('reg-password').getAttribute('minlength')).toBe('8');
+    expect(document.getElementById('login-password').hasAttribute('minlength')).toBe(false);
+});
+
 test('el acceso con Google es un enlace normal y ningún enlace lleva a ninguna parte', () => {
     expect(document.getElementById('google-auth-btn').getAttribute('href')).toBe('/api/auth/google');
     expect(document.querySelectorAll('a[href="#"]')).toHaveLength(0);

@@ -37,6 +37,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 18 | [#98](https://github.com/JoseJavierML/Querencia/pull/98) | Los debates se gestionan solo desde el panel y se retira código duplicado o sin uso (D-59) | 63 / 1080 |
 | 19 | [#99](https://github.com/JoseJavierML/Querencia/pull/99) | El Mapa y la línea temporal de El Archivo, con la procedencia de cada artista y su fuente (D-60) | 66 / 1119 |
 | 20 | [#100](https://github.com/JoseJavierML/Querencia/pull/100) | Discos relacionados en cada ficha, con los vínculos documentados separados de las afinidades (D-61) | 69 / 1156 |
+| 21 | [#101](https://github.com/JoseJavierML/Querencia/pull/101) | Conexión siempre cifrada, cabeceras de seguridad y contraseñas de 8 caracteres (D-62) | 71 / 1189 |
 
 ## Decisiones
 
@@ -59,6 +60,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-59:** los debates se publican y se borran solo desde el panel. El Muro queda para leer y reaccionar.
 - **D-60:** El Mapa sitúa cada disco por la procedencia de sus artistas, con su fuente. Lo que no se puede confirmar queda «Sin ubicar».
 - **D-61:** los discos se relacionan por vínculos documentados, con su fuente, o por afinidades calculadas, y nunca se presentan igual.
+- **D-62:** la aplicación solo se usa por `https`, todas las respuestas llevan cabeceras de seguridad y las contraseñas nuevas tienen 8 caracteres como mínimo.
 
 ## Protección de `main`
 
@@ -77,6 +79,7 @@ Después de desplegar, el job «Verificación del Despliegue» comprueba la apli
 7. Los discos relacionados responden `200` sin ningún correo, y `400` si el identificador está mal escrito.
 8. Una ruta inexistente responde `404`.
 9. CORS admite el origen propio y rechaza uno ajeno.
+10. La portada lleva sus cabeceras de seguridad y `http` pasa a `https`.
 
 **Si algo falla, el workflow queda en rojo, pero no hay vuelta atrás automática.** La versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine. El detalle está en [procesos.md](procesos.md#despliegue-continuo).
 
