@@ -2,12 +2,12 @@
 
 SaaS de reflexión y debate musical diseñado para ir más allá de la escucha superficial. El MVP se organiza en cuatro experiencias complementarias:
 
-- **El Diario:** un espacio privado donde cada usuario escribe y conserva sus escuchas. Las entradas están aisladas por usuario: nadie más puede listarlas ni borrarlas.
+- **El Diario:** un espacio privado donde cada usuario escribe y conserva sus escuchas, también sin conexión. Las entradas están aisladas por usuario: nadie más puede listarlas ni borrarlas.
 - **El Muro:** el espacio público de reflexión musical. Los administradores publican hilos con portada opcional y anonimato; la comunidad los lee y reacciona con tres etiquetas semánticas: Profundo, Melancólico y Rompe esquemas.
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración y revisa sus vídeos y portadas. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **51 suites y 849 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas y permite instalar la aplicación y escribir en El Diario sin conexión. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **55 suites y 944 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -58,7 +58,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 51 suites y 849 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 55 suites y 944 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces y la gestión de contenidos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -66,14 +66,15 @@ El diario es privado: cada usuario autenticado solo puede crear, listar y elimin
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/api/diario` | `{ "text": "...", "title": "..." }` | `201` con `{ "_id", "text", "title", "createdAt", "userId" }` |
+| POST | `/api/diario` | `{ "text": "...", "title": "..." }` | `201` con `{ "_id", "text", "title", "createdAt", "userId" }`; `200` con el eco ya guardado si se repite un `clientRequestId` |
 | GET | `/api/diario` | — | `200` con las entradas propias, de la más reciente a la más antigua |
 | DELETE | `/api/diario/:id` | — | `200` con `{ "message": "Eco eliminado correctamente" }`; `404` si el eco no existe o es de otro usuario |
 
 - `text` es obligatorio, se recorta con `trim` y admite entre 1 y 5000 caracteres.
 - `title` es opcional, se recorta con `trim`, admite como máximo 50 caracteres y vale `''` si no se envía.
 - En el historial del frontend se muestra el título o, si está vacío, un extracto de los primeros 40 caracteres del texto.
-- `createdAt` lo genera el servidor; el cliente no puede enviarlo.
+- `clientRequestId` es opcional: un identificador único del envío, de 16 a 64 letras, números o guiones. Si el usuario ya tiene un eco con ese identificador, no se crea otro.
+- `createdAt` lo genera el servidor. Un eco escrito sin conexión puede indicar `writtenAt`, una fecha ISO; si es futura, vale la hora del servidor.
 - `userId` es el `ObjectId` del usuario autenticado y referencia al modelo `User`.
 - El borrado incluye el `userId` en la consulta: un usuario no puede eliminar ecos ajenos.
 - `DIARY_MAX_TEXT_LENGTH` permite reducir el límite de caracteres; si no se define, se usan 5000.
@@ -86,6 +87,12 @@ curl -X POST http://localhost:3000/api/diario \
   -H "Content-Type: application/json" \
   -d '{"text":"Primera escucha del día","title":"Mañana"}'
 ```
+
+### Sin conexión
+
+El Diario se puede usar sin red. Los ecos se guardan en el dispositivo como «Pendiente de sincronizar» y se envían al recuperar la conexión, sin duplicados. Lo que está a medio escribir se guarda solo. Al cerrar sesión se borra todo lo guardado en el dispositivo, con un aviso si queda algo sin enviar.
+
+La aplicación se puede instalar desde el menú del navegador. El Service Worker solo guarda páginas, estilos, scripts e iconos, nunca respuestas de la API. Fuera de `localhost` necesita HTTPS. Ver D-57 en [docs/decisiones.md](docs/decisiones.md).
 
 ## El Muro
 
@@ -338,7 +345,7 @@ cd backend
 npm test
 ```
 
-Resultado: 51 suites, 849 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 55 suites, 944 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -408,4 +415,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Contenido hasta el 15/01/2027:** 9 debates nuevos en El Muro y una pista diaria en El Velo, cargados en producción. 38 suites / 550 tests.
 - [x] **Panel editorial:** discos, calendario de El Velo y debates programados desde `admin.html`. 45 suites / 761 tests.
 - [x] **Salud y enlaces:** estado de la aplicación en el panel y revisión semanal de vídeos y portadas. 51 suites / 849 tests.
+- [x] **Sin conexión:** aplicación instalable y El Diario con sincronización sin duplicados. 55 suites / 944 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

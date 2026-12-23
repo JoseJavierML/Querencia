@@ -23,7 +23,7 @@ Mongoose define las colecciones persistentes del MVP. Los repositorios encapsula
 - **`Session`** ([sessionModel.js](../backend/sessionModel.js)): `tokenHash` único con el SHA-256 del token, `email`, `emailKey` en minúsculas para cerrar todas las sesiones de una cuenta, `role`, `createdAt` y `expiresAt`, con un índice TTL que elimina las caducadas (D-45).
 - **`LoginAttempt`** ([loginAttemptModel.js](../backend/loginAttemptModel.js)): hash de la red o de la cuenta como `_id`, `kind` (`cuenta`, `red` o `registro`), `count` y `expiresAt`, con un índice TTL. No guarda la IP ni el correo (D-46).
 - **`LinkAudit`** ([linkAuditModel.js](../backend/linkAuditModel.js)): un único documento con el último informe de enlaces (`report`: fechas, recuentos e incidencias) y `runningUntil`, que impide dos revisiones a la vez y vence solo (D-56).
-- **`DiaryEntry`** ([diaryModel.js](../backend/diaryModel.js)): `userId` como `ObjectId` de `User`, `text`, `title` opcional, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt` generado por el servidor. La consulta por `userId` sostiene el aislamiento del diario.
+- **`DiaryEntry`** ([diaryModel.js](../backend/diaryModel.js)): `userId` como `ObjectId` de `User`, `text`, `title` opcional, `vinylId` opcional como `ObjectId` de `Vinyl`, `clientRequestId` opcional y `createdAt`, que pone el servidor salvo en los ecos escritos sin conexión. Un índice único por `userId` y `clientRequestId` evita guardar dos veces el mismo envío (D-57). La consulta por `userId` sostiene el aislamiento del diario.
 - **`Debate`** ([debateModel.js](../backend/debateModel.js)): `title` y `content` obligatorios, `coverImageUrl` opcional, `isAnonymous` booleano con `false` por defecto, `authorId` como `ObjectId` de `User`, `vinylId` opcional como `ObjectId` de `Vinyl`, `status` (`borrador` o `publicado`), `publishedAt` opcional y `createdAt`. Los debates anteriores a D-55 no tienen `status` ni `publishedAt` y cuentan como publicados. `reactions` es un subesquema con tres arrays de `ObjectId`: `profundo`, `melancolico` y `rompeEsquemas`.
 - **`VeloTrack`** ([veloTrackModel.js](../backend/veloTrackModel.js)): `releaseDate` obligatoria y única, `audioUrl`, `title`, `artist`, `coverUrl` opcional, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt`. `reflections` es un array de subdocumentos con `userId` como `ObjectId` de `User`, `text` y `createdAt`; la unicidad de `releaseDate` impide dos pistas para el mismo día.
 - **`Vinyl`** ([vinylModel.js](../backend/vinylModel.js)): `title` y `artist` obligatorios, `album` y `coverUrl` opcionales, `genre` normalizado, `youtubeVideoId` opcional pero validado, `lastFmInfo` como subdocumento sin `_id`, `catalogKey` obligatoria y única, `curatedAt` si la ficha se ha guardado desde el panel, `createdAt`, `updatedAt` y `lastAccessedAt`. El repositorio encapsula la búsqueda por clave, el listado filtrado, el `upsert` atómico, la actualización por identificador y el registro del último acceso.
@@ -35,13 +35,13 @@ Mongoose define las colecciones persistentes del MVP. Los repositorios encapsula
 
 ## Frontera exacta
 
-El frontend llama a rutas relativas que empiezan por `/api`. Express las recibe en `server.js`; allí se aplican `authMiddleware` y, cuando corresponde, `isAdminMiddleware`, antes de delegar en el modelo o la lógica. Las páginas estáticas se sirven desde `frontend` mediante `express.static`.
+El frontend llama a rutas relativas que empiezan por `/api`. Express las recibe en `server.js`; allí se aplican `authMiddleware` y, cuando corresponde, `isAdminMiddleware`, antes de delegar en el modelo o la lógica. Las páginas estáticas se sirven desde `frontend` con [frontendAssets.js](../backend/frontendAssets.js), que añade a `express.static` un ETag por contenido y compone `/sw.js` con la lista de archivos y su versión (D-57).
 
 En el diario, `server.js` actúa como composición: crea `DiaryRepository` y `createDiaryService` inyectando `userModel` y `VinylRepository`, y después crea `createDiaryRouter` con el servicio y `authMiddleware`. Así `diaryService.js` no importa Express ni Mongoose, y `diaryRouter.js` no accede a la base de datos.
 
 El borrado usa `DiaryRepository.deleteByIdForUser(id, userId)`, que ejecuta `findOneAndDelete({ _id: id, userId })`. La consulta incluye la propiedad del eco, de modo que un usuario no puede borrar entradas ajenas. Si el eco no existe o pertenece a otro usuario, la API responde `404` sin distinguir ambos casos.
 
-En el frontend, `diario.html` no llama a `fetch` directamente: usa `api.listarDiario()` al cargar la página, `api.crearEntradaDiario(text, title, vinylId)` al enviar el formulario y `api.eliminarEntradaDiario(id)` al borrar un eco. El formulario incluye el selector compartido de vinilos y la lectura muestra el mini-vinilo cuando el eco tiene uno enlazado. `api.js` usa rutas relativas `/api` y `fetchAutenticado`, que añade `Authorization: Bearer` desde `localStorage` y gestiona el `401`.
+En el frontend, `diario.html` no llama a `fetch` directamente: usa `api.listarDiario()` al cargar la página, `api.crearEntradaDiario(text, title, vinylId, { clientRequestId, writtenAt })` al enviar cada eco, a través de la cola descrita en [Sin conexión](#sin-conexión), y `api.eliminarEntradaDiario(id)` al borrar un eco. El formulario incluye el selector compartido de vinilos y la lectura muestra el mini-vinilo cuando el eco tiene uno enlazado. `api.js` usa rutas relativas `/api` y `fetchAutenticado`, que añade `Authorization: Bearer` desde `localStorage` y gestiona el `401`.
 
 En el muro, `server.js` compone `DebateRepository` y `createDebateService` inyectando `userModel` y `VinylRepository`, y después crea `createDebateRouter` con el servicio, `authMiddleware` e `isAdminMiddleware`. El router aplica autenticación opcional al `GET`: sin cabecera devuelve el muro público con `reactedByMe` en `false`; con token válido lo calcula para el usuario. `POST`, `DELETE /:id` y `POST /:id/react` exigen sesión, y la creación y el borrado exigen además rol administrador. `DELETE` delega en `DebateRepository.deleteById`, que valida el `ObjectId` y usa `findByIdAndDelete`; si no encuentra el debate, el servicio lanza `DebateNotFoundError` y el router responde `404`. `POST` acepta `isAnonymous` como booleano opcional y `vinylId` como referencia opcional a `Vinyl`; el servicio normaliza ambos y rechaza valores inválidos.
 
@@ -162,6 +162,29 @@ En el frontend, [vinylPicker.js](../backend/frontend/js/vinylPicker.js) construy
 ### Variables y operación
 
 La configuración vive en `backend/.env`, que `server.js` carga con una ruta fija, y se documenta en `backend/.env.example`. La búsqueda de discos no necesita clave; `ARCHIVO_ITUNES_ENABLED` y `ARCHIVO_ITUNES_COUNTRY` ajustan el proveedor principal y `ARCHIVO_LASTFM_ENABLED` habilita el respaldo de Last.fm. Las claves `LASTFM_API_KEY` y `YOUTUBE_API_KEY` no se envían al navegador ni se guardan en MongoDB, y un fallo de configuración responde `503` con un mensaje genérico. `ARCHIVO_CACHE_TTL_DAYS` y `ARCHIVO_HTTP_TIMEOUT_MS` permiten ajustar la política sin modificar código. `LASTFM_API_URL`, `YOUTUBE_API_URL` y `YOUTUBE_SEARCH_URL` existen para pruebas controladas y para adaptar el servicio a un proxy o a un entorno de integración. `BACKEND_URL` es obligatoria para construir el enlace de verificación del correo y debe apuntar al origen público o local del backend.
+
+## Sin conexión
+
+Desde el Sprint 4, Querencia se puede instalar y El Diario funciona sin red (D-57).
+
+| Archivo | Qué hace |
+|---|---|
+| [manifest.webmanifest](../backend/frontend/manifest.webmanifest) | Nombre, colores e iconos de la aplicación instalada |
+| [sw.js](../backend/frontend/sw.js) | Service Worker: red primero y, si falla, la copia guardada |
+| [offline.html](../backend/frontend/offline.html) | Página para lo que no se guarda, como el panel. No depende de ningún otro archivo |
+| [pwa.js](../backend/frontend/js/pwa.js) | Registra el Service Worker y busca su versión nueva en cada visita |
+| [diaryOutbox.js](../backend/frontend/js/diaryOutbox.js) | Ecos pendientes y borradores en IndexedDB (`querencia-diario`), separados por cuenta |
+| [diarySync.js](../backend/frontend/js/diarySync.js) | Cola de envío, sin DOM: orden, reintentos y estado de la conexión y de la sesión |
+
+Un eco sigue siempre el mismo camino, con red o sin ella:
+
+1. Se guarda en IndexedDB con un `clientRequestId` aleatorio.
+2. Se envía a `POST /api/diario`. Si el servidor lo confirma, sale de la cola.
+3. Si no llega, queda como «Pendiente de sincronizar». Se reintenta al volver la conexión, al volver a la pestaña, al abrir El Diario y con «Sincronizar ahora».
+
+`GET /sw.js` no es el archivo tal cual: el servidor le antepone la constante `APP_SHELL`, con los archivos que hay que guardar y una versión calculada a partir de su contenido. Se sirve con `Cache-Control: no-cache`. Quedan fuera los archivos cuyo nombre empieza por `admin`.
+
+`solicitarCierreSesion`, en [auth.js](../backend/frontend/js/auth.js), es el único camino para cerrar sesión: avisa si queda algo sin enviar, cierra la sesión en el servidor y vacía IndexedDB.
 
 ## Refactor del Sprint 3
 

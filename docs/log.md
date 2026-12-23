@@ -1,5 +1,21 @@
 # Cronología
 
+## 2026-12-23 — Aplicación instalable y El Diario sin conexión
+
+Pull Request #94, rama `feat/pwa-offline-diario`. Querencia se puede instalar, sus vistas se abren sin red y El Diario deja seguir escribiendo (D-57).
+
+- **Instalación.** Manifest, iconos con la «Q.» de la marca y página «Sin conexión.».
+- **Service Worker.** Red primero. Solo guarda páginas, estilos, scripts e iconos, nunca la API ni el panel.
+- **El Diario.** Cola de ecos pendientes, borrador que se guarda solo, sincronización automática y manual, y aviso si la sesión caduca, sin salir de la página.
+- **Sin duplicados.** `POST /api/diario` admite `clientRequestId` y `writtenAt`. De diez envíos simultáneos del mismo eco se guarda uno.
+- **Cerrar sesión.** Borra lo que haya en el dispositivo y avisa antes si queda algo sin enviar. El botón del panel no cerraba la sesión en el servidor y ahora sí.
+- **ETag.** App Engine fecha todos los archivos en 1980, así que un cambio que ocupara lo mismo no se notaba. Ahora el ETag sale del contenido.
+- **Errores de red.** Las vistas enseñaban «Failed to fetch» y ahora lo explican en español.
+
+Se revisó en Chromium, en local y contra la base de pruebas, a 1440, 390 y 360 px: escribir sin red, recargar, volver a tener conexión, sesión caducada y cierre de sesión con ecos pendientes, sin errores en la consola con conexión. El panel carga sus cinco secciones sin incidencias. También se simularon dos despliegues seguidos: la versión nueva entró en menos de un segundo y la anterior se borró. Falta instalarla en un móvil real.
+
+Se añaden 4 suites y 95 tests. La suite queda en 55 suites y 944 tests. `fake-indexeddb` es una dependencia nueva, solo de desarrollo.
+
 ## 2026-12-23 — Salud operativa y revisión de enlaces
 
 Pull Request #93, rama `feat/vigilante-enlaces-salud`. El panel tiene una quinta sección, Salud (D-56).
