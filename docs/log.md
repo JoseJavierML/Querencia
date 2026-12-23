@@ -1,5 +1,9 @@
 # Cronología
 
+## 2026-12-23 — Corrección de la tarea diaria de avisos
+
+Pull Request #96, rama `fix/aviso-velo-post-sin-cuerpo`. Al comprobar producción tras el #95 se vio que App Engine rechaza con `411` un `POST` sin `Content-Length`, como el que enviaba `avisar-velo.yml`. El servidor local sí lo acepta, por eso no se había visto. Ahora la petición lleva `Content-Length: 0`. No llegó a afectar a nadie, porque los avisos siguen apagados. La suite no cambia: 61 suites y 1070 tests.
+
 ## 2026-12-23 — Avisos diarios de El Velo
 
 Pull Request #95, rama `feat/web-push-velo`. Quien quiera puede recibir un aviso al día cuando haya pista en El Velo, sin gastar el cupo de correo (D-58).
