@@ -129,7 +129,7 @@ timestamp: 2026-12-22
 
 **Por qué:** la creación y el borrado quedan reservados a administración sin crear roles nuevos, mientras que la lectura puede ser anónima o personalizada sin duplicar endpoints. El frontend envía el token para que los botones conserven su estado `active` tras recargar.
 
-**Estado:** vigente. Desde D-53 el campo se llama `authorName` y contiene solo el alias.
+**Estado:** vigente para leer y reaccionar. Desde D-53 el campo se llama `authorName` y contiene solo el alias. Desde D-59 no existen `POST /api/debates` ni `DELETE /api/debates/:id`: esas operaciones, y también la edición, están en `/api/admin/debates` con los mismos permisos.
 
 ## D-16 — Integración dinámica del muro en el frontend
 
@@ -137,7 +137,7 @@ timestamp: 2026-12-22
 
 **Por qué:** mantiene intacta la maquetación y los estilos de scroll existentes, centraliza la comunicación en `api.js` y evita que un título o contenido malicioso se interprete como HTML.
 
-**Estado:** vigente.
+**Estado:** vigente para la carga y las reacciones. Desde D-59, `muro.js` ya no crea ni borra, y `api.crearDebate` y `api.eliminarDebate` no existen.
 
 ## D-17 — Botón flotante de administración y autorización en servidor
 
@@ -145,7 +145,7 @@ timestamp: 2026-12-22
 
 **Por qué:** se evita dejar markup oculto o formularios inactivos para usuarios sin permiso, se mantiene el flujo de lectura limpio y no se confía en una comprobación de rol hecha en el navegador. El backend sigue siendo la única frontera de autorización.
 
-**Estado:** vigente.
+**Estado:** sustituida por D-59 en lo que toca a la interfaz: el botón flotante, el diálogo y las papeleras se retiraron. Sigue vigente que la autorización se comprueba siempre en el servidor.
 
 ## D-18 — Seed idempotente para el muro
 
@@ -686,3 +686,30 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Dependencia:** `web-push` 4, sin avisos en `npm audit --omit=dev`. Cifra los mensajes y firma con VAPID. Se carga solo cuando hay algo que enviar.
 
 **Estado:** vigente desde el Sprint 4 (PR [#95](https://github.com/JoseJavierML/Querencia/pull/95)), apagado en producción hasta que se carguen las claves. Cubierto por `pushConfig.test.js`, `pushService.test.js`, `pushRouter.test.js`, `pushPersistence.test.js`, `veloNotices.test.js`, `avisarVelo.test.js`, `frontendAssets.test.js`, `logoutFrontend.test.js`, `adminRouter.test.js`, `sessionPersistence.test.js` y `veloView.test.js`.
+
+## D-59 — Los debates se gestionan solo desde el panel
+
+**Qué se decidió:** El Muro queda para leer y reaccionar, igual para todos los roles. Publicar, editar, programar y borrar debates se hace en la sección «El Muro.» de `admin.html`. Matiza D-15 y D-16 y sustituye la interfaz de D-17.
+
+**Por qué:** desde D-55 había dos formas de publicar y borrar, y la de El Muro era la peor. No guardaba borradores, no programaba y no dejaba editar. Además eran dos formularios y dos juegos de rutas que mantener a la par.
+
+**Qué se retira:**
+
+- El botón flotante, el diálogo de creación, las papeleras y sus estilos.
+- `POST /api/debates` y `DELETE /api/debates/:id`, que ahora responden `404`, y las funciones `crearDebate` y `eliminarDebate` de `api.js`. Antes se comprobó que no las usaba ninguna otra vista, ni la verificación del despliegue, ni los scripts de carga.
+- El cierre de sesión propio de `muro.js`, `velo.js` y `archivo.js`, que repetía el de `auth.js`.
+- El enlace «Olvidé mi contraseña» de la portada, que no llevaba a ningún sitio.
+- Dos mensajes de `index.html` que escribían en la consola la respuesta del inicio de sesión, con el token incluido, y la de registro.
+- Un botón de Google que no existía en la página pero conservaba su código. El acceso con Google es un enlace y no cambia.
+
+**Qué se mantiene:**
+
+- `debateService.js` no pierde nada: lo usan `/api/admin/debates` y `cargarContenido.js`.
+- El cierre de sesión de El Diario, que antes borra los ecos guardados en el dispositivo (D-57).
+- La cola de El Velo en el panel. Admite pistas con audio que no están en El Archivo, y la verificación del despliegue usa su ruta.
+
+**Alternativa descartada:** poner en El Muro un acceso directo al panel. La insignia de perfil ya lleva a él.
+
+**Limitación:** no hay recuperación de contraseña. Quien la olvide solo puede entrar con Google, si su cuenta usa ese mismo correo.
+
+**Estado:** vigente desde el Sprint 4 (PR [#98](https://github.com/JoseJavierML/Querencia/pull/98)). Cubierto por `muroView.test.js`, `indexView.test.js`, `logoutFrontend.test.js`, `debateRouter.test.js` y `cmsRouter.test.js`.

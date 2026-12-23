@@ -91,15 +91,6 @@ export const api = {
         skipAuthRedirect: true
     }),
 
-    crearDebate: (title, content, coverImageUrl = '', isAnonymous = false, vinylId = null) => fetchAPI('/debates', {
-        method: 'POST',
-        body: JSON.stringify({ title, content, coverImageUrl, isAnonymous, vinylId })
-    }),
-
-    eliminarDebate: (id) => fetchAPI(`/debates/${encodeURIComponent(id)}`, {
-        method: 'DELETE'
-    }),
-
     listarDebates: () => fetchAPI('/debates', { method: 'GET' }),
 
     reaccionarDebate: (id, reaction) => fetchAPI(`/debates/${encodeURIComponent(id)}/react`, {

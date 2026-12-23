@@ -277,19 +277,6 @@
             -webkit-text-fill-color: var(--text-main) !important;
         }
 
-        .forgot-link {
-            align-self: flex-end;
-            font-family: 'Lora', serif;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-style: italic;
-            margin-top: -1.2rem;
-            transition: color 0.3s;
-        }
-
-        .forgot-link:hover { color: var(--gold-light); }
-
         .btn-spacer { flex-grow: 1; }
 
         button.action-btn {
@@ -341,7 +328,6 @@
             h1 { font-size: 3rem; }
             .google-auth-btn { padding: 0.85rem 1.2rem; font-size: 1rem; }
             .auth-section { padding: 2rem 1.5rem !important; }
-            .forgot-link { padding: 0.5rem 0; margin-top: -1.7rem; }
         }
     </style>
 </head>
@@ -388,7 +374,6 @@
                     <div class="input-group">
                         <input type="password" id="login-password" placeholder="Contraseña" required="">
                     </div>
-                    <a href="#" class="forgot-link">Olvidé mi contraseña</a>
                     <div class="btn-spacer"></div>
                     <button type="submit" class="action-btn">Iniciar Sesión</button>
                 </form>
@@ -491,16 +476,6 @@
 
         const loginForm = document.getElementById('login-form');
         const registerForm = document.getElementById('register-form');
-        const googleBtn = document.getElementById('google-auth-btn');
-
-        if (googleBtn) {
-            googleBtn.addEventListener('click', (e) => {
-                if (api && typeof api.loginWithGoogle === 'function') {
-                    e.preventDefault();
-                    api.loginWithGoogle();
-                }
-            });
-        }
 
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault(); 
@@ -509,8 +484,7 @@
             const password = document.getElementById('login-password').value;
 
             try {
-                const respuesta = await api.login(email, password);
-                console.log('Login exitoso:', respuesta);
+                await api.login(email, password);
                 window.location.href = 'muro.html';
             } catch (error) {
                 alert('Fallo de acceso al tablao: ' + error.message);
@@ -524,8 +498,7 @@
             const password = document.getElementById('reg-password').value;
 
             try {
-                const respuesta = await api.registro(email, password);
-                console.log('Registro exitoso:', respuesta);
+                await api.registro(email, password);
 
                 // Si la cuenta ya puede iniciar sesión, entramos directamente al muro.
                 try {

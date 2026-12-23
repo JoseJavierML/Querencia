@@ -167,11 +167,19 @@ describe('Parámetros y respuestas', () => {
         expect(JSON.stringify(body)).not.toContain('@');
     });
 
+    test('borrar un debate devuelve su identificador, y uno que no existe da 404', async () => {
+        services.debateService.deleteDebate.mockResolvedValueOnce({ _id: '1' }).mockRejectedValueOnce(new DebateNotFoundError());
+
+        expect(await request('DELETE', '/debates/1')).toEqual({ status: 200, body: { deleted: true, _id: '1' } });
+        expect((await request('DELETE', '/debates/1')).status).toBe(404);
+        expect(services.debateService.deleteDebate).toHaveBeenCalledWith({ id: '1' });
+    });
+
     test('sin estado, el panel no publica por descuido', async () => {
         services.debateService.createDebate.mockResolvedValue({ createdAt: NOW });
 
         await request('POST', '/debates', { body: { title: 'Título', content: 'Texto' } });
-        // `null` llega al servicio, que lo rechaza; `undefined` lo publicaría como hace El Muro.
+        // `null` llega al servicio, que lo rechaza; `undefined` lo publicaría, como hace la carga por script.
         expect(services.debateService.createDebate.mock.calls[0][0].status).toBeNull();
     });
 

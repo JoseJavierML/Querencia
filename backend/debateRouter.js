@@ -68,15 +68,12 @@ const respondWithError = (res, error, fallbackMessage) => {
     return res.status(500).json({ message: fallbackMessage });
 };
 
-const createDebateRouter = ({ debateService, authMiddleware, adminMiddleware }) => {
+const createDebateRouter = ({ debateService, authMiddleware }) => {
     if (!debateService) {
         throw new Error('debateService es obligatorio');
     }
     if (typeof authMiddleware !== 'function') {
         throw new Error('authMiddleware es obligatorio');
-    }
-    if (typeof adminMiddleware !== 'function') {
-        throw new Error('adminMiddleware es obligatorio');
     }
 
     const router = express.Router();
@@ -87,24 +84,6 @@ const createDebateRouter = ({ debateService, authMiddleware, adminMiddleware }) 
         }
         return authMiddleware(req, res, next);
     };
-
-    router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
-        try {
-            const body = req.body || {};
-            const debate = await debateService.createDebate({
-                email: req.user.email,
-                title: body.title,
-                content: body.content,
-                coverImageUrl: body.coverImageUrl,
-                isAnonymous: body.isAnonymous,
-                ...(body.vinylId !== undefined ? { vinylId: body.vinylId } : {})
-            });
-
-            return res.status(201).json(toDebateResponse(debate, null, req.user.email));
-        } catch (error) {
-            return respondWithError(res, error, 'No se pudo crear el debate');
-        }
-    });
 
     router.get('/', optionalAuthMiddleware, async (req, res) => {
         try {
@@ -117,19 +96,6 @@ const createDebateRouter = ({ debateService, authMiddleware, adminMiddleware }) 
             );
         } catch (error) {
             return respondWithError(res, error, 'No se pudieron obtener los debates');
-        }
-    });
-
-    router.delete('/:id', authMiddleware, adminMiddleware, async (req, res) => {
-        try {
-            const debate = await debateService.deleteDebate({ id: req.params.id });
-
-            return res.status(200).json({
-                deleted: true,
-                _id: debate._id
-            });
-        } catch (error) {
-            return respondWithError(res, error, 'No se pudo eliminar el debate');
         }
     });
 

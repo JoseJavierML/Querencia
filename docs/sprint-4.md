@@ -9,7 +9,7 @@ timestamp: 2026-12-23
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, la aplicación instalable con El Diario sin conexión y los avisos de El Velo, apagados hasta cargar sus claves. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, la aplicación instalable con El Diario sin conexión, los avisos de El Velo, apagados hasta cargar sus claves, y la retirada de los controles duplicados. Faltan la revisión manual en producción y el cierre.
 
 Empezó reforzando la aplicación que ya había y después amplió el panel de administración. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -34,6 +34,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 15 | [#95](https://github.com/JoseJavierML/Querencia/pull/95) | Avisos diarios opcionales de El Velo por Web Push (D-58) | 61 / 1070 |
 | 16 | [#96](https://github.com/JoseJavierML/Querencia/pull/96) | Corrección de la tarea diaria de avisos, que App Engine rechazaba con `411` | 61 / 1070 |
 | 17 | [#97](https://github.com/JoseJavierML/Querencia/pull/97) | La cola de El Velo tampoco deja cambiar una pista que ya tiene reflexiones (D-55) | 61 / 1078 |
+| 18 | [#98](https://github.com/JoseJavierML/Querencia/pull/98) | Los debates se gestionan solo desde el panel y se retira código duplicado o sin uso (D-59) | 63 / 1080 |
 
 ## Decisiones
 
@@ -53,6 +54,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-56:** el panel enseña sesiones, límites de acceso y contenido, y revisa los vídeos y las portadas. Una tarea semanal revisa el catálogo del repositorio.
 - **D-57:** la aplicación se instala y se abre sin red. Los ecos escritos sin conexión se guardan en el dispositivo y se envían una sola vez. Las respuestas de la API nunca se guardan en la caché.
 - **D-58:** un aviso al día, opcional y solo si hay pista. El servidor solo escribe a proveedores push conocidos, y sin claves VAPID todo queda apagado.
+- **D-59:** los debates se publican y se borran solo desde el panel. El Muro queda para leer y reaccionar.
 
 ## Protección de `main`
 
@@ -97,6 +99,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - La tarea semanal solo revisa los 120 discos del repositorio. Los otros 31 y los cambios hechos desde el panel se revisan pulsando «Revisar ahora» (D-56).
 - Los ecos sin enviar se guardan sin cifrar en el dispositivo hasta que se sincronizan o se cierra sesión (D-57).
 - La hora de los avisos no es exacta, porque GitHub puede retrasar la tarea diaria (D-58).
+- No hay recuperación de contraseña (D-59).
 
 ## Trabajo abierto
 

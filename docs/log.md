@@ -1,5 +1,19 @@
 # Cronología
 
+## 2026-12-23 — Los debates se gestionan solo desde el panel
+
+Pull Request #98, rama `chore/limpieza-admin-duplicados`. Desde que el panel publica, edita y programa debates, los controles de administración de El Muro sobraban (D-59).
+
+- **El Muro.** Se retiran el botón flotante, el diálogo de creación y las papeleras. Todos los roles ven lo mismo: leer y reaccionar.
+- **API.** `POST` y `DELETE /api/debates` responden `404`. El servicio se mantiene, porque lo usan el panel y la carga de contenido.
+- **Portada.** El inicio de sesión escribía en la consola del navegador la respuesta del servidor, con el token incluido, y el registro la suya. También se quita el enlace «Olvidé mi contraseña», que no hacía nada.
+- **Cierre de sesión.** El Muro, El Velo y El Archivo usan el de `auth.js`. El Diario conserva el suyo, que borra antes lo guardado en el dispositivo.
+- **El Velo.** El texto del estado en reposo invitaba a responder en El Muro, que no admite respuestas. Ahora dice «Lee otras escuchas y reacciona con calma.».
+
+Se revisó en Chromium a 1440, 390 y 360 px, con el servidor real y los datos en memoria en lugar de MongoDB: entrada, registro, enlace de Google hasta su redirección, reacciones, cierre de sesión en las tres vistas y el ciclo completo de un debate en el panel. No se probó el acceso con una cuenta de Google real.
+
+Se añaden 2 suites y 2 tests en total: entran 13 y se quitan los 11 de las rutas retiradas. La suite queda en 63 suites y 1080 tests.
+
 ## 2026-12-23 — Las pistas ya escuchadas de El Velo no cambian
 
 Pull Request #97, rama `fix/velo-cola-reflexiones`. El calendario del panel no deja tocar una pista con reflexiones (D-55), pero «La cola de El Velo» solo bloqueaba las pasadas. Si se editaba la pista de hoy, las reflexiones ya escritas quedaban bajo otra canción.
