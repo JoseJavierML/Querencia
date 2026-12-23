@@ -151,7 +151,7 @@ describe('Service Worker', () => {
         }
     }
 
-    const loadWorker = ({ network = async () => 'red' } = {}) => {
+    const loadWorker = ({ network = async () => 'red', windows = [] } = {}) => {
         const listeners = {};
         const open = async (name) => {
             const files = stored[name] = stored[name] || {};
@@ -168,12 +168,13 @@ describe('Service Worker', () => {
             self: {
                 location: { origin: ORIGIN },
                 skipWaiting: jest.fn(),
-                clients: { claim: jest.fn() },
+                clients: { claim: jest.fn(), openWindow: jest.fn(), matchAll: async () => windows },
+                registration: { showNotification: jest.fn() },
                 addEventListener: (type, listener) => { listeners[type] = listener; }
             }
         };
         vm.runInNewContext(`const APP_SHELL = ${JSON.stringify(SHELL)};\n${read('sw.js')}`, context);
-        const lifecycle = async (type) => { let task; listeners[type]({ waitUntil: (promise) => { task = promise; } }); await task; };
+        const lifecycle = async (type, event = {}) => { let task; listeners[type]({ ...event, waitUntil: (promise) => { task = promise; } }); await task; };
         // Devuelve `undefined` si el Service Worker deja pasar la petición sin tocarla.
         const request = (target, options) => {
             let answer;
@@ -240,6 +241,45 @@ describe('Service Worker', () => {
         await worker.lifecycle('install');
 
         expect(await worker.request(target, options)).toBe(expected);
+    });
+
+    describe('avisos', () => {
+        const createWindow = (page) => ({ url: `${ORIGIN}${page}`, focus: jest.fn(), postMessage: jest.fn() });
+        const click = async (windows) => {
+            worker = loadWorker({ windows });
+            const notification = { close: jest.fn() };
+            await worker.lifecycle('notificationclick', { notification });
+            expect(notification.close).toHaveBeenCalled();
+            return worker.self.clients.openWindow;
+        };
+
+        test('enseña el mensaje con los iconos de la aplicación, que existen', async () => {
+            worker = loadWorker();
+            await worker.lifecycle('push', { data: { json: () => ({ title: 'El Velo.', body: 'Ya puedes escuchar la pista de hoy.' }) } });
+
+            const [title, options] = worker.self.registration.showNotification.mock.calls[0];
+            expect([title, options.body, options.tag]).toEqual(['El Velo.', 'Ya puedes escuchar la pista de hoy.', 'velo']);
+            [options.icon, options.badge].forEach((icon) => expect(fs.existsSync(path.join(FRONTEND, icon))).toBe(true));
+        });
+
+        test.each([['vacío', null], ['que no es JSON', { json: () => { throw new SyntaxError('Unexpected token'); } }]])('con un mensaje %s enseña uno genérico', async (_name, data) => {
+            worker = loadWorker();
+            await worker.lifecycle('push', { data });
+            expect(worker.self.registration.showNotification).toHaveBeenCalledWith('El Velo.', expect.objectContaining({ body: 'Hay algo nuevo en El Velo.' }));
+        });
+
+        test('al pulsarlo abre El Velo en una pestaña nueva, sin tocar las demás', async () => {
+            const diary = createWindow('/diario.html');
+            expect(await click([diary])).toHaveBeenCalledWith('/velo.html');
+            expect(diary.focus).not.toHaveBeenCalled();
+        });
+
+        test('si El Velo ya está abierto, va a esa pestaña y le pide la pista de hoy', async () => {
+            const velo = createWindow('/velo.html');
+            expect(await click([createWindow('/muro.html'), velo])).not.toHaveBeenCalled();
+            expect(velo.focus).toHaveBeenCalled();
+            expect(velo.postMessage).toHaveBeenCalledWith({ type: 'velo-hoy' });
+        });
     });
 
     test('sin conexión y sin copia, el fallo llega a la página', async () => {

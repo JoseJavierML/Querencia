@@ -1,5 +1,6 @@
 import { ApiError } from './apiError.js';
 import { diaryOutbox } from './diaryOutbox.js';
+import { pushDevice } from './pushDevice.js';
 
 const TOKEN_KEYS = ['token', 'querencia_token'];
 
@@ -58,6 +59,23 @@ export function cerrarSesion() {
 
 const contar = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
 
+const ESPERA_AVISOS_MS = 3000;
+
+/** Este navegador deja de recibir los avisos de la cuenta que sale. */
+const retirarAvisos = async () => {
+    const suscripcion = await pushDevice.getSubscription();
+    if (!suscripcion) return;
+    await Promise.allSettled([
+        fetchAutenticado('/api/push/unsubscribe', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: suscripcion.endpoint }),
+            skipAuthRedirect: true
+        }),
+        suscripcion.unsubscribe()
+    ]);
+};
+
 /**
  * Cierre de sesión que pide el usuario. Borra también lo que El Diario tenga guardado en este
  * dispositivo, y antes avisa si algo no se ha enviado. Devuelve `false` si prefiere no salir.
@@ -76,6 +94,11 @@ export async function solicitarCierreSesion() {
         if (!seguir) return false;
     }
 
+    // Antes de cerrar la sesión, que hace falta para darse de baja. Sin red no se espera más de la cuenta.
+    await Promise.race([
+        retirarAvisos().catch(() => {}),
+        new Promise((resolve) => { setTimeout(resolve, ESPERA_AVISOS_MS); })
+    ]);
     try {
         await fetchAutenticado('/api/logout', { method: 'POST', skipAuthRedirect: true });
     } catch (error) {
