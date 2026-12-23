@@ -32,6 +32,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 13 | [#93](https://github.com/JoseJavierML/Querencia/pull/93) | Salud operativa en el panel y revisión semanal de vídeos y portadas (D-56) | 51 / 849 |
 | 14 | [#94](https://github.com/JoseJavierML/Querencia/pull/94) | Aplicación instalable y El Diario sin conexión, con sincronización sin duplicados (D-57) | 55 / 944 |
 | 15 | [#95](https://github.com/JoseJavierML/Querencia/pull/95) | Avisos diarios opcionales de El Velo por Web Push (D-58) | 61 / 1070 |
+| 16 | [#96](https://github.com/JoseJavierML/Querencia/pull/96) | Corrección de la tarea diaria de avisos, que App Engine rechazaba con `411` | 61 / 1070 |
 
 ## Decisiones
 

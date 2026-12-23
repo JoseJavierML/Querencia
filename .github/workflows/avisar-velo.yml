@@ -22,6 +22,7 @@ jobs:
     steps:
     # Repetirlo no molesta a nadie: el servidor no avisa dos veces el mismo día.
     # El secreto entra por la entrada estándar para que no aparezca en la lista de procesos.
+    # `--data ''` hace que curl envíe Content-Length: 0. Sin esa cabecera, App Engine responde 411.
     - name: Enviar los avisos
       env:
         PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
@@ -32,7 +33,7 @@ jobs:
           exit 0
         fi
         printf 'X-Push-Cron-Secret: %s' "$PUSH_CRON_SECRET" |
-          curl --silent --show-error --fail-with-body --max-time 300 -X POST -H @- -o respuesta.json "$URL" ||
+          curl --silent --show-error --fail-with-body --max-time 300 --data '' -H @- -o respuesta.json "$URL" ||
           { cat respuesta.json; exit 1; }
         jq . respuesta.json | tee -a "$GITHUB_STEP_SUMMARY"
         # En rojo si no llegó a nadie de quienes lo esperaban, o si faltan las claves VAPID.
