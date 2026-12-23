@@ -1,6 +1,4 @@
 import { api } from './api.js';
-import { obtenerUsuarioActual } from './auth.js';
-import { createVinylPicker } from './vinylPicker.js';
 import { appendMiniVinyl } from './vinylPlayer.js';
 import { handleFocusTrap } from './modal.js';
 
@@ -22,18 +20,8 @@ const MAX_TEXTO_COLAPSADO = 250;
 const ESTADO_DURACION_MS = 3500;
 const ESTADO_TRANSICION_MS = 350;
 
-const PENCIL_ICON_PATH = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z';
-const TRASH_ICON_PATH = 'M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h1v-8h-1Zm3 0v8h1v-8h-1Z';
-
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-
 const grid = document.querySelector('.debate-grid');
 const status = document.getElementById('wallStatus');
-
-function esAdministrador() {
-    const usuario = obtenerUsuarioActual();
-    return Boolean(usuario && usuario.rol === 'admin');
-}
 
 let estadoTimeout = null;
 let estadoOcultarTimeout = null;
@@ -104,23 +92,6 @@ function obtenerAutorVisible(debate) {
         return 'Publicado por Anónimo';
     }
     return `Abierto por ${debate.authorName || 'la Administración'}`;
-}
-
-function crearIcono(pathData, className) {
-    const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    if (className) {
-        svg.setAttribute('class', className);
-    }
-
-    const path = document.createElementNS(SVG_NAMESPACE, 'path');
-    path.setAttribute('d', pathData);
-    path.setAttribute('fill', 'currentColor');
-    svg.appendChild(path);
-
-    return svg;
 }
 
 function crearModalLectura() {
@@ -313,33 +284,7 @@ function activarAura(tarjeta) {
     });
 }
 
-async function eliminarDebate(debate, tarjeta, boton) {
-    const titulo = debate.title || 'esta reflexión';
-    if (!window.confirm(`¿Eliminar "${titulo}"? Esta acción no se puede deshacer.`)) {
-        return;
-    }
-
-    boton.disabled = true;
-    tarjeta.classList.add('is-deleting');
-
-    try {
-        await api.eliminarDebate(debate._id);
-        const actualizado = await cargarDebates();
-        if (actualizado) {
-            mostrarEstado('Reflexión eliminada de El Muro.', true);
-        } else {
-            boton.disabled = false;
-            tarjeta.classList.remove('is-deleting');
-        }
-    } catch (error) {
-        console.error('No se pudo eliminar la reflexión:', error);
-        mostrarEstado(error.message || 'No se pudo eliminar la reflexión.', true);
-        boton.disabled = false;
-        tarjeta.classList.remove('is-deleting');
-    }
-}
-
-function crearTarjeta(debate, esAdmin) {
+function crearTarjeta(debate) {
     const tarjeta = document.createElement('article');
     tarjeta.className = 'debate-card';
     tarjeta.dataset.debateId = String(debate._id);
@@ -399,7 +344,7 @@ function crearTarjeta(debate, esAdmin) {
         });
 
         tarjeta.addEventListener('click', (event) => {
-            if (event.target.closest('.reactions-container, .debate-delete, .debate-read-more, .qv-mini-vinyl')) {
+            if (event.target.closest('.reactions-container, .debate-read-more, .qv-mini-vinyl')) {
                 return;
             }
             modalLectura.abrir(debate);
@@ -419,17 +364,6 @@ function crearTarjeta(debate, esAdmin) {
 
     tarjeta.append(portada, meta, titulo, cuerpo, vinylSlot, reacciones);
 
-    if (esAdmin) {
-        const borrar = document.createElement('button');
-        borrar.type = 'button';
-        borrar.className = 'debate-delete';
-        borrar.title = 'Eliminar reflexión';
-        borrar.setAttribute('aria-label', `Eliminar reflexión: ${debate.title || 'sin título'}`);
-        borrar.appendChild(crearIcono(TRASH_ICON_PATH, 'debate-delete-icon'));
-        borrar.addEventListener('click', () => eliminarDebate(debate, tarjeta, borrar));
-        tarjeta.appendChild(borrar);
-    }
-
     activarAura(tarjeta);
 
     return tarjeta;
@@ -445,9 +379,8 @@ function renderizarDebates(debates) {
         return;
     }
 
-    const esAdmin = esAdministrador();
     const fragmento = document.createDocumentFragment();
-    debates.forEach((debate) => fragmento.appendChild(crearTarjeta(debate, esAdmin)));
+    debates.forEach((debate) => fragmento.appendChild(crearTarjeta(debate)));
     grid.appendChild(fragmento);
     mostrarEstado('', false);
 }
@@ -458,286 +391,10 @@ async function cargarDebates() {
     try {
         const debates = await api.listarDebates();
         renderizarDebates(debates);
-        return true;
     } catch (error) {
         console.error('No se pudieron cargar los debates:', error);
         mostrarEstado('No se pudieron cargar los debates. Inténtalo de nuevo.', true, { persistente: true });
-        return false;
     }
-}
-
-function crearModalAdmin() {
-    const overlay = document.createElement('div');
-    overlay.className = 'admin-modal';
-    overlay.id = 'adminDebateModal';
-    overlay.hidden = true;
-
-    const backdrop = document.createElement('div');
-    backdrop.className = 'admin-modal-backdrop';
-    backdrop.setAttribute('aria-hidden', 'true');
-
-    const dialog = document.createElement('section');
-    dialog.className = 'admin-dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-labelledby', 'adminDebateHeading');
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'admin-modal-close';
-    close.setAttribute('aria-label', 'Cerrar formulario');
-    close.title = 'Cerrar formulario';
-    close.textContent = '×';
-
-    const form = document.createElement('form');
-    form.className = 'admin-panel-form';
-    form.id = 'adminDebateForm';
-
-    const heading = document.createElement('h2');
-    heading.className = 'admin-panel-title';
-    heading.id = 'adminDebateHeading';
-    heading.textContent = 'Abrir una nueva reflexión.';
-
-    const intro = document.createElement('p');
-    intro.className = 'admin-panel-intro';
-    intro.textContent = 'Comparte una idea que merezca ser pensada despacio.';
-
-    const titleLabel = document.createElement('label');
-    titleLabel.className = 'admin-field';
-    titleLabel.htmlFor = 'adminDebateTitle';
-    const titleText = document.createElement('span');
-    titleText.className = 'admin-field-label';
-    titleText.textContent = 'Título';
-    const titleInput = document.createElement('input');
-    titleInput.className = 'admin-input';
-    titleInput.id = 'adminDebateTitle';
-    titleInput.name = 'title';
-    titleInput.type = 'text';
-    titleInput.maxLength = 120;
-    titleInput.required = true;
-    titleInput.autocomplete = 'off';
-    titleInput.placeholder = 'El duende no cabe en un algoritmo';
-    titleLabel.append(titleText, titleInput);
-
-    const coverLabel = document.createElement('label');
-    coverLabel.className = 'admin-field';
-    coverLabel.htmlFor = 'adminDebateCover';
-    const coverText = document.createElement('span');
-    coverText.className = 'admin-field-label';
-    coverText.textContent = 'URL de la imagen de portada';
-    const coverInput = document.createElement('input');
-    coverInput.className = 'admin-input';
-    coverInput.id = 'adminDebateCover';
-    coverInput.name = 'coverImageUrl';
-    coverInput.type = 'url';
-    coverInput.maxLength = 2048;
-    coverInput.autocomplete = 'url';
-    coverInput.placeholder = 'https://...';
-    const coverHint = document.createElement('span');
-    coverHint.className = 'admin-field-hint';
-    coverHint.textContent = 'Opcional. Si la dejas vacía, se usará la portada por defecto.';
-    coverLabel.append(coverText, coverInput, coverHint);
-
-    const contentLabel = document.createElement('label');
-    contentLabel.className = 'admin-field';
-    contentLabel.htmlFor = 'adminDebateContent';
-    const contentText = document.createElement('span');
-    contentText.className = 'admin-field-label';
-    contentText.textContent = 'Contenido';
-    const contentInput = document.createElement('textarea');
-    contentInput.className = 'admin-textarea';
-    contentInput.id = 'adminDebateContent';
-    contentInput.name = 'content';
-    contentInput.maxLength = 5000;
-    contentInput.rows = 6;
-    contentInput.required = true;
-    contentInput.placeholder = 'Escribe la reflexión con calma...';
-    contentLabel.append(contentText, contentInput);
-
-    const vinylField = document.createElement('div');
-    vinylField.className = 'admin-field';
-    const vinylPickerSlot = document.createElement('div');
-    vinylField.appendChild(vinylPickerSlot);
-
-    const vinylPicker = createVinylPicker({
-        container: vinylPickerSlot,
-        label: 'Vinilo de El Archivo (opcional)',
-        hint: 'Enlaza una escucha oficial a esta reflexión de El Muro.'
-    });
-
-    const anonymousWrapper = document.createElement('div');
-    anonymousWrapper.className = 'admin-anonymous';
-
-    const anonymousLabel = document.createElement('label');
-    anonymousLabel.className = 'admin-checkbox';
-    anonymousLabel.htmlFor = 'adminDebateAnonymous';
-
-    const anonymousInput = document.createElement('input');
-    anonymousInput.type = 'checkbox';
-    anonymousInput.className = 'admin-checkbox-input';
-    anonymousInput.id = 'adminDebateAnonymous';
-    anonymousInput.name = 'isAnonymous';
-
-    const anonymousBox = document.createElement('span');
-    anonymousBox.className = 'admin-checkbox-box';
-    anonymousBox.setAttribute('aria-hidden', 'true');
-
-    const anonymousText = document.createElement('span');
-    anonymousText.className = 'admin-checkbox-text';
-    anonymousText.textContent = 'Publicar como anónimo';
-
-    anonymousLabel.append(anonymousInput, anonymousBox, anonymousText);
-
-    const anonymousHint = document.createElement('span');
-    anonymousHint.className = 'admin-field-hint';
-    anonymousHint.textContent = 'Tu correo no aparecerá en El Muro.';
-
-    anonymousWrapper.append(anonymousLabel, anonymousHint);
-
-    const actions = document.createElement('div');
-    actions.className = 'admin-actions';
-
-    const submit = document.createElement('button');
-    submit.type = 'submit';
-    submit.className = 'admin-submit';
-    submit.textContent = 'Publicar reflexión';
-
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'admin-cancel';
-    cancel.textContent = 'Cancelar';
-
-    actions.append(submit, cancel);
-
-    const feedback = document.createElement('p');
-    feedback.className = 'admin-feedback';
-    feedback.id = 'adminFeedback';
-    feedback.setAttribute('role', 'status');
-    feedback.hidden = true;
-
-    form.append(
-        heading,
-        intro,
-        titleLabel,
-        coverLabel,
-        contentLabel,
-        vinylField,
-        anonymousWrapper,
-        actions,
-        feedback
-    );
-    dialog.append(close, form);
-    overlay.append(backdrop, dialog);
-
-    let elementoConFoco = null;
-
-    const abrir = () => {
-        if (!overlay.hidden) return;
-        elementoConFoco = document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
-        overlay.hidden = false;
-        document.body.classList.add('admin-modal-open');
-        window.requestAnimationFrame(() => titleInput.focus());
-    };
-
-    const cerrar = () => {
-        overlay.hidden = true;
-        document.body.classList.remove('admin-modal-open');
-        if (elementoConFoco) {
-            elementoConFoco.focus();
-            elementoConFoco = null;
-        }
-    };
-
-    const mostrarFeedback = (mensaje, esError = false) => {
-        feedback.textContent = mensaje;
-        feedback.hidden = !mensaje;
-        feedback.classList.toggle('is-error', esError);
-    };
-
-    close.addEventListener('click', cerrar);
-    backdrop.addEventListener('click', cerrar);
-
-    cancel.addEventListener('click', () => {
-        form.reset();
-        vinylPicker.clear();
-        mostrarFeedback('');
-        cerrar();
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (!overlay.hidden && event.key === 'Escape') {
-            event.preventDefault();
-            cerrar();
-        }
-    });
-
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-
-        const title = titleInput.value.trim();
-        const content = contentInput.value.trim();
-        const coverImageUrl = coverInput.value.trim();
-        const isAnonymous = anonymousInput.checked;
-        const vinylId = vinylPicker.getValue();
-
-        if (!title || !content) {
-            mostrarFeedback('El título y el contenido son obligatorios.', true);
-            return;
-        }
-
-        submit.disabled = true;
-        cancel.disabled = true;
-        submit.textContent = 'Publicando...';
-        mostrarFeedback('');
-
-        try {
-            await api.crearDebate(title, content, coverImageUrl, isAnonymous, vinylId);
-            form.reset();
-            vinylPicker.clear();
-            cerrar();
-
-            const actualizado = await cargarDebates();
-            if (actualizado) {
-                mostrarEstado('Reflexión publicada en El Muro.', true);
-            } else {
-                mostrarEstado('La reflexión se publicó, pero El Muro no se pudo actualizar. Recarga la página.', true);
-            }
-        } catch (error) {
-            mostrarFeedback(error.message || 'No se pudo publicar la reflexión.', true);
-        } finally {
-            submit.disabled = false;
-            cancel.disabled = false;
-            submit.textContent = 'Publicar reflexión';
-        }
-    });
-
-    return { overlay, abrir };
-}
-
-function crearBotonFlotanteAdmin() {
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    boton.className = 'admin-fab';
-    boton.id = 'adminDebateFab';
-    boton.title = 'Crear nueva reflexión';
-    boton.setAttribute('aria-label', 'Crear nueva reflexión');
-    boton.setAttribute('aria-haspopup', 'dialog');
-    boton.setAttribute('aria-controls', 'adminDebateModal');
-    boton.appendChild(crearIcono(PENCIL_ICON_PATH, 'admin-fab-icon'));
-    return boton;
-}
-
-function montarAdministracion() {
-    if (!esAdministrador()) return;
-    if (document.getElementById('adminDebateFab')) return;
-
-    const modal = crearModalAdmin();
-    const fab = crearBotonFlotanteAdmin();
-
-    fab.addEventListener('click', modal.abrir);
-    document.body.append(fab, modal.overlay);
 }
 
 if (grid) {
@@ -774,16 +431,6 @@ if (grid) {
     });
 }
 
-async function ejecutarLogout() {
-    try {
-        await api.logout();
-    } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-    }
-}
-
-window.ejecutarLogout = ejecutarLogout;
-
 async function inicializarMuro() {
     try {
         const tieneSesion = await api.checkSession();
@@ -795,7 +442,6 @@ async function inicializarMuro() {
         console.warn('Verificación de sesión:', error);
     }
 
-    montarAdministracion();
     await cargarDebates();
 }
 

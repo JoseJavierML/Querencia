@@ -7,8 +7,7 @@ const path = require('path');
 jest.mock('./frontend/js/api.js', () => ({
     api: {
         obtenerVeloDelDia: jest.fn(),
-        reflexionarVelo: jest.fn(),
-        logout: jest.fn()
+        reflexionarVelo: jest.fn()
     }
 }));
 

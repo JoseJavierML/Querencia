@@ -5,8 +5,6 @@ import { initVeloNotices } from './veloNotices.js';
 
 const MAX_REFLECTION_LENGTH = 5000;
 
-window.ejecutarLogout = () => api.logout();
-
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"></path></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.4" height="14" rx="1"></rect><rect x="13.6" y="5" width="3.4" height="14" rx="1"></rect></svg>';
 

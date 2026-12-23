@@ -7,7 +7,7 @@ SaaS de reflexión y debate musical diseñado para ir más allá de la escucha s
 - **El Velo:** una escucha ciega diaria. El usuario recibe solo el audio de la pista del día y, hasta que envía su reflexión, no ve título, artista ni portada. Después se revela la ficha completa y el muro de voces de la comunidad. Los administradores programan la cola desde el panel.
 - **El Archivo:** una discoteca interactiva con una galería de portadas y un tocadiscos. El usuario busca una obra, el backend enriquece los metadatos con iTunes Search API (Apple Music), resuelve el audio con YouTube y conserva el resultado en MongoDB para que las siguientes consultas no vuelvan a consultar al proveedor y reaprovechen el audio ya resuelto.
 
-Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas , permite instalar la aplicación y escribir en El Diario sin conexión y prepara los avisos diarios de El Velo. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **61 suites y 1070 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
+Los Sprints 2 y 3 están cerrados. El Sprint 3 empezó con un refactor interno (validaciones compartidas, descomposición de El Archivo, endurecimiento de la API y modularización del frontend) y siguió con mejoras visibles: el rediseño de El Archivo con su tocadiscos y su estante de escucha, iTunes Search API como proveedor de metadatos, la revisión de las vistas en móvil, el estado de El Velo entre entregas y el nuevo panel de administración. El Sprint 4, en curso, refuerza la seguridad: sesiones en MongoDB, límites de intentos de acceso y de altas, y CORS restringido. También comprueba la aplicación publicada después de cada despliegue, amplía el catálogo de El Archivo, unifica los títulos y los nombres de las cuatro vistas, lleva la gestión de los contenidos al panel de administración, revisa sus vídeos y portadas, permite instalar la aplicación y escribir en El Diario sin conexión y prepara los avisos diarios de El Velo. Los cuatro módulos del MVP cuentan con backend, modelo y pruebas, y están integrados en el frontend: El Diario, El Muro, El Velo y El Archivo. La suite automatizada de Jest cubre modelos, servicios, routers y utilidades; la última ejecución es de **63 suites y 1080 tests**. La aplicación está desplegada en Google App Engine. Queda pendiente la verificación manual del flujo completo en navegador con una sesión real. La documentación de progreso, requisitos, arquitectura y decisiones vive en [docs/index.md](docs/index.md); el detalle del último sprint está en [docs/sprint-3.md](docs/sprint-3.md).
 
 Desarrollado para la asignatura Procesos de Ingeniería del Software (Curso 2026-2027).
 https://querencia-511207.ew.r.appspot.com
@@ -60,7 +60,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 61 suites y 1078 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 63 suites y 1080 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -114,22 +114,22 @@ Cada reacción se guarda en MongoDB como un array de `ObjectId` de usuarios, no 
 |---|---|---|
 | `oyente` | Implementado en backend como `usuario`; la interfaz lo muestra como “Oyente” | Leer y reaccionar |
 | `editor` | No implementado en este MVP; reservado para trabajo futuro | Sin permisos ni UI propia |
-| `admin` | Implementado | Crear y eliminar reflexiones, leer y reaccionar |
+| `admin` | Implementado | Leer y reaccionar; los debates los gestiona desde el panel |
 
-La creación y el borrado de reflexiones están reservados a `admin`. En `muro.js`, el botón flotante con el lápiz y el diálogo de creación solo se insertan en el DOM cuando la sesión tiene rol `admin`; para un `oyente` no existen. El icono de la papelera de cada tarjeta también se genera únicamente para administradores. El diálogo incluye una casilla “Publicar como anónimo” que envía `isAnonymous: true`; en ese caso la API no expone el correo del autor. El textarea usa el scrollbar fino dorado del Diario, mientras que el contenedor del diálogo no define scroll propio. La autorización real no depende del navegador: `POST /api/debates` y `DELETE /api/debates/:id` exigen `authMiddleware` e `isAdminMiddleware`, y devuelven `403` a cualquier usuario que no sea administrador.
+En El Muro todos los roles hacen lo mismo: leer y reaccionar. Los debates se crean, editan, programan y borran en la sección «El Muro.» del [panel de administración](#panel-de-administración), al que un administrador llega desde su insignia de perfil. Hasta el PR #98 también se podía publicar y borrar desde la propia página (D-59). La autorización no depende del navegador: `/api/admin/debates` exige sesión y rol administrador, y responde `401` o `403` en otro caso.
 
-Las reflexiones de más de 250 caracteres aparecen colapsadas con puntos suspensivos y un control “Leer más”. Al pulsarlo, o al hacer clic en la tarjeta, se abre un modal de lectura profunda centrado sobre un fondo oscurecido. El modal muestra la reflexión completa con el mismo lenguaje visual del muro —tonos oscuros, acentos dorados y glassmorphism—, se cierra con la “X”, con el fondo o con `Escape`, y devuelve al mismo punto de scroll. Los clics en reacciones y en la papelera no abren la lectura.
+Las reflexiones de más de 250 caracteres aparecen colapsadas con puntos suspensivos y un control “Leer más”. Al pulsarlo, o al hacer clic en la tarjeta, se abre un modal de lectura profunda centrado sobre un fondo oscurecido. El modal muestra la reflexión completa con el mismo lenguaje visual del muro —tonos oscuros, acentos dorados y glassmorphism—, se cierra con la “X”, con el fondo o con `Escape`, y devuelve al mismo punto de scroll. Los clics en las reacciones y en el mini-vinilo no abren la lectura.
 
-Los avisos del muro, como “Reflexión publicada” o “Reflexión eliminada”, se desvanecen automáticamente a los 3,5 segundos. Los mensajes de carga, error de carga y muro vacío se mantienen visibles hasta que cambia el estado.
+El aviso de que una reacción no se ha podido guardar se desvanece a los 3,5 segundos. Los mensajes de carga, error de carga y muro vacío se mantienen visibles hasta que cambia el estado.
 
 ### API de El Muro
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/api/debates` | `{ "title": "...", "content": "...", "coverImageUrl": "https://...", "isAnonymous": false }` | `201` con la reflexión creada; solo administradores |
 | GET | `/api/debates` | — | `200` con las reflexiones, de la más reciente a la más antigua; público, con `reactedByMe` si hay token |
 | POST | `/api/debates/:id/react` | `{ "reaction": "profundo" }` | `200` con `{ "_id", "reactions" }`; requiere sesión |
-| DELETE | `/api/debates/:id` | — | `200` con `{ "deleted": true, "_id": "..." }`; solo administradores |
+
+Publicar y borrar está en `/api/admin/debates` (D-59). Un debate cumple estas reglas:
 
 - `title` es obligatorio, se recorta y admite hasta 120 caracteres.
 - `content` es obligatorio, se recorta y admite hasta 5000 caracteres.
@@ -178,10 +178,13 @@ El poblado del Muro también puede ejecutarse con `cd backend && npm run seed`. 
 
 El Velo propone una escucha sin prejuicios. Cada fecha admite una única pista programada y, hasta que el usuario envía su reflexión, la API solo devuelve la URL del audio: ni título, ni artista, ni portada. Al enviarla, se revelan los metadatos y el muro completo de reflexiones de la comunidad.
 
-La página `backend/frontend/velo.html` tiene dos estados:
+La página `backend/frontend/velo.html` tiene tres estados:
 
 - **Ciego:** reproductor y textarea. No se muestra ningún metadato de la pista.
 - **Revelado:** portada, título, artista, fecha, reproductor y muro de reflexiones. La reflexión propia se marca como “Tu reflexión”; las demás se muestran como “Voz 01”, “Voz 02”, etc., sin exponer correos.
+- **En reposo:** los días sin pista. Muestra la última escucha y enlaces a las demás vistas.
+
+Al final de la página está el control de los [avisos](#avisos), que solo aparece si el servidor tiene sus claves.
 
 El reproductor admite tanto archivos de audio directos como enlaces embebibles de YouTube, Spotify, SoundCloud, Vimeo y Bandcamp. Los enlaces directos usan `<audio controls>` y los embebibles se convierten a su URL de inserción.
 
@@ -201,7 +204,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 - `audioUrl`, `title` y `artist` son obligatorios. `coverUrl` es opcional. Las URLs deben empezar por `http` o `https`.
 - La reflexión se recorta, es obligatoria y admite entre 1 y 5000 caracteres. No se puede editar ni enviar dos veces para la misma pista.
 - Las reflexiones se devuelven con `text`, `userId` e `isMine`; el frontend no muestra los correos.
-- La autorización real está en el servidor: `POST` y `PUT` de `/api/velo/tracks` exigen `authMiddleware` e `isAdminMiddleware`, y devuelven `403` a cualquier usuario que no sea administrador.
+- La autorización real está en el servidor: `POST`, `PUT` y `PATCH` de `/api/velo/tracks` exigen `authMiddleware` e `isAdminMiddleware`, y devuelven `403` a cualquier usuario que no sea administrador.
 
 ### Avisos
 
@@ -225,7 +228,7 @@ La sección El Velo del [panel de administración](#panel-de-administración) re
 
 El Archivo convierte el catálogo musical de la plataforma en una experiencia de consulta y escucha. Cada vinilo se presenta como una ficha persistente que reúne título, artista, álbum, portada, género, etiquetas y el identificador del vídeo de YouTube que permite reproducirlo. La colección se recorre en una galería de portadas con filtros por género. Un buscador trae los discos que todavía no están en ella. La ampliación del Sprint 4 añadió 120 discos a los 31 que había en producción, que ahora tiene 151.
 
-La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), reúne el buscador, la galería, el tocadiscos y el estante de escucha. Un clic en la portada abre la ficha del disco; arrastrarla hasta el plato o pulsar «Poner en el tocadiscos» inicia la reproducción. La navegación de Muro, Diario, El Velo y el panel de administración incorpora ya el enlace a El Archivo.
+La vista [backend/frontend/archivo.html](backend/frontend/archivo.html), apoyada en [backend/frontend/js/archivo.js](backend/frontend/js/archivo.js), reúne el buscador, la galería, el tocadiscos y el estante de escucha. Un clic en la portada abre la ficha del disco; arrastrarla hasta el plato o pulsar «Poner en el tocadiscos» inicia la reproducción. La navegación de las demás vistas y la del panel de administración incluyen el enlace a El Archivo.
 
 ### La discoteca en el navegador
 
@@ -361,7 +364,7 @@ cd backend
 npm test
 ```
 
-Resultado: 61 suites, 1078 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 63 suites, 1080 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -379,7 +382,7 @@ Tras 5 inicios de sesión fallidos en 15 minutos, la cuenta queda bloqueada para
 
 ## Estado Actual (Sprint 2 — cerrado funcionalmente)
 
-Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cambió después algunos, como los cajones de El Archivo y Last.fm como proveedor de metadatos.
+Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cambió después algunos, como los cajones de El Archivo y Last.fm como proveedor de metadatos. El Sprint 4 llevó la publicación y el borrado de debates al panel (D-59).
 
 - [x] **RF-MVP-Diario:** backend del diario íntimo con esquema `DiaryEntry`, endpoints protegidos, aislamiento por usuario y pruebas unitarias con dobles.
 - [x] **RF-MVP-Diario-Frontend:** guardado, historial “Ecos”, título opcional, lectura completa y borrado de ecos propios.
@@ -434,4 +437,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Sin conexión:** aplicación instalable y El Diario con sincronización sin duplicados. 55 suites / 944 tests.
 - [x] **Avisos de El Velo:** un aviso diario opcional por Web Push, apagado hasta cargar las claves VAPID. 61 suites / 1070 tests.
 - [x] **Pistas ya escuchadas:** la cola de El Velo tampoco deja cambiar una pista con reflexiones. 61 suites / 1078 tests.
+- [x] **Un solo sitio para los debates:** se publican y borran en el panel, y El Muro queda para leer y reaccionar. 63 suites / 1080 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

@@ -1,6 +1,5 @@
 const express = require('express');
 const { createDebateRouter } = require('./debateRouter');
-const isAdminMiddleware = require('./adminMiddleware');
 const {
     DebateValidationError,
     DebateUserNotFoundError,
@@ -27,8 +26,7 @@ const startServer = (debateService) => new Promise((resolve) => {
     app.use(express.json());
     app.use('/api/debates', createDebateRouter({
         debateService,
-        authMiddleware,
-        adminMiddleware: isAdminMiddleware
+        authMiddleware
     }));
     const server = app.listen(0, () => resolve(server));
 });
@@ -80,147 +78,6 @@ const createDebate = (overrides = {}) => ({
 });
 
 describe('Rutas del muro de debates', () => {
-    test('POST crea un debate cuando el usuario es administrador', async () => {
-        const debate = createDebate();
-        const createDebateMock = jest.fn().mockResolvedValue(debate);
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status, body } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(ADMIN_TOKEN),
-            body: JSON.stringify({
-                title: 'La ruptura temporal en Omega',
-                content: 'Un debate con alma.',
-                coverImageUrl: 'https://example.com/portada.jpg',
-                isAnonymous: false
-            })
-        });
-
-        expect(status).toBe(201);
-        expect(body).toMatchObject({
-            _id: 'debate-1',
-            title: 'La ruptura temporal en Omega',
-            content: 'Un debate con alma.',
-            coverImageUrl: 'https://example.com/portada.jpg',
-            isAnonymous: false,
-            createdAt: '2026-11-01T10:00:00.000Z',
-            authorName: 'admin'
-        });
-        expect(JSON.stringify(body)).not.toContain('@');
-        expect(body.reactions.profundo).toEqual({
-            label: 'Profundo',
-            count: 2,
-            reactedByMe: false
-        });
-        expect(body.reactions.melancolico).toEqual({
-            label: 'Melancólico',
-            count: 0,
-            reactedByMe: false
-        });
-        expect(body.reactions.rompeEsquemas).toEqual({
-            label: 'Rompe esquemas',
-            count: 1,
-            reactedByMe: false
-        });
-        expect(body.reactions.intimo).toBeUndefined();
-        expect(createDebateMock).toHaveBeenCalledWith({
-            email: 'admin@querencia.es',
-            title: 'La ruptura temporal en Omega',
-            content: 'Un debate con alma.',
-            coverImageUrl: 'https://example.com/portada.jpg',
-            isAnonymous: false
-        });
-    });
-
-    test('POST crea un debate anónimo sin exponer el correo del autor', async () => {
-        const debate = createDebate({ isAnonymous: true, authorId: { email: 'admin@querencia.es' } });
-        const createDebateMock = jest.fn().mockResolvedValue(debate);
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status, body } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(ADMIN_TOKEN),
-            body: JSON.stringify({
-                title: 'La ruptura temporal en Omega',
-                content: 'Un debate con alma.',
-                isAnonymous: true
-            })
-        });
-
-        expect(status).toBe(201);
-        expect(body).toMatchObject({
-            _id: 'debate-1',
-            isAnonymous: true,
-            authorName: null
-        });
-        expect(JSON.stringify(body)).not.toContain('@');
-        expect(createDebateMock).toHaveBeenCalledWith({
-            email: 'admin@querencia.es',
-            title: 'La ruptura temporal en Omega',
-            content: 'Un debate con alma.',
-            coverImageUrl: undefined,
-            isAnonymous: true
-        });
-    });
-
-    test('POST devuelve 403 si el usuario no es administrador', async () => {
-        const createDebateMock = jest.fn();
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(USER_TOKEN),
-            body: JSON.stringify({ title: 'Título', content: 'Contenido' })
-        });
-
-        expect(status).toBe(403);
-        expect(createDebateMock).not.toHaveBeenCalled();
-    });
-
-    test('POST exige autenticación y no llama al servicio sin token', async () => {
-        const createDebateMock = jest.fn();
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(),
-            body: JSON.stringify({ title: 'Título', content: 'Contenido' })
-        });
-
-        expect(status).toBe(401);
-        expect(createDebateMock).not.toHaveBeenCalled();
-    });
-
-    test('POST devuelve 400 si los datos no son válidos', async () => {
-        const createDebateMock = jest.fn().mockRejectedValue(
-            new DebateValidationError('El título no puede estar vacío')
-        );
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status, body } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(ADMIN_TOKEN),
-            body: JSON.stringify({ title: '   ', content: 'Contenido' })
-        });
-
-        expect(status).toBe(400);
-        expect(body).toEqual({ message: 'El título no puede estar vacío' });
-    });
-
-    test('POST devuelve 500 ante un error inesperado', async () => {
-        const createDebateMock = jest.fn().mockRejectedValue(new Error('fallo interno'));
-        server = await startServer(createService({ createDebate: createDebateMock }));
-
-        const { status, body } = await request('/api/debates', {
-            method: 'POST',
-            headers: jsonHeaders(ADMIN_TOKEN),
-            body: JSON.stringify({ title: 'Título', content: 'Contenido' })
-        });
-
-        expect(status).toBe(500);
-        expect(body).toEqual({ message: 'No se pudo crear el debate' });
-    });
-
     test('GET permite leer el muro sin token y devuelve contadores', async () => {
         const debate = createDebate();
         const listDebates = jest.fn().mockResolvedValue({ debates: [debate], viewerId: null });
@@ -449,69 +306,21 @@ describe('Rutas del muro de debates', () => {
         expect(body).toEqual({ message: 'No se pudo registrar la reacción' });
     });
 
-    test('DELETE elimina un debate cuando el usuario es administrador', async () => {
-        const deleteDebate = jest.fn().mockResolvedValue({ _id: 'debate-1' });
-        server = await startServer(createService({ deleteDebate }));
+    test.each([
+        ['POST', '/api/debates'],
+        ['DELETE', '/api/debates/debate-1']
+    ])('%s %s ya no existe: los debates se gestionan desde el panel (D-59)', async (method, url) => {
+        const service = createService();
+        server = await startServer(service);
 
-        const { status, body } = await request('/api/debates/debate-1', {
-            method: 'DELETE',
-            headers: jsonHeaders(ADMIN_TOKEN)
+        const response = await fetch(`http://127.0.0.1:${server.address().port}${url}`, {
+            method,
+            headers: jsonHeaders(ADMIN_TOKEN),
+            ...(method === 'POST' ? { body: '{}' } : {})
         });
 
-        expect(status).toBe(200);
-        expect(body).toEqual({ deleted: true, _id: 'debate-1' });
-        expect(deleteDebate).toHaveBeenCalledWith({ id: 'debate-1' });
-    });
-
-    test('DELETE devuelve 403 si el usuario no es administrador', async () => {
-        const deleteDebate = jest.fn();
-        server = await startServer(createService({ deleteDebate }));
-
-        const { status } = await request('/api/debates/debate-1', {
-            method: 'DELETE',
-            headers: jsonHeaders(USER_TOKEN)
-        });
-
-        expect(status).toBe(403);
-        expect(deleteDebate).not.toHaveBeenCalled();
-    });
-
-    test('DELETE exige autenticación', async () => {
-        const deleteDebate = jest.fn();
-        server = await startServer(createService({ deleteDebate }));
-
-        const { status } = await request('/api/debates/debate-1', {
-            method: 'DELETE',
-            headers: jsonHeaders()
-        });
-
-        expect(status).toBe(401);
-        expect(deleteDebate).not.toHaveBeenCalled();
-    });
-
-    test('DELETE devuelve 404 si el debate no existe', async () => {
-        const deleteDebate = jest.fn().mockRejectedValue(new DebateNotFoundError());
-        server = await startServer(createService({ deleteDebate }));
-
-        const { status, body } = await request('/api/debates/debate-inexistente', {
-            method: 'DELETE',
-            headers: jsonHeaders(ADMIN_TOKEN)
-        });
-
-        expect(status).toBe(404);
-        expect(body).toEqual({ message: 'Debate no encontrado' });
-    });
-
-    test('DELETE devuelve 500 ante un error inesperado', async () => {
-        const deleteDebate = jest.fn().mockRejectedValue(new Error('fallo interno'));
-        server = await startServer(createService({ deleteDebate }));
-
-        const { status, body } = await request('/api/debates/debate-1', {
-            method: 'DELETE',
-            headers: jsonHeaders(ADMIN_TOKEN)
-        });
-
-        expect(status).toBe(500);
-        expect(body).toEqual({ message: 'No se pudo eliminar el debate' });
+        expect(response.status).toBe(404);
+        expect(service.createDebate).not.toHaveBeenCalled();
+        expect(service.deleteDebate).not.toHaveBeenCalled();
     });
 });

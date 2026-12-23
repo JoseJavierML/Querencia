@@ -103,9 +103,9 @@ test('una sesión ya caducada no impide salir', async () => {
     expect(await solicitarCierreSesion()).toBe(true);
 });
 
-test('el botón de una página sin cierre propio, como el panel, también cierra la sesión en el servidor', async () => {
+test.each(['muro', 'velo', 'archivo', 'admin'])('el botón de %s.html, que no tiene cierre propio, también cierra la sesión en el servidor', async (page) => {
     document.body.innerHTML = '<div data-auth-header></div>';
-    window.history.pushState({}, '', '/admin.html');
+    window.history.pushState({}, '', `/${page}.html`);
     renderHeader();
     document.getElementById('logoutBtn').click();
     await flush();

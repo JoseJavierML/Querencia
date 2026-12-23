@@ -85,11 +85,7 @@ const debateService = createDebateService({
     vinylRepository: VinylRepository
 });
 
-const debateRouter = createDebateRouter({
-    debateService,
-    authMiddleware,
-    adminMiddleware: isAdminMiddleware
-});
+const debateRouter = createDebateRouter({ debateService, authMiddleware });
 
 const veloService = createVeloService({
     veloRepository: VeloRepository,

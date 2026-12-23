@@ -1486,8 +1486,6 @@ const observeDeck = () => {
 };
 
 const initArchivoPage = () => {
-    window.ejecutarLogout = () => api.logout();
-
     genreFilters.addEventListener('click', (event) => {
         const chip = event.target instanceof Element ? event.target.closest('.genre-chip') : null;
         if (!chip || chip.dataset.genre === state.genre) return;

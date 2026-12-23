@@ -336,7 +336,7 @@ describe('Servicio de debates', () => {
             debateRepository.updateById.mockImplementation(async (id, updates) => ({ _id: id, ...updates }));
         });
 
-        test('crear sin estado, como hace El Muro, no guarda ni estado ni fecha', async () => {
+        test('crear sin estado, como la carga por script, no guarda ni estado ni fecha', async () => {
             await service.createDebate({ email: 'admin@querencia.es', title: 'Título', content: 'Contenido' });
 
             const [data] = debateRepository.create.mock.calls[0];

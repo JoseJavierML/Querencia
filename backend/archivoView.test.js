@@ -8,8 +8,7 @@ jest.mock('./frontend/js/api.js', () => ({
     api: {
         listarCatalogoArchivo: jest.fn(),
         buscarArchivo: jest.fn(),
-        obtenerDiscoArchivo: jest.fn(),
-        logout: jest.fn()
+        obtenerDiscoArchivo: jest.fn()
     }
 }));
 
