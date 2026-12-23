@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sin conexión. | Querencia.</title>
+    <meta name="theme-color" content="#060608">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Querencia.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <!-- Sin scripts ni recursos externos: tiene que verse bien cuando no hay red. -->
+    <style>
+        :root {
+            --bg-base: #060608;
+            --text-main: #f4f4f5;
+            --text-muted: #8b8f9e;
+            --gold-light: #eaddb3;
+            --gold-dark: #b89345;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 2rem 1.5rem;
+            background: radial-gradient(ellipse 120% 45% at 50% 105%, rgba(75, 12, 12, 0.55), transparent 70%), var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Lora', Georgia, serif;
+            text-align: center;
+        }
+
+        .brand {
+            display: block;
+            margin-bottom: 3rem;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.8rem;
+            font-style: italic;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--gold-light);
+            text-shadow: 0 0 20px rgba(234, 221, 179, 0.2);
+        }
+
+        h1 {
+            margin-bottom: 1rem;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2rem, 8vw, 2.8rem);
+            font-weight: 400;
+        }
+
+        p {
+            max-width: 32rem;
+            margin: 0 auto 2.2rem;
+            line-height: 1.7;
+            color: var(--text-muted);
+        }
+
+        .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; }
+
+        .actions a {
+            padding: 0.7rem 1.6rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 30px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            text-decoration: none;
+        }
+
+        .actions a.primary {
+            border-color: rgba(184, 147, 69, 0.45);
+            background: rgba(184, 147, 69, 0.12);
+            color: var(--gold-light);
+        }
+
+        .actions a:hover, .actions a:focus-visible { border-color: var(--gold-light); color: var(--gold-light); outline: none; }
+    </style>
+</head>
+<body>
+    <main>
+        <span class="brand">Querencia.</span>
+        <h1>Sin conexión.</h1>
+        <p>Esta página necesita internet. Mientras tanto puedes escribir en El Diario: tus ecos se guardan en este dispositivo y se envían cuando vuelva la red.</p>
+        <div class="actions">
+            <a class="primary" href="/diario.html">Abrir El Diario</a>
+            <!-- Un enlace vacío recarga la dirección que se intentaba abrir. -->
+            <a href="">Reintentar</a>
+        </div>
+    </main>
+</body>
+</html>

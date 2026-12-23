@@ -27,6 +27,11 @@ const diaryEntrySchema = new mongoose.Schema(
             default: null,
             index: true
         },
+        // Lo genera el navegador para cada eco. Permite repetir un envío sin duplicarlo.
+        clientRequestId: {
+            type: String,
+            immutable: true
+        },
         createdAt: {
             type: Date,
             default: Date.now,
@@ -36,13 +41,25 @@ const diaryEntrySchema = new mongoose.Schema(
     { versionKey: false }
 );
 
+// Parcial: los ecos anteriores no tienen identificador y no deben chocar entre sí.
+diaryEntrySchema.index(
+    { userId: 1, clientRequestId: 1 },
+    { unique: true, partialFilterExpression: { clientRequestId: { $type: 'string' } } }
+);
+
 const DiaryEntry = mongoose.models.DiaryEntry || mongoose.model('DiaryEntry', diaryEntrySchema);
 
 const DiaryRepository = {
-    create: async ({ text, title = '', userId, vinylId = null }) => {
-        const entry = new DiaryEntry({ text, title, userId, vinylId });
+    create: async ({ text, title = '', userId, vinylId = null, clientRequestId, createdAt }) => {
+        const entry = new DiaryEntry({ text, title, userId, vinylId, clientRequestId, createdAt });
         await entry.save();
         return entry;
+    },
+
+    findByClientRequestId: async (userId, clientRequestId) => {
+        return DiaryEntry.findOne({ userId, clientRequestId })
+            .populate('vinylId', VINYL_POPULATE_FIELDS)
+            .lean();
     },
 
     findByUserId: async (userId) => {

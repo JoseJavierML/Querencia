@@ -5,6 +5,8 @@ const {
 
 const DEFAULT_MAX_TEXT_LENGTH = 5000;
 const MAX_TITLE_LENGTH = 50;
+const CLIENT_REQUEST_ID = /^[A-Za-z0-9-]{16,64}$/;
+const DUPLICATE_KEY = 11000;
 
 class DiaryValidationError extends Error {
     constructor(message) {
@@ -33,6 +35,28 @@ const normalizeVinylId = (vinylId, vinylRepository) => normalizeVinylIdShared(
     DiaryValidationError
 );
 
+const normalizeClientRequestId = (value) => {
+    if (value === undefined || value === null) {
+        return undefined;
+    }
+    if (typeof value !== 'string' || !CLIENT_REQUEST_ID.test(value)) {
+        throw new DiaryValidationError('El identificador del envío no es válido');
+    }
+    return value;
+};
+
+/** Momento en que se escribió un eco sin conexión. Un reloj adelantado no puede fecharlo en el futuro. */
+const normalizeWrittenAt = (value) => {
+    if (value === undefined || value === null) {
+        return undefined;
+    }
+    const time = typeof value === 'string' ? Date.parse(value) : NaN;
+    if (Number.isNaN(time)) {
+        throw new DiaryValidationError('La fecha del eco no es válida');
+    }
+    return new Date(Math.min(time, Date.now()));
+};
+
 const createDiaryService = ({
     diaryRepository,
     userRepository,
@@ -57,7 +81,17 @@ const createDiaryService = ({
         DiaryUserNotFoundError
     );
 
-    const createEntry = async ({ email, text, title, vinylId } = {}) => {
+    /** Eco ya guardado con ese identificador, marcado para que el router no lo dé por nuevo. */
+    const findRepeated = async (userId, clientRequestId) => {
+        const entry = await diaryRepository.findByClientRequestId(userId, clientRequestId);
+        return entry ? { ...entry, repeated: true } : null;
+    };
+
+    /**
+     * Con `clientRequestId`, repetir la petición devuelve el eco ya guardado en lugar de crear otro.
+     * `writtenAt` conserva la fecha de un eco escrito sin conexión.
+     */
+    const createEntry = async ({ email, text, title, vinylId, clientRequestId, writtenAt } = {}) => {
         if (typeof text !== 'string') {
             throw new DiaryValidationError('El texto es obligatorio');
         }
@@ -78,14 +112,36 @@ const createDiaryService = ({
             throw new DiaryValidationError(`El título no puede superar los ${MAX_TITLE_LENGTH} caracteres`);
         }
 
-        const normalizedVinylId = await normalizeVinylId(vinylId, vinylRepository);
+        const requestId = normalizeClientRequestId(clientRequestId);
+        const createdAt = normalizeWrittenAt(writtenAt);
         const userId = await resolveUserId(email);
-        const entry = await diaryRepository.create({
-            text: normalizedText,
-            title: normalizedTitle,
-            userId,
-            ...(normalizedVinylId ? { vinylId: normalizedVinylId } : {})
-        });
+        // Antes que el vinilo: si ya se guardó, da igual que después se haya borrado el disco.
+        const repeated = requestId ? await findRepeated(userId, requestId) : null;
+        if (repeated) {
+            return repeated;
+        }
+
+        const normalizedVinylId = await normalizeVinylId(vinylId, vinylRepository);
+        let entry;
+        try {
+            entry = await diaryRepository.create({
+                text: normalizedText,
+                title: normalizedTitle,
+                userId,
+                ...(normalizedVinylId ? { vinylId: normalizedVinylId } : {}),
+                ...(requestId ? { clientRequestId: requestId } : {}),
+                ...(createdAt ? { createdAt } : {})
+            });
+        } catch (error) {
+            // Dos envíos a la vez: el índice único deja pasar uno y el otro devuelve ese mismo eco.
+            const saved = requestId && error.code === DUPLICATE_KEY
+                ? await findRepeated(userId, requestId)
+                : null;
+            if (saved) {
+                return saved;
+            }
+            throw error;
+        }
 
         if (normalizedVinylId && vinylRepository && entry) {
             const vinyl = await vinylRepository.findById(normalizedVinylId);

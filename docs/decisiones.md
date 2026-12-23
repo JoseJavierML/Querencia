@@ -594,3 +594,49 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - GitHub desactiva las tareas programadas de un repositorio público tras 60 días sin actividad. Se vuelven a activar desde la pestaña Actions.
 
 **Estado:** vigente desde el Sprint 4 (PR [#93](https://github.com/JoseJavierML/Querencia/pull/93)). Primera revisión, el 23/12/2026 y en solo lectura: los 151 vídeos y las 150 portadas de producción responden, y quedan por revisar los tres discos ya conocidos. Cubierto por `linkChecker.test.js`, `linkAuditService.test.js`, `linkAuditModel.test.js`, `operationsService.test.js`, `operationsRouter.test.js`, `vigilarEnlaces.test.js`, `loginAttemptModel.test.js`, `sessionPersistence.test.js` y `adminContent.test.js`.
+
+## D-57 — Aplicación instalable y El Diario sin conexión
+
+**Qué se decidió:** Querencia se puede instalar como aplicación y sus vistas se abren sin red. En El Diario se puede seguir escribiendo: los ecos se guardan en el dispositivo y se envían, una sola vez, cuando vuelve la conexión.
+
+**Por qué:** El Diario es para escribir en el momento, y ese momento puede ser un metro o un avión. Antes, un fallo de red al guardar dejaba el texto solo en la pantalla y se perdía al cerrar la pestaña.
+
+**Service Worker:**
+
+- **La red va siempre primero.** La copia guardada solo se usa si la red falla. Así un despliegue se ve al momento, y dos seguidos no dejan a nadie en una versión antigua.
+- **Solo guarda el esqueleto:** páginas, estilos, scripts e iconos. No interviene en `/api/`, en los envíos ni en otros dominios, así que ninguna respuesta con datos de una cuenta llega a la caché.
+- **El panel no se guarda.** `admin.html` necesita el servidor para todo. Sin red se enseña `offline.html`.
+- **La versión sale del contenido** de los archivos y la calcula el servidor. No hay que acordarse de subir un número en cada despliegue. Al activarse una versión se borran las cachés de las anteriores.
+- **La página pide la versión nueva en cada visita.** Chromium aplaza esa búsqueda mientras el Service Worker sigue en marcha. En la prueba no la había hecho después de 20 segundos.
+
+**ETag por contenido:** App Engine publica todos los archivos con fecha de 1980, y el ETag de Express se calcula con la fecha y el tamaño. Un cambio que ocupara lo mismo daba el mismo ETag, y el navegador podía quedarse con el archivo anterior. Ahora el ETag es un hash del contenido y no se envía la fecha.
+
+**Sincronización:**
+
+- **Primero en el dispositivo y después al servidor.** Cada eco lleva un `clientRequestId` aleatorio. Un índice único por usuario impide guardar dos veces el mismo, aunque lleguen dos envíos a la vez. El repetido recibe `200` con el eco que ya existe.
+- **Fecha de escritura.** Un eco enviado más tarde manda también `writtenAt`, para que conserve el momento en que se escribió. Si es futura, vale la hora del servidor.
+- **Qué se conserva.** Un corte, un `401`, un `429` o un error del servidor dejan el eco en la cola. Si el servidor lo rechaza por su contenido, vuelve al editor o se señala en la lista con el motivo.
+- **Sesión caducada.** El Diario ya no salta a la pantalla de acceso. Avisa y ofrece volver a entrar, y lo escrito sigue en pantalla y en el dispositivo.
+
+**Equipos compartidos:** cerrar sesión borra la cola y los borradores de todas las cuentas de ese navegador. Si queda algo sin enviar, antes pide confirmación. Además, cada cuenta solo ve lo suyo.
+
+**Cierre de sesión del panel:** el botón de `admin.html` borraba el token del navegador, pero no cerraba la sesión en el servidor. Ahora todas las vistas usan la misma función.
+
+**CSP:** el proyecto no envía ninguna, así que no hay nada que bloquee el registro. Si se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`.
+
+**Alternativas descartadas:**
+
+- **Servir primero lo guardado:** es más rápido, pero tras un despliegue enseña una vez la versión antigua.
+- **Guardar también los ecos ya enviados:** permitiría leerlos sin red, a cambio de dejar el diario completo en el dispositivo.
+- **Background Sync:** enviaría con la pestaña cerrada, pero solo existe en Chromium y necesitaría el token dentro del Service Worker.
+- **Workbox:** otra dependencia para algo que ocupa menos de 60 líneas.
+
+**Limitaciones:**
+
+- Sin red solo se ven los ecos pendientes. El Muro, El Velo y El Archivo se abren, pero su contenido necesita conexión.
+- Los ecos pendientes se envían al abrir El Diario con conexión, no con la aplicación cerrada.
+- Lo guardado en el dispositivo no está cifrado. Si la sesión caduca y nadie la cierra, sigue ahí.
+- Cerrar sesión sin red borra lo local, pero no puede avisar al servidor. Esa sesión vence sola a los 7 días como máximo (D-45).
+- Las tipografías vienen de Google Fonts. Sin red dependen de la caché del navegador y, si no están, se usa una letra del sistema.
+
+**Estado:** vigente desde el Sprint 4 (PR [#94](https://github.com/JoseJavierML/Querencia/pull/94)). Cubierto por `frontendAssets.test.js`, `diaryOutbox.test.js`, `diarySync.test.js`, `logoutFrontend.test.js`, `diarioFrontend.test.js`, `diaryService.test.js`, `diaryRouter.test.js`, `diaryModel.test.js`, `cmsPersistence.test.js` y `verificarDespliegue.test.js`.

@@ -232,3 +232,35 @@ describe('El calendario de El Velo', () => {
         expect((await request('DELETE', `/admin/velo/calendario/${YEAR}-05-01`)).body.code).toBe('TRACK_HEARD');
     });
 });
+
+describe('El Diario sin conexión', () => {
+    const send = (body, token = adminToken) => request('POST', '/diario', { token, body });
+
+    test('de diez envíos simultáneos del mismo eco solo se guarda uno', async () => {
+        const eco = { text: 'Escrito sin red', clientRequestId: crypto.randomUUID(), writtenAt: '2026-12-20T08:30:00.000Z' };
+        const responses = await Promise.all(Array.from({ length: 10 }, () => send(eco)));
+
+        expect(responses.map(({ status }) => status).sort()).toEqual([...Array(9).fill(200), 201]);
+        expect(new Set(responses.map(({ body }) => body._id)).size).toBe(1);
+        expect(responses[0].body.createdAt).toBe(eco.writtenAt);
+        expect(await DiaryEntry.countDocuments({ clientRequestId: eco.clientRequestId })).toBe(1);
+    });
+
+    test('el mismo identificador en dos cuentas son dos ecos, y ninguna ve el de la otra', async () => {
+        const clientRequestId = crypto.randomUUID();
+        const listener = await User.findOne({ email: LISTENER });
+        try {
+            const mine = await send({ text: 'De dirección', clientRequestId });
+            const theirs = await send({ text: 'Del oyente', clientRequestId }, listenerToken);
+
+            expect([mine.status, theirs.status, theirs.body.text]).toEqual([201, 201, 'Del oyente']);
+        } finally {
+            await DiaryEntry.deleteMany({ userId: listener._id });
+        }
+    });
+
+    test('sin identificador se guardan todos, como hasta ahora', async () => {
+        const responses = await Promise.all([send({ text: 'Igual' }), send({ text: 'Igual' })]);
+        expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+    });
+});

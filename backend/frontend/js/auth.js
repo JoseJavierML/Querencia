@@ -1,4 +1,5 @@
 import { ApiError } from './apiError.js';
+import { diaryOutbox } from './diaryOutbox.js';
 
 const TOKEN_KEYS = ['token', 'querencia_token'];
 
@@ -53,6 +54,36 @@ export function cerrarSesion() {
     localStorage.removeItem('querencia_token');
     localStorage.removeItem('querencia_user');
     window.location.href = 'index.html';
+}
+
+const contar = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
+
+/**
+ * Cierre de sesión que pide el usuario. Borra también lo que El Diario tenga guardado en este
+ * dispositivo, y antes avisa si algo no se ha enviado. Devuelve `false` si prefiere no salir.
+ */
+export async function solicitarCierreSesion() {
+    // Sin IndexedDB no hay nada guardado que perder.
+    const { pending, drafts } = await diaryOutbox.count().catch(() => ({ pending: 0, drafts: 0 }));
+    if (pending + drafts > 0) {
+        const sinEnviar = [
+            pending > 0 ? contar(pending, 'eco sin sincronizar', 'ecos sin sincronizar') : '',
+            drafts > 0 ? contar(drafts, 'borrador sin guardar', 'borradores sin guardar') : ''
+        ].filter(Boolean).join(' y ');
+        const seguir = window.confirm(
+            `En este dispositivo hay ${sinEnviar} en El Diario. Si cierras sesión se borrarán. ¿Cerrar sesión de todos modos?`
+        );
+        if (!seguir) return false;
+    }
+
+    try {
+        await fetchAutenticado('/api/logout', { method: 'POST', skipAuthRedirect: true });
+    } catch (error) {
+        console.warn('No se pudo cerrar la sesión en el servidor. Se cierra en este dispositivo:', error);
+    }
+    await diaryOutbox.clear().catch(() => {});
+    cerrarSesion();
+    return true;
 }
 
 export async function fetchAutenticado(url, options = {}) {
@@ -133,7 +164,7 @@ export function renderHeader() {
             if (window.ejecutarLogout) {
                 window.ejecutarLogout();
             } else {
-                cerrarSesion();
+                solicitarCierreSesion();
             }
         });
     }

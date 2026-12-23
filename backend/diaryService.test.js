@@ -224,3 +224,62 @@ describe('Servicio del diario', () => {
         expect(diaryRepository.deleteByIdForUser).not.toHaveBeenCalled();
     });
 });
+
+describe('Envíos repetidos', () => {
+    const REQUEST_ID = '3f0c2f0e-6f0a-4c55-9f43-0b9d6f1f2a11';
+    const SAVED = { _id: 'eco-1', text: 'Escrito en el tren', userId: 'usuario-1', clientRequestId: REQUEST_ID };
+    let diaryRepository;
+    let vinylRepository;
+    let service;
+
+    beforeEach(() => {
+        diaryRepository = { create: jest.fn(async (entry) => ({ _id: 'eco-1', ...entry })), findByClientRequestId: jest.fn(async () => null) };
+        vinylRepository = { findById: jest.fn(async () => null) };
+        service = createDiaryService({ diaryRepository, vinylRepository, userRepository: { findByEmail: async () => ({ _id: 'usuario-1' }) } });
+    });
+
+    const create = (overrides) => service.createEntry({ email: 'ana@uclm.es', text: 'Escrito en el tren', clientRequestId: REQUEST_ID, ...overrides });
+
+    test('la primera vez guarda el eco con su identificador', async () => {
+        expect((await create()).repeated).toBeUndefined();
+        expect(diaryRepository.create).toHaveBeenCalledWith({ text: 'Escrito en el tren', title: '', userId: 'usuario-1', clientRequestId: REQUEST_ID });
+    });
+
+    test('si ya estaba guardado devuelve ese eco, aunque su disco ya no exista', async () => {
+        diaryRepository.findByClientRequestId.mockResolvedValue(SAVED);
+
+        expect(await create({ vinylId: '64b000000000000000000001' })).toEqual({ ...SAVED, repeated: true });
+        expect(diaryRepository.findByClientRequestId).toHaveBeenCalledWith('usuario-1', REQUEST_ID);
+        expect(diaryRepository.create).not.toHaveBeenCalled();
+    });
+
+    test('si dos envíos llegan a la vez, el que pierde devuelve el eco del otro', async () => {
+        diaryRepository.create.mockRejectedValue(Object.assign(new Error('E11000'), { code: 11000 }));
+        diaryRepository.findByClientRequestId.mockResolvedValueOnce(null).mockResolvedValueOnce(SAVED);
+
+        expect(await create()).toEqual({ ...SAVED, repeated: true });
+    });
+
+    test('cualquier otro fallo al guardar no se disfraza de repetición', async () => {
+        diaryRepository.create.mockRejectedValue(new Error('Sin conexión'));
+        await expect(create()).rejects.toThrow('Sin conexión');
+        expect(diaryRepository.findByClientRequestId).toHaveBeenCalledTimes(1);
+    });
+
+    test.each(['', 'corto', 'x'.repeat(65), 'con espacios y más de 16', 42, { $ne: null }])('rechaza el identificador %j', async (clientRequestId) => {
+        await expect(create({ clientRequestId })).rejects.toBeInstanceOf(DiaryValidationError);
+        expect(diaryRepository.create).not.toHaveBeenCalled();
+    });
+
+    test('conserva la fecha en que se escribió, pero nunca una futura', async () => {
+        await create({ writtenAt: '2026-12-20T08:30:00.000Z' });
+        expect(diaryRepository.create.mock.calls[0][0].createdAt).toEqual(new Date('2026-12-20T08:30:00.000Z'));
+
+        await create({ writtenAt: '2999-01-01T00:00:00.000Z' });
+        expect(diaryRepository.create.mock.calls[1][0].createdAt.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
+    test.each(['ayer', 5, {}])('rechaza la fecha %j', async (writtenAt) => {
+        await expect(create({ writtenAt })).rejects.toBeInstanceOf(DiaryValidationError);
+    });
+});

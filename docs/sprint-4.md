@@ -2,14 +2,14 @@
 type: Sprint
 title: Sprint 4
 description: Seguridad del acceso, sesiones persistentes, limpieza y verificación automática del despliegue.
-timestamp: 2026-12-22
+timestamp: 2026-12-23
 ---
 
 # Sprint 4
 
 ## Estado general
 
-El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo y la gestión de contenidos y la salud operativa desde el panel. Faltan la revisión manual en producción y el cierre.
+El sprint está en curso. Los siete cambios previstos están hechos, junto con la ampliación de El Archivo, la revisión de títulos y nombres de vista, la retirada del correo del autor en la API de El Muro, el contenido nuevo de El Muro y El Velo, la gestión de contenidos y la salud operativa desde el panel, y la aplicación instalable con El Diario sin conexión. Faltan la revisión manual en producción y el cierre.
 
 Empezó reforzando la aplicación que ya había y después amplió el panel de administración. Parte del cierre del Sprint 3, con 28 suites y 392 tests después de fusionar el [#75](https://github.com/JoseJavierML/Querencia/pull/75), que evita que El Velo guarde una reflexión en la pista del día siguiente (Issue #60).
 
@@ -30,6 +30,7 @@ Empezó reforzando la aplicación que ya había y después amplió el panel de a
 | 11 | [#90](https://github.com/JoseJavierML/Querencia/pull/90) | 9 debates nuevos para El Muro y una pista diaria para El Velo hasta el 15/01/2027, cargados en producción (D-54) | 38 / 550 |
 | 12 | [#92](https://github.com/JoseJavierML/Querencia/pull/92) | Discos de El Archivo, calendario de El Velo y debates de El Muro desde el panel (D-55) | 45 / 761 |
 | 13 | [#93](https://github.com/JoseJavierML/Querencia/pull/93) | Salud operativa en el panel y revisión semanal de vídeos y portadas (D-56) | 51 / 849 |
+| 14 | [#94](https://github.com/JoseJavierML/Querencia/pull/94) | Aplicación instalable y El Diario sin conexión, con sincronización sin duplicados (D-57) | 55 / 944 |
 
 ## Decisiones
 
@@ -47,6 +48,7 @@ Están explicadas en [decisiones.md](decisiones.md):
 - **D-54:** 9 debates nuevos en El Muro y una pista diaria en El Velo del 22/12/2026 al 15/01/2027.
 - **D-55:** los discos, el calendario de El Velo y los debates se gestionan desde el panel, sin scripts.
 - **D-56:** el panel enseña sesiones, límites de acceso y contenido, y revisa los vídeos y las portadas. Una tarea semanal revisa el catálogo del repositorio.
+- **D-57:** la aplicación se instala y se abre sin red. Los ecos escritos sin conexión se guardan en el dispositivo y se envían una sola vez. Las respuestas de la API nunca se guardan en la caché.
 
 ## Protección de `main`
 
@@ -58,10 +60,11 @@ Después de desplegar, el job «Verificación del Despliegue» comprueba la apli
 
 1. `GET /api/health` devuelve el commit que se acaba de desplegar y confirma que MongoDB responde.
 2. Las seis páginas y todos sus scripts, módulos y estilos responden `200`.
-3. Las rutas privadas responden `401` sin sesión.
-4. El Muro responde `200` con una lista JSON.
-5. Una ruta inexistente responde `404`.
-6. CORS admite el origen propio y rechaza uno ajeno.
+3. El Service Worker y el manifest llegan con sus cabeceras, y no falta ningún archivo de los que se guardan para usar la aplicación sin conexión.
+4. Las rutas privadas responden `401` sin sesión.
+5. El Muro responde `200` con una lista JSON.
+6. Una ruta inexistente responde `404`.
+7. CORS admite el origen propio y rechaza uno ajeno.
 
 **Si algo falla, el workflow queda en rojo, pero no hay vuelta atrás automática.** La versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine. El detalle está en [procesos.md](procesos.md#despliegue-continuo).
 
@@ -78,6 +81,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - [ ] Repetir lo básico en un móvil, incluida la navegación en una línea.
 - [ ] Abrir el panel con una cuenta de administrador y corregir los tres discos pendientes: «Lágrimas Negras» (tiene el vídeo de otra canción), «La Marca» y «El primer rayo de luz (Tangos)».
 - [ ] Programar un debate y comprobar que aparece en El Muro a su hora.
+- [ ] Instalar la aplicación en un móvil, escribir un eco en modo avión y comprobar que llega una sola vez al recuperar la conexión.
 - [ ] En Salud, lanzar la primera revisión de enlaces y comprobar los recuentos.
 
 ## Riesgos y limitaciones
@@ -86,6 +90,7 @@ La verificación automática no inicia sesión, no recibe correos y no pasa por 
 - Quien comparta una red que ya llegó al límite de altas tiene que esperar o entrar con Google.
 - Si la verificación falla, los usuarios siguen viendo la versión desplegada mientras se corrige (D-49).
 - La tarea semanal solo revisa los 120 discos del repositorio. Los otros 31 y los cambios hechos desde el panel se revisan pulsando «Revisar ahora» (D-56).
+- Los ecos sin enviar se guardan sin cifrar en el dispositivo hasta que se sincronizan o se cierra sesión (D-57).
 
 ## Trabajo abierto
 
