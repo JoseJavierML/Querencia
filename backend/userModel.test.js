@@ -102,6 +102,18 @@ describe('Gestión de Usuarios (Persistencia en MongoDB con Bcrypt)', () => {
         ).rejects.toThrow('Credenciales incorrectas');
     });
 
+    test('6b. Sin la contraseña correcta no se sabe si la cuenta existe ni si está pendiente', async () => {
+        await UserModel.create('pendiente@correo.com', 'secreto123', 'tokenPendiente');
+        const compare = jest.spyOn(bcrypt, 'compare');
+
+        await expect(UserModel.login('pendiente@correo.com', 'claveFalsa')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+        await expect(UserModel.login('nadie@correo.com', 'claveFalsa')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+
+        // También se compara una contraseña si la cuenta no existe, para tardar lo mismo.
+        expect(compare).toHaveBeenCalledTimes(2);
+        compare.mockRestore();
+    });
+
     test('7. Una cuenta creada con Google recibe una contraseña aleatoria de 32 bytes', async () => {
         const hash = jest.spyOn(bcrypt, 'hash');
 
@@ -122,5 +134,15 @@ describe('Gestión de Usuarios (Persistencia en MongoDB con Bcrypt)', () => {
 
         expect(String(second._id)).toBe(String(first._id));
         expect(second.password).toBe(first.password);
+    });
+
+    test('9. Entrar con Google en una cuenta pendiente la activa y anula la contraseña del registro', async () => {
+        await UserModel.create('ajena@correo.com', 'puesta-por-otro', 'tokenAjeno');
+
+        const user = await UserModel.loginConGoogle('ajena@correo.com');
+
+        expect(user.status).toBe('activo');
+        await expect(UserModel.login('ajena@correo.com', 'puesta-por-otro')).rejects.toThrow('Credenciales incorrectas');
+        await expect(UserModel.verifyUser('tokenAjeno')).rejects.toThrow('Token inválido');
     });
 });

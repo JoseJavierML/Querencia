@@ -5,6 +5,16 @@ const bcrypt = require('bcrypt');
 const SALT_ROUNDS = 10;
 const USER_PUBLIC_FIELDS = 'email role status createdAt';
 
+// Son 64 caracteres, por debajo de los 72 bytes que admite bcrypt. Nadie llega a conocerla.
+const hashRandomPassword = () => bcrypt.hash(crypto.randomBytes(32).toString('hex'), SALT_ROUNDS);
+
+// Se compara con ella cuando la cuenta no existe, para que la respuesta tarde lo mismo.
+let unknownAccountHash;
+const getUnknownAccountHash = () => {
+    unknownAccountHash ??= hashRandomPassword();
+    return unknownAccountHash;
+};
+
 const createCodedError = (message, code) => {
     const error = new Error(message);
     error.code = code;
@@ -63,17 +73,19 @@ const UserModel = {
         let user = await User.findOne({ email });
         
         if (!user) {
-            // Nadie llega a conocerla: la cuenta entra con Google. Son 64 caracteres, por debajo
-            // de los 72 bytes que admite bcrypt.
-            const randomPassword = crypto.randomBytes(32).toString('hex');
-            const hashedPassword = await bcrypt.hash(randomPassword, SALT_ROUNDS);
-
             user = new User({ 
                 email, 
-                password: hashedPassword, 
+                password: await hashRandomPassword(),
                 role: 'usuario', 
                 status: 'activo'
             });
+            await user.save();
+        } else if (user.status === 'pendiente') {
+            // Google confirma de quién es el correo, pero no quién eligió la contraseña al
+            // registrarse: pudo ser otra persona. Se activa la cuenta y esa contraseña deja de valer.
+            user.password = await hashRandomPassword();
+            user.status = 'activo';
+            user.verificationToken = undefined;
             await user.save();
         }
         return user;
@@ -102,20 +114,17 @@ const UserModel = {
 
     login: async (email, plainPassword) => {
         const user = await User.findOne({ email });
-        if (!user) {
+        const isMatch = await bcrypt.compare(plainPassword, user ? user.password : await getUnknownAccountHash());
+        if (!user || !isMatch) {
             throw createCodedError('Credenciales incorrectas', 'INVALID_CREDENTIALS');
         }
 
+        // Después de la contraseña: solo quien la sabe se entera de que la cuenta existe.
         if (user.status === 'pendiente') {
             throw createCodedError(
                 'Debes verificar tu correo antes de entrar. Revisa tu bandeja de entrada.',
                 'EMAIL_NOT_VERIFIED'
             );
-        }
-
-        const isMatch = await bcrypt.compare(plainPassword, user.password);
-        if (!isMatch) {
-            throw createCodedError('Credenciales incorrectas', 'INVALID_CREDENTIALS');
         }
 
         return user;

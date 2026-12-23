@@ -42,6 +42,9 @@ const { createRelacionadosRouter } = require('./relacionadosRouter');
 const { createAdminRouter } = require('./adminRouter');
 const { createHealthRouter } = require('./healthRouter');
 const { createFrontendAssets } = require('./frontendAssets');
+const { createSecurityHeaders, sendInlineScript } = require('./securityHeaders');
+const { redactUrl } = require('./redactUrl');
+const { findPasswordProblem } = require('./validation');
 const { DEFAULT_HTTP_TIMEOUT_MS } = require('./archivoConstants');
 const { createHttpJsonClient } = require('./httpJsonClient');
 const { createItunesClient } = require('./itunesClient');
@@ -60,6 +63,7 @@ const { createPushRouter } = require('./pushRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const FRONTEND_ROOT = path.join(__dirname, 'frontend');
 const PUBLIC_URL = process.env.BACKEND_URL || `http://localhost:${PORT}`;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const googleOAuthConfigured = Boolean(
@@ -200,6 +204,9 @@ if (isAppEngine()) {
     app.set('trust proxy', 2);
 }
 
+app.disable('x-powered-by');
+app.use(createSecurityHeaders({ root: FRONTEND_ROOT }));
+
 // La web y la API comparten origen, así que el navegador no necesita permisos CORS para usarla.
 // Solo se concede el origen propio: BACKEND_URL en producción y localhost en local.
 app.use(cors({
@@ -207,8 +214,9 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
-app.use(createFrontendAssets({ root: path.join(__dirname, 'frontend') }).router);
+app.use(createFrontendAssets({ root: FRONTEND_ROOT }).router);
 
+morgan.token('url', (req) => redactUrl(req.originalUrl || req.url));
 app.use(morgan('dev', {
     stream: { write: message => logger.info(message.trim()) }
 }));
@@ -268,13 +276,11 @@ app.get('/api/auth/google/callback',
         const emailLiteral = serializeForInlineScript(req.user.email);
         const roleLiteral = serializeForInlineScript(req.user.role);
 
-        res.send(`
-            <script>
-                localStorage.setItem('token', ${tokenLiteral});
-                localStorage.setItem('querencia_token', ${tokenLiteral});
-                localStorage.setItem('querencia_user', JSON.stringify({ email: ${emailLiteral}, role: ${roleLiteral} }));
-                window.location.href = '/muro.html';
-            </script>
+        sendInlineScript(res, `
+            localStorage.setItem('token', ${tokenLiteral});
+            localStorage.setItem('querencia_token', ${tokenLiteral});
+            localStorage.setItem('querencia_user', JSON.stringify({ email: ${emailLiteral}, role: ${roleLiteral} }));
+            window.location.href = '/muro.html';
         `);
     }
 );
@@ -289,6 +295,11 @@ app.post('/api/registro', async (req, res) => {
     const normalizedEmail = email.trim();
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
         return res.status(400).json({ message: 'El correo no tiene un formato válido' });
+    }
+
+    const passwordProblem = findPasswordProblem(password);
+    if (passwordProblem) {
+        return res.status(400).json({ message: passwordProblem });
     }
 
     let signup;
@@ -309,11 +320,11 @@ app.post('/api/registro', async (req, res) => {
         try {
             await sendVerificationEmail(normalizedEmail, verificationToken);
         } catch (emailError) {
-            logger.error(`No se pudo enviar el correo de verificación a ${normalizedEmail}: ${emailError.message}`);
+            logger.error(`No se pudo enviar el correo de verificación: ${emailError.message}`);
             try {
                 await userModel.delete(normalizedEmail);
             } catch (cleanupError) {
-                logger.error(`No se pudo revertir el registro de ${normalizedEmail}: ${cleanupError.message}`);
+                logger.error(`No se pudo revertir un registro: ${cleanupError.message}`);
             }
             await signup.discard().catch(() => {});
             return res.status(503).json({
@@ -333,7 +344,7 @@ app.post('/api/registro', async (req, res) => {
             return res.status(409).json({ message: error.message });
         }
 
-        logger.error(`Error al registrar el usuario ${normalizedEmail}: ${error.stack || error.message}`);
+        logger.error(`Error al registrar un usuario: ${error.stack || error.message}`);
         return res.status(500).json({ message: 'No se pudo completar el registro. Inténtalo de nuevo.' });
     }
 });
@@ -341,11 +352,9 @@ app.post('/api/registro', async (req, res) => {
 app.get('/api/auth/verify/:token', async (req, res) => {
     try {
         await userModel.verifyUser(req.params.token);
-        res.send(`
-            <script>
-                alert('¡Cuenta verificada con éxito en el tablao! Ya puedes iniciar sesión.');
-                window.location.href = '/index.html';
-            </script>
+        sendInlineScript(res, `
+            alert('¡Cuenta verificada con éxito en el tablao! Ya puedes iniciar sesión.');
+            window.location.href = '/index.html';
         `);
     } catch (error) {
         res.status(400).send(
@@ -432,7 +441,7 @@ app.use((error, req, res, next) => {
     const message = error instanceof HttpError
         ? error.message
         : (isClientError ? 'La petición no es válida' : 'Error interno del servidor');
-    logger.error(`${req.method} ${req.originalUrl}: ${error.stack || error.message}`);
+    logger.error(`${req.method} ${redactUrl(req.originalUrl)}: ${error.stack || error.message}`);
 
     if (req.path.startsWith('/api/')) {
         return res.status(status).json({ message });

@@ -1,5 +1,20 @@
 const { OBJECT_ID_PATTERN } = require('./archivoConstants');
 
+const PASSWORD_MIN_LENGTH = 8;
+// bcrypt no lee más allá de 72 bytes: dos contraseñas que solo cambian después serían la misma.
+const PASSWORD_MAX_BYTES = 72;
+
+/** Motivo por el que una contraseña nueva no sirve, o `null` si es válida. */
+const findPasswordProblem = (password) => {
+    if ([...password].length < PASSWORD_MIN_LENGTH) {
+        return `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`;
+    }
+    if (Buffer.byteLength(password) > PASSWORD_MAX_BYTES) {
+        return 'La contraseña es demasiado larga';
+    }
+    return null;
+};
+
 const isValidObjectId = (value) => (
     typeof value === 'string' && OBJECT_ID_PATTERN.test(value.trim())
 );
@@ -73,6 +88,7 @@ const normalizeHttpUrl = (value, {
 };
 
 module.exports = {
+    findPasswordProblem,
     isValidObjectId,
     normalizeVinylId,
     resolveUserId,
