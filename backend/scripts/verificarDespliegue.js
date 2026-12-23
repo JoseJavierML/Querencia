@@ -13,7 +13,8 @@ const PRIVATE_ROUTES = [
     '/api/admin/velo/calendario',
     '/api/admin/debates',
     '/api/admin/salud',
-    '/api/admin/salud/enlaces'
+    '/api/admin/salud/enlaces',
+    '/api/push/config'
 ];
 const FOREIGN_ORIGIN = 'https://origen-ajeno.example';
 const REQUEST_TIMEOUT_MS = 15000;

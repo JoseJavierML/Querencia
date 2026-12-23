@@ -12,9 +12,11 @@ const sameEmail = (a, b) => String(a || '').trim().toLowerCase() === String(b ||
 /**
  * Rutas de administración: comprobación de acceso, listado y borrado de usuarios.
  * Todas exigen sesión y rol administrador.
- * revokeSessions (opcional) cierra las sesiones vivas de una cuenta eliminada.
+ * Al eliminar una cuenta, revokeSessions cierra sus sesiones y removeSubscriptions borra sus avisos.
  */
-const createAdminRouter = ({ userRepository, authMiddleware, adminMiddleware, revokeSessions = () => 0 }) => {
+const createAdminRouter = ({
+    userRepository, authMiddleware, adminMiddleware, revokeSessions = () => 0, removeSubscriptions = () => 0
+}) => {
     if (!userRepository || !authMiddleware || !adminMiddleware) {
         throw new Error('createAdminRouter necesita userRepository, authMiddleware y adminMiddleware');
     }
@@ -52,6 +54,7 @@ const createAdminRouter = ({ userRepository, authMiddleware, adminMiddleware, re
         try {
             // Primero las sesiones: si fallara el cierre, la cuenta sigue ahí y se puede reintentar.
             await revokeSessions(email);
+            await removeSubscriptions(email);
             await userRepository.delete(email);
             return res.status(200).json({ message: `Usuario ${email} eliminado correctamente por el administrador` });
         } catch (error) {
