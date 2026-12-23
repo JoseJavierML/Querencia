@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **61 suites y 1070 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **61 suites y 1078 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -101,7 +101,7 @@ La administración se comprueba con dos sesiones: un `admin` debe ver el botón 
 
 ## Verificación manual de El Velo
 
-El Velo se comprueba con una sesión de administrador y otra de oyente. El administrador debe poder programar una pista para hoy y otra para una fecha futura desde “La cola de El Velo”, ver el estado `today` o `future`, editar una pista no pasada y recibir un error si intenta duplicar la fecha. El oyente debe recibir solo el reproductor en el estado ciego, sin título, artista ni portada en el DOM; al enviar una reflexión debe ver la ficha completa y el muro de voces, con la propia marcada como “Tu reflexión”. Un segundo envío debe responder `409`. El listado administrativo no debe ser accesible para un oyente (`403`), y las pistas pasadas no deben poder editarse.
+El Velo se comprueba con una sesión de administrador y otra de oyente. El administrador debe poder programar una pista para hoy y otra para una fecha futura desde “La cola de El Velo”, ver el estado `today` o `future`, editar una pista no pasada y recibir un error si intenta duplicar la fecha. El oyente debe recibir solo el reproductor en el estado ciego, sin título, artista ni portada en el DOM; al enviar una reflexión debe ver la ficha completa y el muro de voces, con la propia marcada como “Tu reflexión”. Un segundo envío debe responder `409`. El listado administrativo no debe ser accesible para un oyente (`403`), y las pistas pasadas o con reflexiones no deben poder editarse.
 
 ## Verificación manual de El Archivo
 

@@ -60,7 +60,7 @@ cd backend
 npm test
 ```
 
-La suite actual tiene 61 suites y 1070 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
+La suite actual tiene 61 suites y 1078 tests. Casi todas sustituyen los repositorios, la autenticación y la red por dobles, sin llamadas reales a iTunes, Last.fm o YouTube. Las excepciones son `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js`, que prueban los usuarios, las sesiones, los intentos de acceso, el informe de enlaces, la gestión de contenidos y las suscripciones a los avisos contra una MongoDB real: usan la base `querencia_test` del servidor indicado en `MONGO_URI` o, si no está definida, `mongodb://127.0.0.1:27017/querencia_test`. Las colecciones de usuarios y de sesiones de esa base se vacían antes de cada prueba.
 
 ## API de El Diario
 
@@ -195,7 +195,7 @@ Todas las rutas de lectura y participación requieren `Authorization: Bearer <to
 | POST | `/api/velo/today/reflect` | `{ "text": "...", "trackId": "..." }`; `trackId` es opcional e indica la pista escuchada | `200` con la pista revelada y todas las reflexiones; `400` si el texto no es válido; `404` si no hay pista hoy; `409` si ya se había enviado una reflexión o, con `code: "TRACK_CHANGED"`, si `trackId` ya no es la pista de hoy |
 | POST | `/api/velo/tracks` | `{ "releaseDate": "2026-11-06", "audioUrl": "https://...", "title": "...", "artist": "...", "coverUrl": "https://..." }` | `201` con la pista creada; solo administradores |
 | GET | `/api/velo/tracks` | — | `200` con la cola ordenada por fecha, su estado (`past`, `today`, `future`) y el número de reflexiones; solo administradores |
-| PUT | `/api/velo/tracks/:id` | Cualquier subconjunto de los campos anteriores | `200` con la pista actualizada; solo administradores; las pistas pasadas son inmutables |
+| PUT | `/api/velo/tracks/:id` | Cualquier subconjunto de los campos anteriores | `200` con la pista actualizada; solo administradores; las pistas pasadas y las que ya tienen reflexiones son inmutables |
 
 - `releaseDate` se normaliza a medianoche UTC a partir de la fecha administrativa. El “día actual” se calcula en `Europe/Madrid` y solo puede existir una pista por fecha gracias a un índice único.
 - `audioUrl`, `title` y `artist` son obligatorios. `coverUrl` es opcional. Las URLs deben empezar por `http` o `https`.
@@ -361,7 +361,7 @@ cd backend
 npm test
 ```
 
-Resultado: 61 suites, 1070 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
+Resultado: 61 suites, 1078 tests, 0 fallos. `node -e "require('./server')"` importa la app sin conectar a MongoDB ni abrir un puerto. Sigue pendiente la verificación manual del dock global, los modales y el Diario extraído. El despliegue en App Engine se ejecuta y se verifica con cada fusión en `main`.
 
 ### Sesiones
 
@@ -433,4 +433,5 @@ Esta lista refleja los PBIs tal como se cerraron en el Sprint 2. El Sprint 3 cam
 - [x] **Salud y enlaces:** estado de la aplicación en el panel y revisión semanal de vídeos y portadas. 51 suites / 849 tests.
 - [x] **Sin conexión:** aplicación instalable y El Diario con sincronización sin duplicados. 55 suites / 944 tests.
 - [x] **Avisos de El Velo:** un aviso diario opcional por Web Push, apagado hasta cargar las claves VAPID. 61 suites / 1070 tests.
+- [x] **Pistas ya escuchadas:** la cola de El Velo tampoco deja cambiar una pista con reflexiones. 61 suites / 1078 tests.
 - [ ] **Pendiente:** revisión manual en producción, incluido el registro con un correo real (`RF-02`). La lista está en [docs/sprint-4.md](docs/sprint-4.md).

@@ -15,8 +15,13 @@ const {
     getDebateState
 } = require('./debateService');
 const { toDebateResponse } = require('./debateRouter');
-const { VeloValidationError, VeloTrackNotFoundError, VeloDuplicateDateError } = require('./veloService');
-const { VeloDateOccupiedError, VeloTrackHeardError } = require('./veloCalendarService');
+const {
+    VeloValidationError,
+    VeloTrackNotFoundError,
+    VeloDuplicateDateError,
+    VeloTrackHeardError
+} = require('./veloService');
+const { VeloDateOccupiedError } = require('./veloCalendarService');
 const { toAdminTrackResponse } = require('./veloRouter');
 
 // Estado y código de cada error conocido. Lo que no está aquí es un 500 sin detalles.

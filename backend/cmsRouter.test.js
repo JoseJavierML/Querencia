@@ -2,8 +2,8 @@ const express = require('express');
 const { createCmsRouter } = require('./cmsRouter');
 const isAdminMiddleware = require('./adminMiddleware');
 const { VinylDuplicateError, VinylInUseError } = require('./catalogAdminService');
-const { VeloDateOccupiedError, VeloTrackHeardError } = require('./veloCalendarService');
-const { VeloTrackNotFoundError, VeloValidationError } = require('./veloService');
+const { VeloDateOccupiedError } = require('./veloCalendarService');
+const { VeloTrackHeardError, VeloTrackNotFoundError, VeloValidationError } = require('./veloService');
 const { DebateNotFoundError, DebateValidationError } = require('./debateService');
 const { ArchivoTimeoutError, ArchivoUpstreamError, ArchivoValidationError } = require('./archivoErrors');
 

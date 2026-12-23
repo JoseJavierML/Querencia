@@ -231,6 +231,26 @@ describe('El calendario de El Velo', () => {
         expect((await put('05-01', vinyl, { replace: true })).body.code).toBe('TRACK_HEARD');
         expect((await request('DELETE', `/admin/velo/calendario/${YEAR}-05-01`)).body.code).toBe('TRACK_HEARD');
     });
+
+    test('tampoco se cambia desde la cola ni al corregir su disco, y las demás sí', async () => {
+        const vinyl = await createVinyl('En la cola');
+        await put('06-01', vinyl);
+        await put('06-02', vinyl);
+        const at = (day) => VeloTrack.findOne({ releaseDate: new Date(Date.UTC(YEAR, 5, day)) }).lean();
+        const [heard, unheard] = [await at(1), await at(2)];
+        await VeloTrack.updateOne({ _id: heard._id }, { $push: { reflections: { userId: authorId, text: 'Me ha gustado' } } });
+
+        const edit = (track) => request('PUT', `/velo/tracks/${track._id}`, { body: { title: 'Otra canción' } });
+        expect(await edit(heard)).toMatchObject({ status: 409, body: { code: 'TRACK_HEARD' } });
+        expect(await edit(unheard)).toMatchObject({ status: 200, body: { title: 'Otra canción' } });
+
+        const { body } = await request('PUT', `/admin/discos/${vinyl._id}`, {
+            body: { title: 'En la cola', artist: `Artista ${RUN}`, genre: 'Flamenco', year: 2020, youtube: 'https://youtu.be/bbbbbbbbbbb' }
+        });
+        expect(body.pistasActualizadas).toBe(1);
+        expect(await at(1)).toMatchObject({ title: 'En la cola', audioUrl: heard.audioUrl, reflections: [{ text: 'Me ha gustado' }] });
+        expect(await at(2)).toMatchObject({ title: 'En la cola', audioUrl: 'https://www.youtube.com/watch?v=bbbbbbbbbbb' });
+    });
 });
 
 describe('El Diario sin conexión', () => {

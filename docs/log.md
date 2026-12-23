@@ -1,5 +1,15 @@
 # Cronología
 
+## 2026-12-23 — Las pistas ya escuchadas de El Velo no cambian
+
+Pull Request #97, rama `fix/velo-cola-reflexiones`. El calendario del panel no deja tocar una pista con reflexiones (D-55), pero «La cola de El Velo» solo bloqueaba las pasadas. Si se editaba la pista de hoy, las reflexiones ya escritas quedaban bajo otra canción.
+
+- **Editar.** `PUT /api/velo/tracks/:id` responde `409` con `TRACK_HEARD`, el mismo error que el calendario. En la tabla, esas pistas aparecen como «Ya escuchada», sin botón de editar.
+- **Otros dos puntos.** Al buscar el mismo hueco se encontraron dos más: reordenar la cola y corregir un disco de El Archivo, que cambiaba también la pista de hoy aunque ya tuviera reflexiones. Ahora los dos la respetan.
+- **Simultaneidad.** La condición va en la consulta a MongoDB, así que también se cumple si la reflexión llega mientras se guarda.
+
+Se añaden 8 tests, uno de ellos contra una MongoDB real. La suite queda en 61 suites y 1078 tests. No se ha revisado si en producción se editó antes alguna pista ya escuchada.
+
 ## 2026-12-23 — Corrección de la tarea diaria de avisos
 
 Pull Request #96, rama `fix/aviso-velo-post-sin-cuerpo`. Al comprobar producción tras el #95 se vio que App Engine rechaza con `411` un `POST` sin `Content-Length`, como el que enviaba `avisar-velo.yml`. El servidor local sí lo acepta, por eso no se había visto. Ahora la petición lleva `Content-Length: 0`. No llegó a afectar a nadie, porque los avisos siguen apagados. La suite no cambia: 61 suites y 1070 tests.

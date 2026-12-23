@@ -5,6 +5,7 @@ const {
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
     VeloTrackChangedError,
+    VeloTrackHeardError,
     VeloDuplicateDateError,
     getDateKeyInTimeZone
 } = require('./veloService');
@@ -31,6 +32,7 @@ const createFakes = () => ({
         findAll: jest.fn(),
         create: jest.fn(),
         updateById: jest.fn(),
+        updateIfUnheard: jest.fn(),
         addReflection: jest.fn()
     },
     userRepository: {
@@ -345,7 +347,7 @@ describe('Servicio del Velo', () => {
             const updatedTrack = createTrack({ title: 'Título corregido' });
             veloRepository.findById.mockResolvedValue(currentTrack);
             veloRepository.findByReleaseDate.mockResolvedValue(currentTrack);
-            veloRepository.updateById.mockResolvedValue(updatedTrack);
+            veloRepository.updateIfUnheard.mockResolvedValue(updatedTrack);
 
             const result = await service.updateTrack({
                 id: 'pista-1',
@@ -353,7 +355,7 @@ describe('Servicio del Velo', () => {
                 coverUrl: ''
             });
 
-            expect(veloRepository.updateById).toHaveBeenCalledWith('pista-1', {
+            expect(veloRepository.updateIfUnheard).toHaveBeenCalledWith('pista-1', {
                 releaseDate: TODAY,
                 audioUrl: 'https://example.com/pista.mp3',
                 title: 'Título corregido',
@@ -370,6 +372,34 @@ describe('Servicio del Velo', () => {
 
             await expect(service.updateTrack({ id: 'pista-1', title: 'Nuevo' }))
                 .rejects.toBeInstanceOf(VeloValidationError);
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
+        });
+
+        test('rechaza editar la pista de hoy si ya tiene reflexiones, para que no queden bajo otra canción', async () => {
+            veloRepository.findById.mockResolvedValue(createTrack({ reflections: [{ userId: 'usuario-1', text: 'Me ha gustado' }] }));
+
+            await expect(service.updateTrack({ id: 'pista-1', title: 'Otra', audioUrl: 'https://example.com/otra.mp3' }))
+                .rejects.toBeInstanceOf(VeloTrackHeardError);
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
+        });
+
+        test('edita una pista futura sin reflexiones', async () => {
+            const futureTrack = createTrack({ releaseDate: new Date(Date.UTC(2026, 10, 9)) });
+            veloRepository.findById.mockResolvedValue(futureTrack);
+            veloRepository.findByReleaseDate.mockResolvedValue(futureTrack);
+            veloRepository.updateIfUnheard.mockImplementation(async (id, updates) => ({ ...futureTrack, ...updates }));
+
+            expect(await service.updateTrack({ id: 'pista-1', artist: 'Camarón' }))
+                .toMatchObject({ status: 'future', track: { artist: 'Camarón' } });
+        });
+
+        test('no guarda el cambio si la primera reflexión llega mientras se edita', async () => {
+            veloRepository.findById.mockResolvedValue(createTrack());
+            veloRepository.findByReleaseDate.mockResolvedValue(createTrack());
+            veloRepository.updateIfUnheard.mockResolvedValue(null);
+
+            await expect(service.updateTrack({ id: 'pista-1', title: 'Otra' }))
+                .rejects.toBeInstanceOf(VeloTrackHeardError);
             expect(veloRepository.updateById).not.toHaveBeenCalled();
         });
 
@@ -381,7 +411,7 @@ describe('Servicio del Velo', () => {
                 id: 'pista-1',
                 releaseDate: '2026-11-06'
             })).rejects.toBeInstanceOf(VeloDuplicateDateError);
-            expect(veloRepository.updateById).not.toHaveBeenCalled();
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
         });
 
         test('lanza un error cuando la pista que se quiere editar no existe', async () => {
@@ -405,24 +435,46 @@ describe('Servicio del Velo', () => {
                     { ...second, releaseDate: firstDate },
                     { ...first, releaseDate: secondDate }
                 ]);
-            veloRepository.updateById.mockResolvedValue(null);
+            veloRepository.updateIfUnheard.mockResolvedValue({});
 
             const result = await service.reorderTracks({ trackIds: ['futura-2', 'futura-1'] });
 
-            expect(veloRepository.updateById).toHaveBeenNthCalledWith(1, 'futura-2', {
+            expect(veloRepository.updateIfUnheard).toHaveBeenNthCalledWith(1, 'futura-2', {
                 releaseDate: new Date(Date.UTC(1970, 0, 1))
             });
-            expect(veloRepository.updateById).toHaveBeenNthCalledWith(2, 'futura-1', {
+            expect(veloRepository.updateIfUnheard).toHaveBeenNthCalledWith(2, 'futura-1', {
                 releaseDate: new Date(Date.UTC(1970, 0, 2))
             });
-            expect(veloRepository.updateById).toHaveBeenNthCalledWith(3, 'futura-2', {
+            expect(veloRepository.updateIfUnheard).toHaveBeenNthCalledWith(3, 'futura-2', {
                 releaseDate: firstDate
             });
-            expect(veloRepository.updateById).toHaveBeenNthCalledWith(4, 'futura-1', {
+            expect(veloRepository.updateIfUnheard).toHaveBeenNthCalledWith(4, 'futura-1', {
                 releaseDate: secondDate
             });
             expect(result[1]).toMatchObject({ _id: 'futura-2', status: 'future' });
             expect(result[2]).toMatchObject({ _id: 'futura-1', status: 'future' });
+        });
+
+        test('no reordena una pista con reflexiones, pero sí las demás', async () => {
+            const future = (id, day, reflections = []) => createTrack({ _id: id, releaseDate: new Date(Date.UTC(2026, 10, day)), reflections });
+            veloRepository.findAll.mockResolvedValue([future('a', 6, [{ text: 'Me ha gustado' }]), future('b', 7), future('c', 8)]);
+            veloRepository.updateIfUnheard.mockResolvedValue({});
+
+            await expect(service.reorderTracks({ trackIds: ['b', 'a', 'c'] })).rejects.toBeInstanceOf(VeloTrackHeardError);
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
+
+            await service.reorderTracks({ trackIds: ['a', 'c', 'b'] });
+            expect(veloRepository.updateIfUnheard.mock.calls.map(([id]) => id)).toEqual(['c', 'b', 'c', 'b']);
+        });
+
+        test('si una reflexión llega mientras se reordena, las pistas vuelven a su fecha', async () => {
+            const dates = [new Date(Date.UTC(2026, 10, 6)), new Date(Date.UTC(2026, 10, 8))];
+            veloRepository.findAll.mockResolvedValue(dates.map((releaseDate, index) => createTrack({ _id: `futura-${index}`, releaseDate })));
+            veloRepository.updateIfUnheard.mockResolvedValueOnce({}).mockResolvedValueOnce(null);
+
+            await expect(service.reorderTracks({ trackIds: ['futura-1', 'futura-0'] })).rejects.toBeInstanceOf(VeloTrackHeardError);
+            expect(veloRepository.updateById.mock.calls.slice(-2))
+                .toEqual([['futura-1', { releaseDate: dates[1] }], ['futura-0', { releaseDate: dates[0] }]]);
         });
 
         test('rechaza un orden que no incluye exactamente las pistas futuras', async () => {
@@ -434,7 +486,7 @@ describe('Servicio del Velo', () => {
 
             await expect(service.reorderTracks({ trackIds: ['hoy', 'futura-1'] }))
                 .rejects.toBeInstanceOf(VeloValidationError);
-            expect(veloRepository.updateById).not.toHaveBeenCalled();
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
         });
 
         test('no toca la base si el orden recibido ya es el actual', async () => {
@@ -444,7 +496,7 @@ describe('Servicio del Velo', () => {
 
             const result = await service.reorderTracks({ trackIds: ['futura-1', 'futura-2'] });
 
-            expect(veloRepository.updateById).not.toHaveBeenCalled();
+            expect(veloRepository.updateIfUnheard).not.toHaveBeenCalled();
             expect(result.map((track) => track._id)).toEqual(['futura-1', 'futura-2']);
         });
     });

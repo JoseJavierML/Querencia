@@ -278,13 +278,15 @@ describe('Panel de administración: borrado con confirmación integrada', () => 
 });
 
 describe('Panel de administración: cola del Velo', () => {
-    test('cada pista expone sus celdas etiquetadas y solo las no pasadas se editan', async () => {
+    test('cada pista expone sus celdas etiquetadas y solo se editan las que nadie ha escuchado', async () => {
         await bootPage();
 
         const trackRows = Array.from(document.querySelectorAll('#veloTracksBody tr'));
         expect(trackRows).toHaveLength(3);
         expect(trackRows[0].querySelector('.status-cell').textContent).toBe('Pasada');
         expect(trackRows[0].querySelector('.actions-cell button')).toBeNull();
+        expect(trackRows[1].querySelector('.actions-cell button')).toBeNull();
+        expect(trackRows[1].querySelector('.actions-cell').textContent).toBe('Ya escuchada');
         expect(trackRows[2].querySelector('.reflections-cell').dataset.label).toBe('Reflexiones');
         expect(trackRows[2].querySelector('.actions-cell button').textContent).toBe('Editar');
         expect(text('#veloQueueStatus')).toBe('3 pistas en la cola');

@@ -5,6 +5,8 @@ const {
     VeloValidationError,
     VeloTrackNotFoundError,
     VeloDuplicateDateError,
+    VeloTrackHeardError,
+    isHeard,
     getDateKeyInTimeZone,
     normalizeReleaseDate
 } = require('./veloService');
@@ -24,17 +26,9 @@ class VeloDateOccupiedError extends VeloDuplicateDateError {
     }
 }
 
-class VeloTrackHeardError extends Error {
-    constructor() {
-        super('Esa pista ya tiene reflexiones y no se puede mover, cambiar ni quitar');
-        this.name = 'VeloTrackHeardError';
-    }
-}
-
 const buildWatchUrl = (videoId) => `https://www.youtube.com/watch?v=${videoId}`;
 const toDateKey = (date) => new Date(date).toISOString().slice(0, 10);
 const addDays = (date, days) => new Date(date.getTime() + days * DAY_IN_MILLISECONDS);
-const isHeard = (track) => (track.reflections || []).length > 0;
 
 const toTrackContent = (vinyl) => ({
     title: vinyl.title.slice(0, MAX_TITLE_LENGTH),
@@ -245,7 +239,8 @@ const createVeloCalendarService = ({
 
     /**
      * Lleva la corrección de un disco a sus pistas de hoy en adelante, que guardan una copia de los
-     * datos. Las pasadas no cambian. Sin vídeo nuevo, conservan el audio que tenían.
+     * datos. No cambian ni las pasadas ni las que ya tienen reflexiones. Sin vídeo nuevo, las demás
+     * conservan el audio que tenían.
      */
     const syncVinyl = async (vinyl) => veloRepository.updateByVinylIdFrom(vinyl._id, getToday(), {
         ...toTrackContent(vinyl),
@@ -258,6 +253,5 @@ const createVeloCalendarService = ({
 module.exports = {
     createVeloCalendarService,
     VeloDateOccupiedError,
-    VeloTrackHeardError,
     MIN_COVERED_DAYS
 };
