@@ -1,5 +1,19 @@
 # Cronología
 
+## 2026-12-23 — Avisos diarios de El Velo
+
+Pull Request #95, rama `feat/web-push-velo`. Quien quiera puede recibir un aviso al día cuando haya pista en El Velo, sin gastar el cupo de correo (D-58).
+
+- **El Velo.** Un control discreto al final de la página activa o desactiva los avisos en ese dispositivo. Un administrador puede enviarse una prueba.
+- **Servidor.** Cinco rutas bajo `/api/push`. Solo se admiten direcciones de Google, Mozilla, Apple y Microsoft.
+- **Envío.** Una tarea diaria de GitHub Actions y un script con simulación por defecto. Nadie recibe dos avisos el mismo día, aunque se repita.
+- **Limpieza.** Se borran las suscripciones que el proveedor da por muertas, las del dispositivo al cerrar sesión y las de una cuenta eliminada.
+- **Sin claves.** En producción faltan las claves VAPID, así que el control no aparece y la tarea diaria termina sin hacer nada.
+
+Se probó en local con un Chrome real y claves de usar y tirar: alta, prueba y aviso diario llegaron cifrados por el proveedor de Google hasta el Service Worker, y una suscripción anulada se borró en el envío siguiente. Falta ver la notificación en pantalla en un dispositivo real, porque el Chrome automatizado no las enseña. El control se revisó a 1440, 390 y 360 px, con claves y sin ellas.
+
+Se añaden 6 suites y 126 tests. La suite queda en 61 suites y 1070 tests. `web-push` es una dependencia nueva de producción, sin avisos de seguridad.
+
 ## 2026-12-23 — Aplicación instalable y El Diario sin conexión
 
 Pull Request #94, rama `feat/pwa-offline-diario`. Querencia se puede instalar, sus vistas se abren sin red y El Diario deja seguir escribiendo (D-57).

@@ -20,6 +20,7 @@ const authMiddleware = (req, res, next) => {
 };
 
 let revokeSessions;
+let removeSubscriptions;
 
 const createUserRepository = () => ({
     getAll: jest.fn(),
@@ -33,7 +34,8 @@ const startServer = (userRepository) => new Promise((resolve) => {
         userRepository,
         authMiddleware,
         adminMiddleware: isAdminMiddleware,
-        revokeSessions
+        revokeSessions,
+        removeSubscriptions
     }));
     const server = app.listen(0, () => resolve(server));
 });
@@ -55,6 +57,7 @@ const request = async (path, { token, method = 'GET' } = {}) => {
 beforeEach(async () => {
     userRepository = createUserRepository();
     revokeSessions = jest.fn();
+    removeSubscriptions = jest.fn();
     server = await startServer(userRepository);
 });
 
@@ -133,6 +136,15 @@ describe('DELETE /api/users/:email', () => {
         await request('/api/users/ana%40uclm.es', { token: ADMIN_TOKEN, method: 'DELETE' });
 
         expect(revokeSessions).toHaveBeenCalledWith('ana@uclm.es');
+    });
+
+    test('borra sus avisos antes que la cuenta, que hace falta para encontrarlos', async () => {
+        removeSubscriptions.mockImplementation(async () => { expect(userRepository.delete).not.toHaveBeenCalled(); });
+        userRepository.delete.mockResolvedValue(true);
+
+        expect((await request('/api/users/ana%40uclm.es', { token: ADMIN_TOKEN, method: 'DELETE' })).status).toBe(200);
+        expect(removeSubscriptions).toHaveBeenCalledWith('ana@uclm.es');
+        expect(userRepository.delete).toHaveBeenCalled();
     });
 
     test('cierra las sesiones antes de borrar la cuenta', async () => {

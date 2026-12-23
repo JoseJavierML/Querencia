@@ -3,8 +3,10 @@
  */
 // Cerrar sesión en un equipo compartido: nada de El Diario se queda en el dispositivo.
 jest.mock('./frontend/js/diaryOutbox.js', () => ({ diaryOutbox: { count: jest.fn(), clear: jest.fn() } }));
+jest.mock('./frontend/js/pushDevice.js', () => ({ pushDevice: { getSubscription: jest.fn() } }));
 
 const { diaryOutbox } = require('./frontend/js/diaryOutbox.js');
+const { pushDevice } = require('./frontend/js/pushDevice.js');
 const { renderHeader, solicitarCierreSesion } = require('./frontend/js/auth.js');
 
 const flush = async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); };
@@ -15,6 +17,7 @@ beforeEach(() => {
     localStorage.setItem('querencia_user', JSON.stringify({ email: 'ana@uclm.es', role: 'admin' }));
     diaryOutbox.count.mockReset().mockResolvedValue({ pending: 0, drafts: 0 });
     diaryOutbox.clear.mockReset().mockResolvedValue();
+    pushDevice.getSubscription.mockReset().mockResolvedValue(null);
     global.fetch = jest.fn(async () => ({ status: 200 }));
     window.confirm = jest.fn(() => true);
     // jsdom no navega: la redirección a index.html solo deja un aviso en la consola.
@@ -58,6 +61,41 @@ test('sin conexión o sin IndexedDB también se sale de la cuenta', async () => 
 
     expect(await solicitarCierreSesion()).toBe(true);
     expect(localStorage).toHaveLength(0);
+});
+
+describe('Avisos de El Velo', () => {
+    const subscription = () => ({ endpoint: 'https://fcm.googleapis.com/a', unsubscribe: jest.fn(async () => true) });
+
+    test('se quitan del servidor antes de cerrar la sesión, y también del navegador', async () => {
+        const current = subscription();
+        pushDevice.getSubscription.mockResolvedValue(current);
+        await solicitarCierreSesion();
+
+        expect(fetch.mock.calls.map(([url, { method }]) => `${method} ${url}`)).toEqual(['DELETE /api/push/unsubscribe', 'POST /api/logout']);
+        expect(fetch.mock.calls[0][1]).toMatchObject({ headers: { Authorization: 'Bearer token-de-prueba' }, body: JSON.stringify({ endpoint: current.endpoint }) });
+        expect(current.unsubscribe).toHaveBeenCalled();
+    });
+
+    test('si se cancela el cierre, siguen activados', async () => {
+        diaryOutbox.count.mockResolvedValue({ pending: 1, drafts: 0 });
+        window.confirm.mockReturnValue(false);
+        await solicitarCierreSesion();
+        expect(pushDevice.getSubscription).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['falla', async () => { throw new Error('Bloqueado'); }],
+        ['no responde', () => new Promise(() => {})]
+    ])('si el navegador %s, se sale igual', async (_name, getSubscription) => {
+        jest.useFakeTimers();
+        pushDevice.getSubscription.mockImplementation(getSubscription);
+        const closing = solicitarCierreSesion();
+        await jest.advanceTimersByTimeAsync(3000);
+        jest.useRealTimers();
+
+        expect(await closing).toBe(true);
+        expect(localStorage).toHaveLength(0);
+    });
 });
 
 test('una sesión ya caducada no impide salir', async () => {

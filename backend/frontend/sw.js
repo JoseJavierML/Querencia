@@ -54,3 +54,43 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(fromNetwork(request, [pathname]));
     }
 });
+
+// Avisos de El Velo. El mensaje solo trae el texto: siempre abren El Velo.
+const VELO_PAGE = '/velo.html';
+
+const readMessage = (data) => {
+    try {
+        return (data && data.json()) || {};
+    } catch (error) {
+        return {};
+    }
+};
+
+const openVelo = async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const velo = windows.find(({ url }) => new URL(url).pathname === VELO_PAGE);
+    if (!velo) {
+        // Otra pestaña puede tener un eco a medias: se abre una nueva en lugar de cambiar esa.
+        await self.clients.openWindow(VELO_PAGE);
+        return;
+    }
+    await velo.focus();
+    velo.postMessage({ type: 'velo-hoy' });
+};
+
+self.addEventListener('push', (event) => {
+    const { title, body } = readMessage(event.data);
+    event.waitUntil(self.registration.showNotification(title || 'El Velo.', {
+        body: body || 'Hay algo nuevo en El Velo.',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
+        lang: 'es',
+        // Un aviso nuevo sustituye al anterior.
+        tag: 'velo'
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil(openVelo());
+});

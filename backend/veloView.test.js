@@ -284,6 +284,29 @@ describe('Vista de El Velo: con pieza publicada', () => {
         expect(api.reflexionarVelo).toHaveBeenLastCalledWith('Escrita antes de medianoche', 'pista-2');
     });
 
+    test('al volver desde un aviso carga la pista de hoy, salvo que haya una reflexión a medias', async () => {
+        const worker = new EventTarget();
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker });
+        const pressNotice = async (type = 'velo-hoy') => {
+            worker.dispatchEvent(new MessageEvent('message', { data: { type } }));
+            await flush();
+        };
+        try {
+            await bootPage({ _id: 'pista-1', audioUrl: 'https://www.youtube.com/watch?v=abc123DEF45' });
+            await pressNotice('otro');
+            expect(api.obtenerVeloDelDia).toHaveBeenCalledTimes(1);
+            await pressNotice();
+            expect(api.obtenerVeloDelDia).toHaveBeenCalledTimes(2);
+
+            $('#reflectionText').value = 'A medias';
+            await pressNotice();
+            expect(api.obtenerVeloDelDia).toHaveBeenCalledTimes(2);
+            expect($('#reflectionText').value).toBe('A medias');
+        } finally {
+            delete navigator.serviceWorker;
+        }
+    });
+
     test('quien ya participó entra directamente en la pieza revelada', async () => {
         await bootPage(REVEALED_TRACK);
 

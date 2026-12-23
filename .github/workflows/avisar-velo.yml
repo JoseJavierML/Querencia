@@ -1,0 +1,39 @@
+name: Aviso Diario de El Velo - Querencia
+
+# Pide a la aplicación publicada que avise de la pista de hoy a quien lo haya activado.
+# Mientras no exista el secreto PUSH_CRON_SECRET, termina sin hacer nada.
+on:
+  schedule:
+    - cron: '47 7 * * *' # 8:47 en Madrid en invierno y 9:47 en verano
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    name: Aviso de la Pista del Día
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    # Repetirlo no molesta a nadie: el servidor no avisa dos veces el mismo día.
+    # El secreto entra por la entrada estándar para que no aparezca en la lista de procesos.
+    - name: Enviar los avisos
+      env:
+        PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+        URL: https://querencia-511207.ew.r.appspot.com/api/push/cron/velo
+      run: |
+        if [ -z "$PUSH_CRON_SECRET" ]; then
+          echo "::notice::Falta el secreto PUSH_CRON_SECRET: los avisos no están activados."
+          exit 0
+        fi
+        printf 'X-Push-Cron-Secret: %s' "$PUSH_CRON_SECRET" |
+          curl --silent --show-error --fail-with-body --max-time 300 -X POST -H @- -o respuesta.json "$URL" ||
+          { cat respuesta.json; exit 1; }
+        jq . respuesta.json | tee -a "$GITHUB_STEP_SUMMARY"
+        # En rojo si no llegó a nadie de quienes lo esperaban, o si faltan las claves VAPID.
+        jq -e '(.hasTrack | not) or (.pushEnabled and (.failed == 0 or .sent > 0))' respuesta.json > /dev/null

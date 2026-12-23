@@ -23,6 +23,7 @@ Mongoose define las colecciones persistentes del MVP. Los repositorios encapsula
 - **`Session`** ([sessionModel.js](../backend/sessionModel.js)): `tokenHash` único con el SHA-256 del token, `email`, `emailKey` en minúsculas para cerrar todas las sesiones de una cuenta, `role`, `createdAt` y `expiresAt`, con un índice TTL que elimina las caducadas (D-45).
 - **`LoginAttempt`** ([loginAttemptModel.js](../backend/loginAttemptModel.js)): hash de la red o de la cuenta como `_id`, `kind` (`cuenta`, `red` o `registro`), `count` y `expiresAt`, con un índice TTL. No guarda la IP ni el correo (D-46).
 - **`LinkAudit`** ([linkAuditModel.js](../backend/linkAuditModel.js)): un único documento con el último informe de enlaces (`report`: fechas, recuentos e incidencias) y `runningUntil`, que impide dos revisiones a la vez y vence solo (D-56).
+- **`PushSubscription`** ([pushSubscriptionModel.js](../backend/pushSubscriptionModel.js)): `userId` como `ObjectId` de `User`, `endpoint` único con la dirección que da el proveedor push, `keys` para cifrar los mensajes, `createdAt` y `lastSentAt` con el último aviso diario (D-58).
 - **`DiaryEntry`** ([diaryModel.js](../backend/diaryModel.js)): `userId` como `ObjectId` de `User`, `text`, `title` opcional, `vinylId` opcional como `ObjectId` de `Vinyl`, `clientRequestId` opcional y `createdAt`, que pone el servidor salvo en los ecos escritos sin conexión. Un índice único por `userId` y `clientRequestId` evita guardar dos veces el mismo envío (D-57). La consulta por `userId` sostiene el aislamiento del diario.
 - **`Debate`** ([debateModel.js](../backend/debateModel.js)): `title` y `content` obligatorios, `coverImageUrl` opcional, `isAnonymous` booleano con `false` por defecto, `authorId` como `ObjectId` de `User`, `vinylId` opcional como `ObjectId` de `Vinyl`, `status` (`borrador` o `publicado`), `publishedAt` opcional y `createdAt`. Los debates anteriores a D-55 no tienen `status` ni `publishedAt` y cuentan como publicados. `reactions` es un subesquema con tres arrays de `ObjectId`: `profundo`, `melancolico` y `rompeEsquemas`.
 - **`VeloTrack`** ([veloTrackModel.js](../backend/veloTrackModel.js)): `releaseDate` obligatoria y única, `audioUrl`, `title`, `artist`, `coverUrl` opcional, `vinylId` opcional como `ObjectId` de `Vinyl` y `createdAt`. `reflections` es un array de subdocumentos con `userId` como `ObjectId` de `User`, `text` y `createdAt`; la unicidad de `releaseDate` impide dos pistas para el mismo día.
@@ -186,6 +187,25 @@ Un eco sigue siempre el mismo camino, con red o sin ella:
 
 `solicitarCierreSesion`, en [auth.js](../backend/frontend/js/auth.js), es el único camino para cerrar sesión: avisa si queda algo sin enviar, cierra la sesión en el servidor y vacía IndexedDB.
 
+## Avisos de El Velo
+
+| Archivo | Qué hace |
+|---|---|
+| [pushConfig.js](../backend/pushConfig.js) | Lee y comprueba las claves VAPID. Sin ellas, los avisos quedan apagados |
+| [pushService.js](../backend/pushService.js) | Direcciones admitidas, altas, bajas, prueba y envío diario |
+| [pushRouter.js](../backend/pushRouter.js) | Rutas de `/api/push` y secreto del envío diario |
+| [pushDevice.js](../backend/frontend/js/pushDevice.js) | Suscripción del navegador, sin hablar con la API |
+| [veloNotices.js](../backend/frontend/js/veloNotices.js) | Control para activar y desactivar los avisos en El Velo |
+
+El recorrido de un aviso (D-58):
+
+1. La tarea diaria llama a `POST /api/push/cron/velo` con su secreto.
+2. `pushService.notifyToday()` comprueba que hoy hay pista, en hora de Madrid, y anota la fecha en cada suscripción antes de enviar.
+3. `web-push` cifra el mensaje para cada navegador y lo entrega a su proveedor.
+4. `sw.js` recibe `push` y enseña la notificación. Al pulsarla, `notificationclick` va a la pestaña de El Velo si está abierta, o abre una nueva.
+
+`solicitarCierreSesion` da de baja el dispositivo antes de cerrar la sesión, y `adminRouter.js` borra las suscripciones de una cuenta antes de eliminarla.
+
 ## Refactor del Sprint 3
 
 El Sprint 3 no cambia los endpoints ni los contratos de respuesta. Su objetivo es reducir duplicación y separar responsabilidades antes de seguir ampliando el MVP. El detalle de tareas, criterios y riesgos está en [sprint-3.md](sprint-3.md).
@@ -305,6 +325,16 @@ También exigen sesión y rol de administrador.
 | POST | `/api/velo/tracks` | Administrador con sesión; programa una pista única para una fecha de hoy o futura, con `vinylId` opcional |
 | GET | `/api/velo/tracks` | Administrador con sesión; lista la cola con estado, número de reflexiones y `vinyl` si existe |
 | PUT | `/api/velo/tracks/:id` | Administrador con sesión; edita una pista de hoy o futura, permite enlazar o desvincular `vinylId`; las pasadas son inmutables |
+
+### Avisos de El Velo
+
+| Método | Ruta | Quién puede |
+|---|---|---|
+| GET | `/api/push/config` | Usuario con sesión; devuelve `pushEnabled` y la clave pública, o `null` si están apagados |
+| POST | `/api/push/subscribe` | Usuario con sesión; `201` si el dispositivo es nuevo y `200` si ya estaba; `400` si la dirección no es de un proveedor conocido; `503` si están apagados |
+| DELETE | `/api/push/unsubscribe` | Usuario con sesión; quita el dispositivo de `endpoint` o, sin él, todos los suyos |
+| POST | `/api/push/test` | Administrador con sesión; envía una prueba a sus propios dispositivos |
+| POST | `/api/push/cron/velo` | Quien tenga `PUSH_CRON_SECRET`, en la cabecera `X-Push-Cron-Secret`; avisa de la pista de hoy y devuelve solo recuentos |
 
 ### El Archivo
 

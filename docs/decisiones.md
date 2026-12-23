@@ -640,3 +640,48 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 - Las tipografías vienen de Google Fonts. Sin red dependen de la caché del navegador y, si no están, se usa una letra del sistema.
 
 **Estado:** vigente desde el Sprint 4 (PR [#94](https://github.com/JoseJavierML/Querencia/pull/94)). Cubierto por `frontendAssets.test.js`, `diaryOutbox.test.js`, `diarySync.test.js`, `logoutFrontend.test.js`, `diarioFrontend.test.js`, `diaryService.test.js`, `diaryRouter.test.js`, `diaryModel.test.js`, `cmsPersistence.test.js` y `verificarDespliegue.test.js`.
+
+## D-58 — Avisos diarios de El Velo por Web Push
+
+**Qué se decidió:** quien quiera puede activar en El Velo un aviso al día, solo si hay pista. Llega por Web Push, el sistema de notificaciones del navegador. Es opcional, por dispositivo y se apaga en el mismo sitio.
+
+**Por qué:** El Velo cambia cada día y no había forma de saberlo sin entrar. El correo no servía: la cuenta de Gmail tiene un cupo diario que ya comparten las altas (D-48).
+
+**Sin claves no pasa nada:** el servidor necesita un par de claves VAPID. Si faltan o no forman una pareja válida, `GET /api/push/config` responde `pushEnabled: false`, el control no se enseña y el resto funciona igual. Así se despliega hasta que se carguen las claves. Los pasos están en [procesos.md](procesos.md#avisos-de-el-velo).
+
+**Direcciones admitidas:** al suscribirse, el navegador da una dirección a la que el servidor escribirá después. Aceptar cualquiera permitiría usar el servidor para llegar a otras máquinas (SSRF). Solo valen las de los proveedores conocidos: Google, Mozilla, Apple y Microsoft, siempre con HTTPS y sin puerto ni credenciales. Una lista de direcciones prohibidas se podría esquivar con un DNS propio.
+
+**Suscripciones:**
+
+- Un navegador es una suscripción. Repetir el alta no crea otra, y si cambia de cuenta deja de ser de la anterior.
+- Cada cuenta conserva las 10 más recientes.
+- Un `404` o un `410` del proveedor la borra. También desaparece al cerrar sesión en ese dispositivo y al eliminar la cuenta.
+- No se borra cuando la sesión caduca. Las sesiones duran 7 días, y con ellas se perderían los avisos cada semana. El mensaje no lleva ningún dato de la cuenta.
+
+**Envío diario:**
+
+- [avisar-velo.yml](../.github/workflows/avisar-velo.yml) llama cada mañana a `POST /api/push/cron/velo` con un secreto, `PUSH_CRON_SECRET`, que se compara en tiempo constante.
+- Antes de enviar se anota la fecha del aviso en cada suscripción. Si dos envíos coinciden, solo uno avisa, y repetirlo no molesta a nadie.
+- Un fallo temporal se reintenta una vez. Si sigue, la suscripción queda pendiente para el siguiente envío.
+- `lastSentAt` solo cuenta los avisos diarios. La prueba del administrador no lo cambia.
+- El aviso no dice qué suena: ni título ni artista ni portada.
+- [avisarVelo.js](../backend/scripts/avisarVelo.js) hace lo mismo desde la terminal. Por defecto solo cuenta.
+
+**Registro:** de un envío fallido se anota el proveedor y el código. La dirección no, porque con ella se podría escribir a ese navegador.
+
+**Alternativas descartadas:**
+
+- **`cron.yaml` de App Engine:** no puede enviar un secreto propio, solo la cabecera `X-Appengine-Cron`. Además se despliega aparte y necesita activar Cloud Scheduler en el proyecto.
+- **Un temporizador en el servidor:** App Engine apaga la instancia cuando no hay visitas.
+- **Enseñar qué suena en el aviso:** rompería la escucha a ciegas.
+
+**Limitaciones:**
+
+- En iPhone y iPad los avisos solo existen si la aplicación está instalada en la pantalla de inicio.
+- La hora no es exacta: GitHub puede retrasar las tareas programadas, y las desactiva tras 60 días sin actividad en el repositorio.
+- Si se cambian las claves VAPID, las suscripciones anteriores dejan de recibir avisos hasta que se vuelve a entrar en El Velo, que las renueva.
+- Cerrar sesión sin conexión puede no llegar al servidor. La suscripción se borra en el siguiente envío si el navegador llegó a anularla.
+
+**Dependencia:** `web-push` 4, sin avisos en `npm audit --omit=dev`. Cifra los mensajes y firma con VAPID. Se carga solo cuando hay algo que enviar.
+
+**Estado:** vigente desde el Sprint 4 (PR [#95](https://github.com/JoseJavierML/Querencia/pull/95)), apagado en producción hasta que se carguen las claves. Cubierto por `pushConfig.test.js`, `pushService.test.js`, `pushRouter.test.js`, `pushPersistence.test.js`, `veloNotices.test.js`, `avisarVelo.test.js`, `frontendAssets.test.js`, `logoutFrontend.test.js`, `adminRouter.test.js`, `sessionPersistence.test.js` y `veloView.test.js`.

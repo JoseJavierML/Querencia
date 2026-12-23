@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { loadYouTubeApi } from './youtubeApi.js';
 import { appendMiniVinyl } from './vinylPlayer.js';
+import { initVeloNotices } from './veloNotices.js';
 
 const MAX_REFLECTION_LENGTH = 5000;
 
@@ -586,8 +587,19 @@ const initVeloPage = () => {
         }
     });
 
+    // Al pulsar un aviso con la página ya abierta puede verse la pista de ayer. Con una reflexión a
+    // medias no se recarga: se perdería.
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', ({ data }) => {
+            if (data && data.type === 'velo-hoy' && !reflectionText.value.trim()) {
+                loadToday();
+            }
+        });
+    }
+
     updateCounter();
     loadToday();
+    initVeloNotices();
 };
 
 if (document.readyState === 'loading') {

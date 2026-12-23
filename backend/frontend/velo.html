@@ -1163,6 +1163,65 @@
             margin-top: 1.5rem;
         }
 
+        .velo-notices {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.9rem 2rem;
+            margin-top: 3rem;
+            padding-top: 1.6rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.14);
+            font-family: 'Lora', serif;
+        }
+
+        .velo-notices[hidden],
+        .notices-actions button[hidden] {
+            display: none;
+        }
+
+        .notices-copy {
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
+        .notices-text {
+            color: var(--gold-light);
+            font-size: 0.95rem;
+        }
+
+        .notices-hint,
+        .notices-status {
+            margin-top: 0.3rem;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+
+        .notices-status {
+            font-style: italic;
+        }
+
+        .notices-status:empty {
+            display: none;
+        }
+
+        .notices-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+        }
+
+        .notices-actions .button-link {
+            padding: 0.6rem 1.2rem;
+            font-size: 0.85rem;
+        }
+
+        .notices-actions .button-link:disabled {
+            opacity: 0.45;
+            cursor: wait;
+        }
+
         footer {
             max-width: 1120px;
             margin: 0 auto;
@@ -1527,7 +1586,7 @@
                     <p class="kicker">Entre entregas</p>
                     <h2 id="restHeading">El Velo descansa.</h2>
                     <p class="rest-lede">El Velo no publica cada día, y es a propósito. Cada pieza llega con su tiempo para escucharla entera y con atención, no para pasar enseguida a la siguiente.</p>
-                    <p class="rest-note">No hay cuenta atrás: la próxima aparecerá aquí, sin aviso, cuando llegue.</p>
+                    <p class="rest-note">No hay cuenta atrás: la próxima aparecerá aquí cuando llegue.</p>
                 </div>
 
                 <div class="rest-side">
@@ -1645,6 +1704,18 @@
             </div>
 
             <div id="reflectionsWall" class="reflections-wall" aria-live="polite"></div>
+        </section>
+
+        <section id="veloNotices" class="velo-notices" aria-label="Avisos de El Velo" hidden>
+            <div class="notices-copy">
+                <p id="noticesText" class="notices-text"></p>
+                <p id="noticesHint" class="notices-hint"></p>
+                <p id="noticesStatus" class="notices-status" role="status"></p>
+            </div>
+            <div class="notices-actions">
+                <button id="noticesTest" class="button-link" type="button" hidden>Enviar prueba</button>
+                <button id="noticesToggle" class="button-link" type="button"></button>
+            </div>
         </section>
     </main>
 

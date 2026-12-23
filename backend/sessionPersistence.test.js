@@ -9,6 +9,7 @@ process.env.GOOGLE_CLIENT_SECRET = 'secreto-de-prueba';
 
 const mockUsers = new Map();
 jest.mock('./userModel', () => ({
+    findByEmail: async (email) => mockUsers.get(email) || null,
     login: async (email) => {
         const user = mockUsers.get(email);
         if (!user) {
@@ -161,6 +162,24 @@ describe('Sesiones en MongoDB', () => {
         expect((await request('/logout', { method: 'POST', token: phone })).status).toBe(200);
         expect(await sessionStatus(phone)).toBe(401);
         expect(await sessionStatus(laptop)).toBe(200);
+    });
+
+    test('eliminar una cuenta borra también sus avisos de El Velo y conserva los de las demás', async () => {
+        const { PushSubscription, PushSubscriptionRepository } = require('./pushSubscriptionModel');
+        const [ana, admin] = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()];
+        mockUsers.set('ana@uclm.es', { ...mockUsers.get('ana@uclm.es'), _id: ana });
+        const keys = { p256dh: 'p', auth: 'a' };
+        try {
+            await PushSubscriptionRepository.save({ userId: ana, endpoint: `https://fcm.googleapis.com/${ana}`, keys });
+            await PushSubscriptionRepository.save({ userId: admin, endpoint: `https://fcm.googleapis.com/${admin}`, keys });
+
+            const token = await login('admin@uclm.es');
+            expect((await request('/users/ana%40uclm.es', { method: 'DELETE', token })).status).toBe(200);
+            expect(await PushSubscriptionRepository.findForUser(ana)).toEqual([]);
+            expect(await PushSubscriptionRepository.findForUser(admin)).toHaveLength(1);
+        } finally {
+            await PushSubscription.deleteMany({ userId: { $in: [ana, admin] } });
+        }
     });
 
     test('eliminar una cuenta revoca todas sus sesiones y conserva las demás', async () => {

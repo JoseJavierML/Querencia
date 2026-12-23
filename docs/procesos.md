@@ -13,7 +13,7 @@ Cada cambio se prepara en una rama de funcionalidad, corrección, documentación
 
 ## Integración continua
 
-En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **55 suites y 944 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js` y `cmsPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
+En [ci.yml](../.github/workflows/ci.yml), los eventos `pull_request` contra `main` y `push` a `main` ejecutan un job con Ubuntu y Node.js 22. Un commit nuevo en un pull request cancela la ejecución anterior. El job instala dependencias con `npm ci` dentro de `backend` y ejecuta `npm test`. La última ejecución es de **61 suites y 1070 tests**, todos pasados. Casi todas las pruebas usan dobles de repositorios, autenticación y red, sin llamadas externas. `userModel.test.js`, `sessionPersistence.test.js`, `loginAttemptModel.test.js`, `linkAuditModel.test.js`, `cmsPersistence.test.js` y `pushPersistence.test.js` usan una MongoDB real: en el CI, un contenedor `mongo:8.0` que se crea y se elimina en cada ejecución.
 
 El refactor añade pruebas de las validaciones compartidas (`validation.test.js`), del escapado y la serialización HTML (`htmlUtils.test.js`), de la proyección pública de usuarios y de los caminos de error de El Archivo (HTTP no satisfactorio, JSON malformado y timeout). Desde el rediseño de El Archivo, varias vistas se prueban con jsdom (D-37).
 
@@ -27,6 +27,46 @@ El resultado queda en el resumen de la ejecución. Si algún enlace falla, o si 
 node backend/scripts/vigilarEnlaces.js                    # catálogo del repositorio
 node backend/scripts/vigilarEnlaces.js --base             # discos de MONGO_URI, solo lectura
 node backend/scripts/vigilarEnlaces.js --base --guardar   # además guarda el informe del panel
+```
+
+## Avisos de El Velo
+
+[avisar-velo.yml](../.github/workflows/avisar-velo.yml) se ejecuta cada día a las 7:47 UTC (8:47 en Madrid en invierno y 9:47 en verano) y también a mano. Pide a la aplicación publicada que avise de la pista de hoy (D-58). Queda en rojo si no llegó a nadie de quienes lo esperaban. Mientras no exista el secreto `PUSH_CRON_SECRET`, termina en verde sin hacer nada.
+
+**Para activarlos:**
+
+1. Generar las claves VAPID desde `backend`, una sola vez:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Generar el secreto del envío diario:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. Crear cuatro secretos en GitHub, en Settings → Secrets and variables → Actions:
+
+   | Secreto | Valor |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | La clave pública del paso 1 |
+   | `VAPID_PRIVATE_KEY` | La clave privada del paso 1 |
+   | `VAPID_SUBJECT` | `mailto:` y un correo de contacto, o una dirección `https://`. Lo reciben los proveedores push, no los usuarios |
+   | `PUSH_CRON_SECRET` | El secreto del paso 2, de 32 caracteres como mínimo |
+
+4. Volver a desplegar: en Actions, abrir la última ejecución de `main` y pulsar «Re-run all jobs».
+5. Entrar en El Velo con una cuenta de administrador, activar los avisos y pulsar «Enviar prueba».
+6. En Actions, abrir «Aviso Diario de El Velo» y pulsar «Run workflow».
+
+Las variables no se añaden a mano en App Engine: `app.yaml` se reconstruye en cada despliegue y se perderían. Las claves no se guardan en el repositorio. Si se cambian, cada navegador renueva su suscripción al volver a entrar en El Velo.
+
+Desde `backend`, el mismo envío se puede hacer en la terminal:
+
+```bash
+node scripts/avisarVelo.js             # simulación: solo cuenta
+node scripts/avisarVelo.js --aplicar   # envía los avisos
 ```
 
 ## Verificación del refactor
@@ -82,7 +122,7 @@ El workflow escribe también `COMMIT_SHA` con el commit desplegado, y el job `ve
 - **Versión:** `GET /api/health` devuelve exactamente ese commit y confirma que MongoDB responde. Lo intenta hasta 18 veces, con 10 segundos entre intentos.
 - **Web:** las seis páginas y todos sus scripts, módulos y estilos responden `200` con el tipo correcto.
 - **Sin conexión:** `sw.js` llega con `Cache-Control: no-cache`, el manifest con su tipo, y existen todos los archivos que guarda el Service Worker (D-57).
-- **API:** seis rutas privadas responden `401` sin sesión, `GET /api/debates` responde `200` con una lista JSON y una ruta inexistente, `404`.
+- **API:** las rutas privadas responden `401` sin sesión, `GET /api/debates` responde `200` con una lista JSON y una ruta inexistente, `404`.
 - **CORS:** el origen propio recibe la cabecera `Access-Control-Allow-Origin` y un origen ajeno no.
 
 Un corte de red o un error `5xx` se reintenta dos veces. Si algo falla, el workflow queda en rojo, pero **no hay vuelta atrás automática**: la versión desplegada sigue en producción hasta que se corrige con otro pull request o se cambia de versión a mano en App Engine (D-49).
@@ -95,6 +135,6 @@ node backend/scripts/verificarDespliegue.js https://querencia-511207.ew.r.appspo
 
 ## Variables de entorno
 
-Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY`, `ARCHIVO_LASTFM_ENABLED`, `LASTFM_API_KEY` y `LASTFM_API_URL`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`. `COMMIT_SHA` no está en la plantilla porque solo la escribe el despliegue.
+Los nombres declarados en [backend/.env.example](../backend/.env.example) son `PORT`, `MONGO_URI`, `BACKEND_URL`, `DIARY_MAX_TEXT_LENGTH`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `YOUTUBE_API_KEY`, `YOUTUBE_API_URL`, `YOUTUBE_SEARCH_URL`, `YOUTUBE_SCRAPING_ENABLED`, `ARCHIVO_CACHE_TTL_DAYS`, `ARCHIVO_HTTP_TIMEOUT_MS`, `ARCHIVO_ITUNES_ENABLED`, `ARCHIVO_ITUNES_COUNTRY`, `ARCHIVO_LASTFM_ENABLED`, `LASTFM_API_KEY`, `LASTFM_API_URL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` y `PUSH_CRON_SECRET`. No se documentan sus valores. `.gitignore` bloquea `.env` y `.env.*` en la raíz y en `backend/`, salvo `.env.example`. `COMMIT_SHA` no está en la plantilla porque solo la escribe el despliegue.
 
-`BACKEND_URL` es obligatoria para que `mailer.js` construya el enlace de verificación; en local se usa `http://localhost:3000` y en App Engine debe coincidir con el origen público. `DIARY_MAX_TEXT_LENGTH` es opcional y solo reduce el límite de 5000 caracteres del diario. Las variables de El Archivo son opcionales: la búsqueda usa iTunes, que no necesita clave, y `LASTFM_API_KEY` solo interviene si `ARCHIVO_LASTFM_ENABLED` habilita el respaldo; `npm run seed:vinilos` tampoco la necesita. En el despliegue, el workflow escribe `LASTFM_API_KEY` y `YOUTUBE_API_KEY` en `app.yaml` a partir de los secretos del repositorio.
+`BACKEND_URL` es obligatoria para que `mailer.js` construya el enlace de verificación; en local se usa `http://localhost:3000` y en App Engine debe coincidir con el origen público. `DIARY_MAX_TEXT_LENGTH` es opcional y solo reduce el límite de 5000 caracteres del diario. Las variables de El Archivo son opcionales: la búsqueda usa iTunes, que no necesita clave, y `LASTFM_API_KEY` solo interviene si `ARCHIVO_LASTFM_ENABLED` habilita el respaldo; `npm run seed:vinilos` tampoco la necesita. En el despliegue, el workflow escribe `LASTFM_API_KEY`, `YOUTUBE_API_KEY` y las cuatro variables de los avisos en `app.yaml` a partir de los secretos del repositorio. Las de los avisos también son opcionales (D-58).

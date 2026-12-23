@@ -49,6 +49,10 @@ const { createLinkChecker } = require('./linkChecker');
 const { createLinkAuditService } = require('./linkAuditService');
 const { createOperationsService } = require('./operationsService');
 const { createOperationsRouter } = require('./operationsRouter');
+const { readPushConfig } = require('./pushConfig');
+const { PushSubscriptionRepository } = require('./pushSubscriptionModel');
+const { createPushService } = require('./pushService');
+const { createPushRouter } = require('./pushRouter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -108,11 +112,32 @@ const archivoRouter = createArchivoRouter({
     authMiddleware
 });
 
+const pushConfig = readPushConfig();
+if (pushConfig.problem) {
+    logger.warn(`Los avisos de El Velo están desactivados: ${pushConfig.problem}`);
+}
+
+const pushService = createPushService({
+    config: pushConfig,
+    subscriptionRepository: PushSubscriptionRepository,
+    userRepository: userModel,
+    veloRepository: VeloRepository,
+    logger
+});
+
+const pushRouter = createPushRouter({
+    pushService,
+    authMiddleware,
+    adminMiddleware: isAdminMiddleware,
+    cronSecret: process.env.PUSH_CRON_SECRET
+});
+
 const adminRouter = createAdminRouter({
     userRepository: userModel,
     authMiddleware,
     adminMiddleware: isAdminMiddleware,
-    revokeSessions: sessionService.closeAllFor
+    revokeSessions: sessionService.closeAllFor,
+    removeSubscriptions: pushService.removeAllFor
 });
 
 const veloCalendarService = createVeloCalendarService({
@@ -187,6 +212,7 @@ app.use('/api/diario', diaryRouter);
 app.use('/api/debates', debateRouter);
 app.use('/api/velo', veloRouter);
 app.use('/api/archivo', archivoRouter);
+app.use('/api/push', pushRouter);
 app.use('/api', adminRouter);
 // Antes que `cmsRouter`, para que la sesión no se compruebe dos veces.
 app.use('/api/admin/salud', operationsRouter);

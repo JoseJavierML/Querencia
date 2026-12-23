@@ -247,5 +247,23 @@ export const api = {
         }
     },
 
+    // Los avisos son opcionales: un fallo aquí nunca saca de la página.
+    configuracionAvisos: () => fetchAPI('/push/config', { method: 'GET', skipAuthRedirect: true }),
+    activarAvisos: (subscription) => fetchAPI('/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify(subscription),
+        skipAuthRedirect: true
+    }),
+    desactivarAvisos: (endpoint) => fetchAPI('/push/unsubscribe', {
+        method: 'DELETE',
+        body: JSON.stringify({ endpoint }),
+        skipAuthRedirect: true
+    }),
+    probarAvisos: (endpoint) => fetchAPI('/push/test', {
+        method: 'POST',
+        body: JSON.stringify({ endpoint }),
+        skipAuthRedirect: true
+    }),
+
     logout: solicitarCierreSesion
 };
