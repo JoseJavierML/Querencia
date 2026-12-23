@@ -37,6 +37,7 @@ const { createArchivoService } = require('./archivoService');
 const { createArchivoRouter } = require('./archivoRouter');
 const { createAdminRouter } = require('./adminRouter');
 const { createHealthRouter } = require('./healthRouter');
+const { createFrontendAssets } = require('./frontendAssets');
 const { DEFAULT_HTTP_TIMEOUT_MS } = require('./archivoConstants');
 const { createHttpJsonClient } = require('./httpJsonClient');
 const { createItunesClient } = require('./itunesClient');
@@ -173,7 +174,7 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'frontend')));
+app.use(createFrontendAssets({ root: path.join(__dirname, 'frontend') }).router);
 
 app.use(morgan('dev', {
     stream: { write: message => logger.info(message.trim()) }

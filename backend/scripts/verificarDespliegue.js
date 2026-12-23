@@ -117,6 +117,29 @@ const verifyDeployment = async ({
         return `${PAGES.length} páginas y ${assets} scripts y estilos`;
     };
 
+    // Si falta uno solo de los archivos que guarda el Service Worker, el navegador no lo instala.
+    const checkOfflineMode = async () => {
+        const worker = await get('/sw.js');
+        expectThat(worker.status === 200, `/sw.js responde ${worker.status}`);
+        const type = worker.headers.get('content-type') || '';
+        expectThat(type.includes('javascript'), `/sw.js llega como «${type}»`);
+        const cache = worker.headers.get('cache-control') || '';
+        expectThat(cache.includes('no-cache'), `/sw.js se puede quedar en caché («${cache}»)`);
+        const [, shell] = /^const APP_SHELL = (\{.*\});$/m.exec(worker.text) || [];
+        expectThat(shell, '/sw.js no lleva la lista de archivos');
+
+        const { files } = JSON.parse(shell);
+        const responses = await Promise.all(files.map(async (file) => ({ file, ...await get(file) })));
+        const missing = responses.filter(({ status }) => status !== 200);
+        expectThat(missing.length === 0, `faltan ${missing.map(({ file }) => file).join(', ')}`);
+        const manifest = responses.find(({ file }) => file === '/manifest.webmanifest');
+        expectThat(
+            manifest && (manifest.headers.get('content-type') || '').includes('application/manifest+json'),
+            'el manifest no llega con su tipo'
+        );
+        return `${files.length} archivos`;
+    };
+
     const checkPrivateRoutes = async () => {
         for (const path of PRIVATE_ROUTES) {
             const { status } = await get(path);
@@ -162,6 +185,7 @@ const verifyDeployment = async ({
     // Si la versión no es la esperada, el resto comprobaría otra aplicación.
     if (failures.length === 0) {
         await run('Páginas, scripts y estilos', checkPages);
+        await run('Instalación y modo sin conexión', checkOfflineMode);
         await run('Rutas privadas sin sesión', checkPrivateRoutes);
         await run('Muro', checkWall);
         await run('Ruta inexistente', checkUnknownRoute);

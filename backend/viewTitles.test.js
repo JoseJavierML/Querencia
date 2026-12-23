@@ -11,7 +11,8 @@ const VIEWS = { 'muro.html': 'El Muro.', 'diario.html': 'El Diario.', 'velo.html
 const TITLES = {
     ...Object.fromEntries(Object.entries(VIEWS).map(([page, name]) => [page, `${name} | Querencia.`])),
     'admin.html': 'Administración. | Querencia.',
-    'index.html': 'Querencia. | El refugio del oyente.'
+    'index.html': 'Querencia. | El refugio del oyente.',
+    'offline.html': 'Sin conexión. | Querencia.'
 };
 
 const read = (page) => fs.readFileSync(path.join(FRONTEND, page), 'utf8');
@@ -37,7 +38,7 @@ describe('Títulos y nombres de las vistas', () => {
         expect(textOf(load(page).querySelector('h1'))).toBe(name);
     });
 
-    test.each(Object.keys(TITLES).filter((page) => page !== 'index.html'))(
+    test.each(Object.keys(TITLES).filter((page) => !['index.html', 'offline.html'].includes(page)))(
         'la navegación de %s nombra igual las cuatro vistas',
         (page) => {
             const links = [...load(page).querySelectorAll('.nav-links a')];

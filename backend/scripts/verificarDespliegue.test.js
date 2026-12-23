@@ -59,7 +59,7 @@ describe('Verificación tras el despliegue', () => {
         });
 
         expect(failures).toEqual([]);
-        expect(lines).toHaveLength(6);
+        expect(lines).toHaveLength(7);
         const scripts = require('fs').readdirSync(require('path').join(__dirname, '../frontend/js'));
         expect(scripts.filter((name) => !visited.has(`/js/${name}`))).toEqual([]);
         expect(visited).toContain('/css/vinilos.css');
@@ -104,10 +104,26 @@ describe('Verificación tras el despliegue', () => {
         expect(cuts).toBe(3);
     });
 
+    test('un módulo importado que falta rompe la página y también el modo sin conexión', async () => {
+        const { failures } = await verify({
+            fetch: withBroken('/js/turntableMotion.js', () => new Response('No encontrado', { status: 404 }))
+        });
+
+        expect(failures).toEqual([
+            expect.stringContaining('/js/turntableMotion.js responde 404'),
+            expect.stringContaining('faltan /js/turntableMotion.js')
+        ]);
+    });
+
     test.each([
         ['la base de datos no responde', '/api/health', () => jsonResponse({ status: 'error', commit: COMMIT, db: 'error' }, 503), 'base de datos error'],
-        ['falta un módulo importado', '/js/turntableMotion.js', () => new Response('No encontrado', { status: 404 }), '/js/turntableMotion.js responde 404'],
         ['un script llega como HTML', '/js/muro.js', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }), '/js/muro.js llega como'],
+        ['falta el Service Worker', '/sw.js', () => new Response('No encontrado', { status: 404 }), '/sw.js responde 404'],
+        ['el Service Worker se queda en caché', '/sw.js', () => new Response('', {
+            headers: { 'Content-Type': 'text/javascript', 'Cache-Control': 'public, max-age=0' }
+        }), '/sw.js se puede quedar en caché'],
+        ['falta un icono de la aplicación', '/icons/icon-512.png', () => new Response('No encontrado', { status: 404 }), 'faltan /icons/icon-512.png'],
+        ['el manifest llega como texto', '/manifest.webmanifest', () => new Response('{}', { headers: { 'Content-Type': 'text/plain' } }), 'el manifest no llega con su tipo'],
         ['una ruta privada se abre sin sesión', '/api/users', () => jsonResponse([]), '/api/users responde 200'],
         ['el Muro no devuelve JSON', '/api/debates', () => new Response('<html>'), 'no devuelve un JSON válido'],
         ['el Muro no devuelve una lista', '/api/debates', () => jsonResponse({}), 'no devuelve una lista'],
