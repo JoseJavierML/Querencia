@@ -1,9 +1,13 @@
 const {
     createVeloCalendarService,
-    VeloDateOccupiedError,
-    VeloTrackHeardError
+    VeloDateOccupiedError
 } = require('./veloCalendarService');
-const { VeloValidationError, VeloTrackNotFoundError, VeloDuplicateDateError } = require('./veloService');
+const {
+    VeloValidationError,
+    VeloTrackNotFoundError,
+    VeloDuplicateDateError,
+    VeloTrackHeardError
+} = require('./veloService');
 
 // 23/12/2026 a las 00:30 en Madrid: en UTC todavía es día 22.
 const NOW = new Date('2026-12-22T23:30:00.000Z');

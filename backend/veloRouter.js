@@ -5,6 +5,7 @@ const {
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
     VeloTrackChangedError,
+    VeloTrackHeardError,
     VeloDuplicateDateError
 } = require('./veloService');
 const { resolveVinylSummary } = require('./vinylResponse');
@@ -89,6 +90,9 @@ const respondWithError = (res, error, fallbackMessage) => {
     }
     if (error instanceof VeloTrackChangedError) {
         return res.status(409).json({ message: error.message, code: 'TRACK_CHANGED' });
+    }
+    if (error instanceof VeloTrackHeardError) {
+        return res.status(409).json({ message: error.message, code: 'TRACK_HEARD' });
     }
     if (error instanceof VeloDuplicateDateError) {
         return res.status(409).json({ message: error.message });

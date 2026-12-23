@@ -7,6 +7,7 @@ const {
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
     VeloTrackChangedError,
+    VeloTrackHeardError,
     VeloDuplicateDateError
 } = require('./veloService');
 
@@ -475,6 +476,21 @@ describe('Rutas del Velo', () => {
 
         expect(status).toBe(404);
         expect(body).toEqual({ message: 'La pista no existe' });
+    });
+
+    test.each([
+        ['PUT', '/api/velo/tracks/pista-1', 'updateTrack', { title: 'Otra' }],
+        ['PATCH', '/api/velo/tracks/order', 'reorderTracks', { trackIds: ['pista-1'] }]
+    ])('%s %s responde 409 TRACK_HEARD si la pista ya tiene reflexiones, como el calendario', async (method, path, action, data) => {
+        server = await startServer(createService({ [action]: jest.fn().mockRejectedValue(new VeloTrackHeardError()) }));
+
+        const { status, body } = await request(path, { method, headers: jsonHeaders(ADMIN_TOKEN), body: JSON.stringify(data) });
+
+        expect(status).toBe(409);
+        expect(body).toEqual({
+            message: 'Esa pista ya tiene reflexiones y no se puede mover, cambiar ni quitar',
+            code: 'TRACK_HEARD'
+        });
     });
 
     test('los endpoints administrativos exigen autenticación', async () => {

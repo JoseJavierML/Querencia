@@ -58,6 +58,16 @@ class VeloDuplicateDateError extends Error {
     }
 }
 
+// Las reflexiones se escribieron para esa canción: con una sola, la pista ya no cambia (D-55).
+class VeloTrackHeardError extends Error {
+    constructor() {
+        super('Esa pista ya tiene reflexiones y no se puede mover, cambiar ni quitar');
+        this.name = 'VeloTrackHeardError';
+    }
+}
+
+const isHeard = (track) => (track.reflections || []).length > 0;
+
 const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const getDateKeyInTimeZone = (date, timeZone) => {
@@ -376,6 +386,9 @@ const createVeloService = ({
         if (currentDate.getTime() < todayStart.getTime()) {
             throw new VeloValidationError('No se puede editar una pista pasada');
         }
+        if (isHeard(track)) {
+            throw new VeloTrackHeardError();
+        }
 
         const hasVinylUpdate = vinylId !== undefined;
         const normalizedVinylId = hasVinylUpdate
@@ -396,7 +409,7 @@ const createVeloService = ({
 
         let updatedTrack;
         try {
-            updatedTrack = await veloRepository.updateById(id, {
+            updatedTrack = await veloRepository.updateIfUnheard(id, {
                 releaseDate: nextReleaseDate,
                 audioUrl: nextAudioUrl,
                 title: nextTitle,
@@ -411,8 +424,9 @@ const createVeloService = ({
             throw error;
         }
 
+        // La reflexión ha llegado mientras se guardaba.
         if (!updatedTrack) {
-            throw new VeloTrackNotFoundError('La pista no existe');
+            throw new VeloTrackHeardError();
         }
 
         let vinyl = null;
@@ -470,39 +484,41 @@ const createVeloService = ({
             return track;
         });
 
-        const unchanged = orderedTracks.every(
-            (track, index) => String(track._id) === String(futureTracks[index]._id)
-        );
-        if (unchanged) {
+        const movedTracks = orderedTracks.filter((track, index) => track !== futureTracks[index]);
+        if (movedTracks.length === 0) {
             return listTracks();
         }
+        if (movedTracks.some(isHeard)) {
+            throw new VeloTrackHeardError();
+        }
 
-        const targetDates = futureTracks.map((track) => new Date(track.releaseDate));
-        const originalDates = orderedTracks.map((track) => new Date(track.releaseDate));
+        const targetDates = movedTracks.map((track) => new Date(futureTracks[orderedTracks.indexOf(track)].releaseDate));
+        const originalDates = movedTracks.map((track) => new Date(track.releaseDate));
         const dayInMilliseconds = DAY_IN_MILLISECONDS;
+        const setDate = async (track, releaseDate) => {
+            if (!await veloRepository.updateIfUnheard(track._id, { releaseDate })) {
+                throw new VeloTrackHeardError();
+            }
+        };
 
         // La fecha es única: se pasa primero por un rango temporal libre para
         // poder intercambiar dos fechas sin chocar con el índice único.
         try {
-            for (let index = 0; index < orderedTracks.length; index += 1) {
-                await veloRepository.updateById(orderedTracks[index]._id, {
-                    releaseDate: new Date(Date.UTC(1970, 0, 1) + (index * dayInMilliseconds))
-                });
+            for (let index = 0; index < movedTracks.length; index += 1) {
+                await setDate(movedTracks[index], new Date(Date.UTC(1970, 0, 1) + (index * dayInMilliseconds)));
             }
-            for (let index = 0; index < orderedTracks.length; index += 1) {
-                await veloRepository.updateById(orderedTracks[index]._id, {
-                    releaseDate: targetDates[index]
-                });
+            for (let index = 0; index < movedTracks.length; index += 1) {
+                await setDate(movedTracks[index], targetDates[index]);
             }
         } catch (error) {
             try {
-                for (let index = 0; index < orderedTracks.length; index += 1) {
-                    await veloRepository.updateById(orderedTracks[index]._id, {
+                for (let index = 0; index < movedTracks.length; index += 1) {
+                    await veloRepository.updateById(movedTracks[index]._id, {
                         releaseDate: new Date(Date.UTC(1971, 0, 1) + (index * dayInMilliseconds))
                     });
                 }
-                for (let index = 0; index < orderedTracks.length; index += 1) {
-                    await veloRepository.updateById(orderedTracks[index]._id, {
+                for (let index = 0; index < movedTracks.length; index += 1) {
+                    await veloRepository.updateById(movedTracks[index]._id, {
                         releaseDate: originalDates[index]
                     });
                 }
@@ -533,7 +549,9 @@ module.exports = {
     VeloTrackNotFoundError,
     VeloAlreadyReflectedError,
     VeloTrackChangedError,
+    VeloTrackHeardError,
     VeloDuplicateDateError,
+    isHeard,
     getDateKeyInTimeZone,
     normalizeReleaseDate
 };

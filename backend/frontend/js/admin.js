@@ -576,10 +576,11 @@ function initAdminPage() {
             status.textContent = STATUS_LABELS[statusKey];
 
             let action;
-            if (track.status === 'past') {
+            if (track.status === 'past' || track.reflectionCount > 0) {
+                // El servidor tampoco deja cambiar una pista que ya tiene reflexiones.
                 action = document.createElement('span');
                 action.className = 'pill';
-                action.textContent = 'Histórica';
+                action.textContent = track.status === 'past' ? 'Histórica' : 'Ya escuchada';
             } else {
                 action = document.createElement('button');
                 action.type = 'button';

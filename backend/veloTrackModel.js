@@ -152,7 +152,7 @@ const VeloRepository = {
 
     countByVinylId: async (vinylId) => VeloTrack.countDocuments({ vinylId }),
 
-    // Las dos operaciones siguientes no tocan una pista que ya tiene reflexiones, aunque la
+    // Las tres operaciones siguientes no tocan una pista que ya tiene reflexiones, aunque la
     // reflexión llegue mientras el administrador decide.
     updateIfUnheard: async (id, updates) => {
         return VeloTrack.findOneAndUpdate(
@@ -168,7 +168,7 @@ const VeloRepository = {
 
     updateByVinylIdFrom: async (vinylId, from, updates) => {
         const { modifiedCount } = await VeloTrack.updateMany(
-            { vinylId, releaseDate: { $gte: from } },
+            { vinylId, releaseDate: { $gte: from }, 'reflections.0': { $exists: false } },
             { $set: updates },
             { runValidators: true }
         );

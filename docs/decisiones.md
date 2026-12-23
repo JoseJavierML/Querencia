@@ -526,9 +526,9 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 
 - **Calendario.** Un mes en cuadrícula, con el «hoy» de Madrid. Los discos se arrastran a un día o se eligen al pulsarlo, que es la vía para móvil y teclado.
 - **Días ocupados.** Sustituir pide confirmación, y mover una pista a un día ocupado propone intercambiarlas.
-- **Lo ya escuchado no cambia.** No se pueden tocar los días pasados ni una pista con reflexiones, porque se escribieron para esa canción. La condición va en la propia consulta a MongoDB, así que también se cumple si la reflexión llega mientras se decide.
+- **Lo ya escuchado no cambia.** No se pueden tocar los días pasados ni una pista con reflexiones, porque se escribieron para esa canción. La condición va en la propia consulta a MongoDB, así que también se cumple si la reflexión llega mientras se decide. Desde el PR [#97](https://github.com/JoseJavierML/Querencia/pull/97) se aplica igual a editar y reordenar «La cola de El Velo» y a la corrección de un disco, que hasta entonces se la saltaban.
 - **Sustituir crea una pista nueva** en lugar de editar la anterior: el identificador distingue qué canción se escuchó (Issue #60).
-- **Correcciones.** Las pistas guardan una copia de los datos del disco. Al corregir un disco se actualizan las suyas de hoy en adelante.
+- **Correcciones.** Las pistas guardan una copia de los datos del disco. Al corregir un disco se actualizan las suyas de hoy en adelante, salvo las que ya tienen reflexiones.
 - **Aviso.** El panel avisa si quedan menos de 7 días seguidos programados a partir de mañana.
 
 **El Muro:**
@@ -548,6 +548,7 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 
 - No hay historial de cambios: lo borrado solo se recupera de una copia de la base de datos.
 - Sustituir e intercambiar son varias escrituras sin transacción. Si una falla, el servicio devuelve las pistas a su sitio, pero un corte del servidor en ese instante podría dejar una fuera del calendario.
+- Si el vídeo de hoy falla después de la primera reflexión, ya no se puede cambiar desde el panel: el día termina con esa pista.
 - Que el vídeo se reproduzca no garantiza que sea la canción correcta: hay que escucharlo.
 - «Por completar» no detecta un vídeo equivocado en una ficha completa. Es el caso de «Lágrimas Negras». Desde D-56 lo señala la revisión de enlaces.
 
