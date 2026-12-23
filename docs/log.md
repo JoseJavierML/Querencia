@@ -1,5 +1,19 @@
 # Cronología
 
+## 2026-12-23 — El Mapa y la línea temporal de El Archivo
+
+Pull Request #99, rama `feat/mapa-sonoro-linea-temporal`. Los discos de El Archivo se pueden recorrer por la procedencia de sus artistas y por década (D-60).
+
+- **El Mapa.** Una sección plegable de El Archivo, con un punto por provincia. Al elegir uno se filtra la galería y se ven los artistas con el enlace a la fuente.
+- **Línea temporal.** Una barra por año, agrupadas en décadas. Se combina con la procedencia y con el género.
+- **Procedencia.** Es el lugar de nacimiento del artista o de formación del grupo, no el de grabación. Tienen fuente 79 de los 82 artistas del repositorio. Los otros tres quedan «Sin ubicar».
+- **API.** `GET /api/mapa` es pública y de solo lectura. La verificación del despliegue comprueba que responde, que sus recuentos cuadran y que no trae ningún correo.
+- **Documentación.** Se añade `RF-MU-11`, que faltaba en `requisitos.md`: los debates se gestionan solo desde el panel (D-59).
+
+No cambia ningún dato de producción. Se revisó en Chromium a 1440, 390 y 360 px con los datos en memoria, con ratón, tacto y teclado, y también sin conexión. Se comprobó que El Muro, El Diario, El Velo y el panel siguen cargando. Falta probarlo en un móvil real.
+
+Se añaden 3 suites y 39 tests. La suite queda en 66 suites y 1119 tests.
+
 ## 2026-12-23 — Los debates se gestionan solo desde el panel
 
 Pull Request #98, rama `chore/limpieza-admin-duplicados`. Desde que el panel publica, edita y programa debates, los controles de administración de El Muro sobraban (D-59).

@@ -6,6 +6,8 @@ const LASTFM_COVER_PATTERN = /^(https:\/\/lastfm(?:-img)?\.freetls\.fastly\.net\
 
 export const ALL_GENRES = '';
 export const UNCLASSIFIED = 'Sin clasificar';
+export const UNPLACED = 'sin-ubicar';
+export const WITHOUT_YEAR = 'sin-fecha';
 
 const collator = new Intl.Collator('es', { sensitivity: 'base' });
 
@@ -93,8 +95,26 @@ export const buildGenreFilters = (discs) => {
         .sort((left, right) => right.total - left.total || collator.compare(left.label, right.label));
 };
 
-export const filterCatalog = (discs, { genre = ALL_GENRES } = {}) => (
-    genre ? discs.filter((disc) => disc.genre === genre) : discs.slice()
+export const decadeOf = ({ year }) => (year ? Math.floor(year / 10) * 10 : WITHOUT_YEAR);
+
+// Añade a cada disco los territorios que trae El Mapa. Los que no conoce quedan sin ubicar.
+export const applyTerritories = (discs, places) => {
+    const territories = new Map(places.map((place) => [place._id, place.territorios]));
+    return discs.map((disc) => ({ ...disc, territories: territories.get(disc._id) || [] }));
+};
+
+const isFrom = (disc, territory) => {
+    const territories = disc.territories || [];
+    return territory === UNPLACED ? territories.length === 0 : territories.includes(territory);
+};
+
+// Los tres filtros se combinan: un disco tiene que cumplir todos los que estén puestos.
+export const filterCatalog = (discs, { genre = ALL_GENRES, territory = '', decade = null } = {}) => (
+    discs.filter((disc) => (
+        (!genre || disc.genre === genre)
+        && (!territory || isFrom(disc, territory))
+        && (decade === null || decadeOf(disc) === decade)
+    ))
 );
 
 // Inserta o sustituye un disco (por ejemplo, el resultado del buscador)
@@ -110,8 +130,13 @@ export const mergeDisc = (discs, raw) => {
 
 const plural = (count, singular, pluralForm) => `${new Intl.NumberFormat('es-ES').format(count)} ${count === 1 ? singular : pluralForm}`;
 
-export const describeCatalog = ({ total, visible, genre }) => {
+export const describeCatalog = ({ total, visible, genre, territory = '', decade = null }) => {
     if (total === 0) return 'El Archivo todavía está vacío.';
-    if (!genre) return `${plural(total, 'disco', 'discos')} en El Archivo.`;
-    return `${plural(visible, 'disco', 'discos')} de ${genre}, de ${total} en El Archivo.`;
+    const filters = [
+        genre ? ` de ${genre}` : '',
+        territory ? ` · ${territory}` : '',
+        decade ? ` · ${decade}` : ''
+    ].join('');
+    if (!filters) return `${plural(total, 'disco', 'discos')} en El Archivo.`;
+    return `${plural(visible, 'disco', 'discos')}${filters}, de ${total} en El Archivo.`;
 };

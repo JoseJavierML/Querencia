@@ -1,0 +1,383 @@
+/* El Mapa: procedencia de los discos y línea temporal, dentro de El Archivo. */
+
+.map-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: auto;
+    padding: 0.4rem 0.85rem 0.4rem 0.65rem;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 999px;
+    background: none;
+    color: var(--gold-light);
+    font-family: 'Lora', serif;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.map-toggle svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.map-toggle:hover,
+.map-toggle[aria-expanded="true"] {
+    border-color: var(--gold-light);
+    background: rgba(184, 147, 69, 0.12);
+}
+
+.map-toggle:focus-visible,
+.map-pin:focus-visible,
+.map-select:focus-visible,
+.timeline-decade:focus-visible,
+.map-detail summary:focus-visible,
+.map-artists a:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+.archive-map {
+    scroll-margin-top: 7rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.8rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+}
+
+.map-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--gold-light);
+}
+
+.map-lede,
+.map-note,
+.map-state,
+.map-detail p {
+    font-family: 'Lora', serif;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+}
+
+.map-lede {
+    max-width: 38em;
+    margin-top: 0.4rem;
+}
+
+.map-state {
+    margin-top: 1.2rem;
+}
+
+.map-state:empty,
+.map-state p:empty {
+    display: none;
+}
+
+.map-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.2rem;
+}
+
+/* ---------- Mapa ---------- */
+
+.map-stage {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.map-land {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.map-shape {
+    fill: rgba(184, 147, 69, 0.1);
+}
+
+.map-coast {
+    fill: none;
+    stroke: rgba(240, 226, 182, 0.5);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.map-shape.map-coast {
+    fill: rgba(184, 147, 69, 0.1);
+}
+
+.map-grooves circle {
+    fill: none;
+    stroke: rgba(240, 226, 182, 0.09);
+    stroke-width: 1.5;
+}
+
+.map-inset {
+    fill: none;
+    stroke: rgba(212, 175, 55, 0.2);
+    stroke-width: 1.5;
+}
+
+.map-pin {
+    --size: calc(22px + var(--weight, 0) * 24px);
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    padding: 0;
+    border: 1px solid rgba(240, 226, 182, 0.75);
+    border-radius: 50%;
+    background: radial-gradient(circle, #7a2222, #4a1010);
+    color: #fff6df;
+    cursor: pointer;
+    transition: width 0.3s ease, height 0.3s ease, margin 0.3s ease, background 0.25s ease;
+}
+
+.map-pin:hover:not(:disabled) {
+    z-index: 2;
+    background: radial-gradient(circle, #a03030, #651818);
+}
+
+.map-pin[aria-pressed="true"] {
+    z-index: 3;
+    border-color: #fff;
+    background: var(--gold-light);
+    color: #1d140a;
+}
+
+.map-pin:disabled {
+    border-color: rgba(240, 226, 182, 0.25);
+    background: rgba(20, 16, 12, 0.85);
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.map-pin-count {
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.map-pin-name {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.7rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: rgba(244, 244, 245, 0.85);
+    text-shadow: 0 0 4px #060608, 0 0 4px #060608, 0 1px 2px #060608;
+    pointer-events: none;
+}
+
+.map-pin[data-name="top"] .map-pin-name {
+    top: auto;
+    bottom: calc(100% + 1px);
+}
+
+.map-pin[data-name="left"] .map-pin-name {
+    top: 50%;
+    right: calc(100% + 4px);
+    left: auto;
+    transform: translateY(-50%);
+}
+
+.map-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    margin-top: 1.1rem;
+}
+
+.map-side .map-note {
+    grid-column: 1 / -1;
+}
+
+.map-label {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+}
+
+.map-select {
+    width: 100%;
+    max-width: 20rem;
+    min-height: 2.4rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 10px;
+    background: #0c0b0a;
+    color: var(--text-main);
+    font-family: 'Lora', serif;
+    font-size: 0.9rem;
+}
+
+.map-detail {
+    margin-top: 1rem;
+    padding: 0.9rem 1.1rem;
+    border-left: 2px solid var(--gold-dark);
+    background: rgba(184, 147, 69, 0.06);
+}
+
+.map-detail-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    color: var(--gold-light);
+}
+
+.map-detail summary {
+    width: fit-content;
+    padding: 0.35rem 0;
+    font-family: 'Lora', serif;
+    font-size: 0.85rem;
+    color: var(--gold-light);
+    cursor: pointer;
+}
+
+.map-artists {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 0.45rem 1.4rem;
+    margin-top: 0.7rem;
+    list-style: none;
+    font-family: 'Lora', serif;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.map-artists strong {
+    display: block;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.map-artists a {
+    display: inline-block;
+    margin-left: 0.45rem;
+    padding: 0.15rem 0;
+    color: var(--gold-light);
+}
+
+/* ---------- Línea temporal ---------- */
+
+.map-body h4#timelineHeading {
+    margin-top: 1.6rem;
+}
+
+.timeline {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    margin: 0.7rem 0 0.8rem;
+}
+
+.timeline-decade {
+    flex: var(--years) 1 0;
+    min-width: 0;
+    padding: 0.4rem 0 0.35rem;
+    border: 0;
+    border-bottom: 2px solid rgba(212, 175, 55, 0.3);
+    border-radius: 6px 6px 0 0;
+    background: rgba(184, 147, 69, 0.05);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.timeline-decade[data-decade="sin-fecha"] {
+    min-width: 2.6rem;
+}
+
+.timeline-decade:hover:not(:disabled) {
+    background: rgba(184, 147, 69, 0.14);
+}
+
+.timeline-decade[aria-pressed="true"] {
+    border-color: var(--gold-light);
+    background: rgba(240, 226, 182, 0.2);
+    color: var(--gold-light);
+}
+
+.timeline-decade:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.timeline-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    height: 72px;
+    padding: 0 1px;
+}
+
+.timeline-year {
+    flex: 1 1 0;
+    height: calc(var(--height, 0) * 100%);
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(180deg, var(--gold-light), var(--gold-dark));
+    transition: height 0.3s ease;
+}
+
+.timeline-label {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    /* De borde a borde: los puntos de Andalucía necesitan todo el ancho. */
+    .map-stage {
+        width: calc(100% + 2rem);
+        margin-left: -1rem;
+    }
+
+    .map-pin {
+        --size: calc(20px + var(--weight, 0) * 9px);
+    }
+
+    /* Sin sitio para los nombres: los dan la lista de procedencias y el detalle al elegir un punto. */
+    .map-pin-name {
+        display: none;
+    }
+
+    .map-pin-count {
+        font-size: 0.68rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .map-toggle {
+        margin: 0.35rem 0 0.2rem;
+    }
+
+    .timeline {
+        gap: 2px;
+    }
+
+    .timeline-label {
+        font-size: 0.66rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .map-pin,
+    .timeline-year {
+        transition: none;
+    }
+}

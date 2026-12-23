@@ -4,6 +4,8 @@ import { VINYL_MIME } from './constants.js';
 import { handleFocusTrap } from './modal.js';
 import {
     ALL_GENRES,
+    UNPLACED,
+    applyTerritories,
     buildGenreFilters,
     coverSources,
     describeCatalog,
@@ -13,6 +15,7 @@ import {
     mergeDisc,
     normalizeCatalog
 } from './archivoCatalog.js';
+import { createArchiveMap, describeDecade } from './archiveMap.js';
 import { renderGallery, renderSkeleton, setQueueButtonState } from './archivoGallery.js';
 import { createTurntableDeck } from './turntableDeck.js';
 import {
@@ -35,6 +38,14 @@ const showAllBtn = document.getElementById('showAllBtn');
 const errorState = document.getElementById('errorState');
 const loadError = document.getElementById('loadError');
 const retryBtn = document.getElementById('retryBtn');
+
+const mapToggle = document.getElementById('mapToggle');
+const mapToggleText = document.getElementById('mapToggleText');
+const mapPanel = document.getElementById('archiveMap');
+const mapState = document.getElementById('mapState');
+const mapMessage = document.getElementById('mapMessage');
+const mapRetry = document.getElementById('mapRetry');
+const mapBody = document.getElementById('mapBody');
 
 const archiveSearchForm = document.getElementById('archiveSearchForm');
 const archiveSearchInput = document.getElementById('archiveSearchInput');
@@ -106,6 +117,9 @@ const state = {
     discs: [],
     vinyls: new Map(),
     genre: ALL_GENRES,
+    territory: '',
+    decade: null,
+    mapData: null,
     highlightId: null,
     loaded: false,
     dragging: false,
@@ -121,6 +135,7 @@ const state = {
 };
 
 let loadRequestId = 0;
+let mapRequestId = 0;
 let searchRequestId = 0;
 let lastSearchQuery = '';
 let youtubePlayer = null;
@@ -159,8 +174,12 @@ const rememberDiscs = () => {
 };
 
 const renderFilters = () => {
-    const options = [{ label: 'Todo', value: ALL_GENRES, total: state.discs.length }]
-        .concat(buildGenreFilters(state.discs).map(({ label, total }) => ({ label, value: label, total })));
+    // Cada recuento cumple los demás filtros: con Cádiz elegida, los géneros cuentan discos de Cádiz.
+    const counted = filterCatalog(state.discs, { territory: state.territory, decade: state.decade });
+    const totals = new Map(buildGenreFilters(counted).map(({ label, total }) => [label, total]));
+    const options = [{ label: 'Todo', value: ALL_GENRES, total: counted.length }]
+        .concat(buildGenreFilters(state.discs).map(({ label }) => ({ label, value: label, total: totals.get(label) || 0 })));
+    const hadFocus = genreFilters.contains(document.activeElement);
 
     const fragment = document.createDocumentFragment();
     options.forEach(({ label, value, total }) => {
@@ -182,6 +201,9 @@ const renderFilters = () => {
     });
 
     genreFilters.replaceChildren(fragment);
+    if (hadFocus) {
+        genreFilters.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    }
     genreFilters.hidden = state.discs.length === 0 && state.loaded;
 };
 
@@ -192,14 +214,36 @@ const showGalleryState = (view) => {
     galleryList.hidden = view === 'empty' || view === 'error' || view === 'filter-empty';
 };
 
+const territoryName = () => {
+    if (state.territory === UNPLACED) return 'Sin ubicar';
+    const territory = state.mapData && state.mapData.territorios.find(({ id }) => id === state.territory);
+    return territory ? territory.nombre : '';
+};
+
+const renderMap = () => {
+    if (!state.mapData) return;
+    const { genre, territory, decade } = state;
+    archiveMap.update({
+        forTerritories: filterCatalog(state.discs, { genre, decade }),
+        forDecades: filterCatalog(state.discs, { genre, territory }),
+        territory,
+        decade
+    });
+};
+
 const renderCatalog = () => {
-    const visible = filterCatalog(state.discs, { genre: state.genre });
+    const { genre, territory, decade } = state;
+    const visible = filterCatalog(state.discs, { genre, territory, decade });
 
     archiveSummary.textContent = describeCatalog({
         total: state.discs.length,
         visible: visible.length,
-        genre: state.genre
+        genre,
+        territory: territoryName(),
+        decade: decade === null ? '' : describeDecade(decade)
     });
+
+    renderMap();
 
     if (state.discs.length === 0) {
         galleryList.replaceChildren();
@@ -212,7 +256,7 @@ const renderCatalog = () => {
 
     if (visible.length === 0) {
         galleryList.replaceChildren();
-        filterEmptyMessage.textContent = `No hay discos de ${state.genre} en El Archivo.`;
+        filterEmptyMessage.textContent = 'Ningún disco de El Archivo cumple esos filtros.';
         showGalleryState('filter-empty');
         return;
     }
@@ -224,6 +268,89 @@ const renderCatalog = () => {
 const setGenre = (genre) => {
     state.genre = genre || ALL_GENRES;
     renderCatalog();
+};
+
+const clearFilters = () => {
+    state.genre = ALL_GENRES;
+    state.territory = '';
+    state.decade = null;
+};
+
+/* ---------- El Mapa ---------- */
+
+const MAP_HASH = '#mapa';
+
+const archiveMap = createArchiveMap({
+    stage: document.getElementById('mapStage'),
+    select: document.getElementById('mapTerritory'),
+    timeline: document.getElementById('mapTimeline'),
+    detail: document.getElementById('mapDetail'),
+    note: document.getElementById('mapNote'),
+    onTerritory: (territory) => {
+        state.territory = territory;
+        renderCatalog();
+    },
+    onDecade: (decade) => {
+        state.decade = decade;
+        renderCatalog();
+    }
+});
+
+const placeDiscs = () => {
+    if (!state.mapData) return;
+    state.discs = applyTerritories(state.discs, state.mapData.discos);
+    rememberDiscs();
+};
+
+// Necesita los dos: los discos de la galería y la procedencia que trae El Mapa.
+const paintMap = () => {
+    if (!state.mapData || !state.loaded) return;
+    placeDiscs();
+    archiveMap.setData(state.mapData);
+    mapState.hidden = true;
+    mapBody.hidden = false;
+    // La galería solo cambia si ya había una procedencia elegida; repintarla sin motivo perdería el foco.
+    if (state.territory) {
+        renderCatalog();
+    } else {
+        renderMap();
+    }
+};
+
+const loadMap = async () => {
+    const requestId = ++mapRequestId;
+    mapMessage.textContent = 'Abriendo El Mapa...';
+    mapRetry.hidden = true;
+    mapState.hidden = Boolean(state.mapData);
+
+    try {
+        const data = await api.obtenerMapa();
+        if (requestId !== mapRequestId) return;
+        state.mapData = data;
+        paintMap();
+    } catch (error) {
+        // Si ya había un mapa pintado, se queda con los datos de antes.
+        if (requestId !== mapRequestId || state.mapData) return;
+        mapMessage.textContent = error.message || 'No se pudo abrir El Mapa.';
+        mapRetry.hidden = false;
+    }
+};
+
+const setMapOpen = (open) => {
+    mapPanel.hidden = !open;
+    mapToggle.setAttribute('aria-expanded', String(open));
+    mapToggleText.textContent = open ? 'Cerrar El Mapa' : 'Abrir El Mapa';
+    // La dirección recuerda si está abierto, para enlazarlo o recargar.
+    window.history.replaceState(null, '', open ? MAP_HASH : window.location.pathname + window.location.search);
+
+    if (open && !state.mapData) {
+        loadMap();
+    } else if (!open && (state.territory || state.decade !== null)) {
+        // Cerrado, sus filtros no se ven: no pueden seguir escondiendo discos.
+        state.territory = '';
+        state.decade = null;
+        renderCatalog();
+    }
 };
 
 const loadCatalog = async () => {
@@ -241,6 +368,7 @@ const loadCatalog = async () => {
         state.discs = normalizeCatalog(data);
         rememberDiscs();
         state.loaded = true;
+        paintMap();
         queue.sync(state.vinyls);
         renderShelfView();
         renderCatalog();
@@ -1365,11 +1493,16 @@ const showSearchFailure = (error) => {
 const revealInGallery = (disc) => {
     state.discs = mergeDisc(state.discs, disc);
     rememberDiscs();
+    placeDiscs();
     state.highlightId = disc._id;
-    if (state.genre && state.genre !== (disc.genre || 'Sin clasificar')) {
-        state.genre = ALL_GENRES;
+    if (!filterCatalog(state.discs, state).some(({ _id }) => _id === disc._id)) {
+        clearFilters();
     }
     renderCatalog();
+    // Si el disco es nuevo, su procedencia la dice el servidor.
+    if (state.mapData && !state.mapData.discos.some(({ _id }) => _id === disc._id)) {
+        loadMap();
+    }
 
     const card = Array.from(galleryList.children).find((item) => item.dataset.vinylId === disc._id);
     if (!card) return null;
@@ -1492,7 +1625,12 @@ const initArchivoPage = () => {
         setGenre(chip.dataset.genre);
     });
 
-    showAllBtn.addEventListener('click', () => setGenre(ALL_GENRES));
+    showAllBtn.addEventListener('click', () => {
+        clearFilters();
+        renderCatalog();
+    });
+    mapToggle.addEventListener('click', () => setMapOpen(mapPanel.hidden));
+    mapRetry.addEventListener('click', loadMap);
     retryBtn.addEventListener('click', () => loadCatalog());
 
     archiveSearchForm.addEventListener('submit', (event) => {
@@ -1579,6 +1717,10 @@ const initArchivoPage = () => {
     renderShelfView();
 
     loadCatalog();
+    if (window.location.hash === MAP_HASH) {
+        setMapOpen(true);
+        mapPanel.scrollIntoView();
+    }
 };
 
 if (document.readyState === 'loading') {

@@ -713,3 +713,37 @@ En escritorio, la columna del tocadiscos sigue siendo `sticky`, pero su `top` se
 **Limitación:** no hay recuperación de contraseña. Quien la olvide solo puede entrar con Google, si su cuenta usa ese mismo correo.
 
 **Estado:** vigente desde el Sprint 4 (PR [#98](https://github.com/JoseJavierML/Querencia/pull/98)). Cubierto por `muroView.test.js`, `indexView.test.js`, `logoutFrontend.test.js`, `debateRouter.test.js` y `cmsRouter.test.js`.
+
+## D-60 — El Mapa sitúa cada disco por la procedencia de sus artistas
+
+**Qué se decidió:** El Archivo tiene una sección plegable, El Mapa, con un mapa de España y una línea temporal. Los dos filtran la galería que ya existía y se combinan con el género.
+
+**Qué significa un punto:** la provincia donde nació el artista o donde se formó el grupo. No es el sitio donde se grabó el disco ni la escena donde hizo carrera. Por eso Kiko Veneno aparece en Girona, porque nació en Figueres. La página lo explica junto al mapa.
+
+**Por qué la procedencia:** ni el modelo `Vinyl` ni el catálogo guardan un lugar, y iTunes tampoco lo da. Tampoco hay en el repositorio una fuente del lugar de grabación. El de nacimiento o formación está publicado para casi todos los artistas.
+
+**De dónde sale cada dato:**
+
+- **Territorio:** `origenesArtistas.js` tiene una línea por artista con su provincia, su municipio y el enlace a la fuente. Cubre 79 de los 82 artistas del repositorio. El Mapa enseña esas fuentes al elegir una provincia.
+- **Municipio dudoso:** si las fuentes no coinciden en el municipio, queda solo la provincia.
+- **Sin confirmar:** Elbicho, La Barbería del Sur y Los Evangelistas quedan «Sin ubicar», con el motivo anotado en el archivo.
+- **Año:** es el que ya tenía la ficha, el de la tienda de iTunes. En una reedición o un recopilatorio puede ser posterior al original.
+
+**Por qué en un archivo y no en la base de datos:** cada dato se revisa en un pull request, con su fuente al lado, y no hay que modificar ningún disco de producción. Los discos se clasifican por artista en cada consulta, también los que se den de alta después.
+
+**Por qué dentro de El Archivo:** una quinta vista sobrecargaba la cabecera a 360 px. Además, la galería ya resuelve la ficha, el tocadiscos y el estante.
+
+**API:** `GET /api/mapa` es pública y de solo lectura. Devuelve datos del catálogo y de los artistas, nunca de los usuarios (D-53).
+
+**Mapa propio:** la silueta es un SVG dibujado por la propia aplicación. No hay teselas, librerías ni peticiones a otros servidores.
+
+**Alternativa descartada:** pedir la procedencia a Wikidata al dar de alta un disco. Los nombres se repiten y un error quedaría publicado sin que nadie lo revisara.
+
+**Limitaciones:**
+
+- Un artista nuevo aparece «Sin ubicar» hasta que alguien añade su línea.
+- Los discos de artistas de fuera de España no tienen punto. Se eligen en la lista, por país.
+- Un disco de varios artistas cuenta en cada una de sus provincias, así que la suma de los puntos puede superar el total.
+- El Mapa necesita conexión, como el resto de El Archivo.
+
+**Estado:** vigente desde el Sprint 4 (PR [#99](https://github.com/JoseJavierML/Querencia/pull/99)). Cubierto por `origenesArtistas.test.js`, `mapaService.test.js`, `mapaRouter.test.js`, `archivoCatalog.test.js` y `archivoView.test.js`.

@@ -17,6 +17,7 @@ const PRIVATE_ROUTES = [
     '/api/push/config'
 ];
 const FOREIGN_ORIGIN = 'https://origen-ajeno.example';
+const EMAIL_PATTERN = /[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i;
 const REQUEST_TIMEOUT_MS = 15000;
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -154,6 +155,15 @@ const verifyDeployment = async ({
         expectThat(Array.isArray(debates), '/api/debates no devuelve una lista');
     };
 
+    const checkMap = async () => {
+        const map = await getJson('/api/mapa', 200);
+        const { total, ubicados, fueraDeEspana, sinUbicar, discos } = map;
+        expectThat(Array.isArray(discos) && discos.length === total, '/api/mapa no devuelve sus discos');
+        expectThat(ubicados + fueraDeEspana + sinUbicar === total, '/api/mapa no cuadra el recuento');
+        expectThat(!EMAIL_PATTERN.test(JSON.stringify(map)), '/api/mapa enseña un correo');
+        return `${ubicados} en España, ${fueraDeEspana} fuera y ${sinUbicar} sin ubicar, de ${total}`;
+    };
+
     const checkUnknownRoute = async () => {
         await getJson('/api/ruta-que-no-existe', 404);
     };
@@ -189,6 +199,7 @@ const verifyDeployment = async ({
         await run('Instalación y modo sin conexión', checkOfflineMode);
         await run('Rutas privadas sin sesión', checkPrivateRoutes);
         await run('Muro', checkWall);
+        await run('Mapa', checkMap);
         await run('Ruta inexistente', checkUnknownRoute);
         await run('CORS', checkCors);
     }

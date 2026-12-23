@@ -8,7 +8,8 @@ jest.mock('./frontend/js/api.js', () => ({
     api: {
         listarCatalogoArchivo: jest.fn(),
         buscarArchivo: jest.fn(),
-        obtenerDiscoArchivo: jest.fn()
+        obtenerDiscoArchivo: jest.fn(),
+        obtenerMapa: jest.fn()
     }
 }));
 
@@ -34,6 +35,26 @@ const CATALOG = {
         { _id: 'v1', title: 'La leyenda del tiempo', artist: 'Camarón de la Isla', genre: 'Flamenco', year: 1979, coverUrl: 'https://lastfm.freetls.fastly.net/i/u/300x300/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png', youtubeVideoId: VIDEO_A, playable: true },
         { _id: 'v2', title: 'Kind of Blue', artist: 'Miles Davis', genre: 'Jazz', year: 1959, coverUrl: null, youtubeVideoId: VIDEO_B, playable: true },
         { _id: 'v3', title: 'Soleá', artist: 'Paco de Lucía', genre: 'Flamenco', year: null, coverUrl: null, youtubeVideoId: null, playable: false }
+    ]
+};
+
+const MAP = {
+    total: 3,
+    ubicados: 2,
+    fueraDeEspana: 0,
+    sinUbicar: 1,
+    anios: { desde: 1959, hasta: 1979, sinFecha: 1 },
+    territorios: [{
+        id: 'cadiz', nombre: 'Cádiz', comunidad: 'Andalucía', extranjero: false, lat: 36.5, lon: -5.75, total: 2, desde: 1979, hasta: 1979,
+        artistas: [
+            { nombre: 'Camarón de la Isla', municipio: 'San Fernando', vinculo: 'nacimiento', fuente: 'https://es.wikipedia.org/wiki/Camar%C3%B3n_de_la_Isla' },
+            { nombre: 'Paco de Lucía', municipio: null, vinculo: 'nacimiento', fuente: 'https://es.wikipedia.org/wiki/Paco_de_Luc%C3%ADa' }
+        ]
+    }],
+    discos: [
+        { _id: 'v1', territorios: ['cadiz'] },
+        { _id: 'v2', territorios: [] },
+        { _id: 'v3', territorios: ['cadiz'] }
     ]
 };
 
@@ -87,7 +108,8 @@ const card = (id) => document.querySelector(`.sleeve-item[data-vinyl-id="${id}"]
 let api;
 let youtube;
 
-const bootPage = async ({ catalog = CATALOG, catalogError = null, keepShelf = false } = {}) => {
+const bootPage = async ({ catalog = CATALOG, catalogError = null, keepShelf = false, hash = '' } = {}) => {
+    window.history.replaceState(null, '', `/archivo.html${hash}`);
     jest.resetModules();
     if (!keepShelf) {
         window.localStorage.clear();
@@ -105,6 +127,7 @@ const bootPage = async ({ catalog = CATALOG, catalogError = null, keepShelf = fa
         api.listarCatalogoArchivo.mockRejectedValueOnce(catalogError);
     }
     api.listarCatalogoArchivo.mockResolvedValue(catalog);
+    api.obtenerMapa.mockResolvedValue(MAP);
     api.obtenerDiscoArchivo.mockImplementation((id) => Promise.resolve(
         CATALOG.discos.find((disc) => disc._id === id)
     ));
@@ -204,6 +227,173 @@ describe('Vista de El Archivo: galería de portadas', () => {
         expect(api.listarCatalogoArchivo).toHaveBeenCalledTimes(2);
         expect($('#errorState').hidden).toBe(true);
         expect(document.querySelectorAll('#archiveGallery .sleeve-item')).toHaveLength(3);
+    });
+});
+
+describe('Vista de El Archivo: El Mapa', () => {
+    const shown = () => [...document.querySelectorAll('#archiveGallery .sleeve-item')].map((item) => item.dataset.vinylId);
+    const pin = () => $('.map-pin[data-territory="cadiz"]');
+    const decade = (value) => $(`.timeline-decade[data-decade="${value}"]`);
+    const openMap = async () => {
+        $('#mapToggle').click();
+        await flush();
+    };
+    const chooseTerritory = (value) => {
+        $('#mapTerritory').value = value;
+        $('#mapTerritory').dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    test('no pide nada hasta que se abre, y la dirección recuerda que está abierto', async () => {
+        await bootPage();
+        expect($('#archiveMap').hidden).toBe(true);
+        expect(api.obtenerMapa).not.toHaveBeenCalled();
+
+        await openMap();
+        expect($('#archiveMap').hidden).toBe(false);
+        expect($('#mapToggle').getAttribute('aria-expanded')).toBe('true');
+        expect($('#mapToggleText').textContent).toBe('Cerrar El Mapa');
+        expect(window.location.hash).toBe('#mapa');
+
+        $('#mapToggle').click();
+        await openMap();
+        expect(api.obtenerMapa).toHaveBeenCalledTimes(1);
+    });
+
+    test('con #mapa en la dirección se abre al entrar', async () => {
+        await bootPage({ hash: '#mapa' });
+
+        expect($('#mapBody').hidden).toBe(false);
+        expect(pin()).not.toBeNull();
+    });
+
+    test('cuenta en voz alta lo situado y lo que no tiene dato', async () => {
+        await bootPage();
+        await openMap();
+
+        expect($('#mapNote').textContent).toBe('3 discos: 2 con artistas de España, 0 de fuera y 1 sin ubicar.');
+        expect(pin().getAttribute('aria-label')).toBe('Cádiz: 2 discos');
+        expect([...$('#mapTerritory').options].map((option) => option.textContent))
+            .toEqual(['Todas (3)', 'Cádiz (2)', 'Sin ubicar (1)']);
+        expect([...document.querySelectorAll('.timeline-decade')].map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Década de 1950: 1 disco', 'Década de 1960: 0 discos', 'Década de 1970: 1 disco', 'Sin fecha: 1 disco'
+        ]);
+        expect(document.querySelectorAll('.timeline-year')).toHaveLength(21);
+    });
+
+    test('un punto del mapa filtra la galería, enseña las fuentes y al repetirlo se quita', async () => {
+        await bootPage();
+        await openMap();
+
+        pin().click();
+        expect(shown()).toEqual(['v1', 'v3']);
+        expect(pin().getAttribute('aria-pressed')).toBe('true');
+        expect($('#mapTerritory').value).toBe('cadiz');
+        expect($('#archiveSummary').textContent).toBe('2 discos · Cádiz, de 3 en El Archivo.');
+        expect($('#mapDetail').textContent).toContain('nació en San Fernando');
+        expect($('#mapDetail').textContent).toContain('nació en la provincia de Cádiz');
+        const [source] = document.querySelectorAll('.map-artists a');
+        expect(source.href).toBe('https://es.wikipedia.org/wiki/Camar%C3%B3n_de_la_Isla');
+        expect(source.rel).toBe('noopener noreferrer');
+
+        pin().click();
+        expect(shown()).toHaveLength(3);
+        expect($('#mapDetail').hidden).toBe(true);
+    });
+
+    test('la línea temporal se combina con el género y la procedencia', async () => {
+        await bootPage();
+        await openMap();
+
+        decade(1970).click();
+        expect(shown()).toEqual(['v1']);
+        expect(pin().getAttribute('aria-label')).toBe('Cádiz: 1 disco');
+        expect($('#genreFilters .genre-chip[data-genre="Jazz"] .genre-count').textContent).toBe('0');
+
+        $('#genreFilters .genre-chip[data-genre="Jazz"]').click();
+        expect(shown()).toEqual([]);
+        expect($('#filterEmptyMessage').textContent).toBe('Ningún disco de El Archivo cumple esos filtros.');
+        // Lo elegido se puede quitar aunque su recuento sea cero.
+        expect(decade(1970).disabled).toBe(false);
+
+        $('#showAllBtn').click();
+        expect(shown()).toHaveLength(3);
+        expect(decade(1970).getAttribute('aria-pressed')).toBe('false');
+    });
+
+    test('«Sin ubicar» y «Sin fecha» también se pueden elegir', async () => {
+        await bootPage();
+        await openMap();
+
+        chooseTerritory('sin-ubicar');
+        expect(shown()).toEqual(['v2']);
+        expect($('#mapDetail').textContent).toContain('no consta con claridad');
+
+        chooseTerritory('');
+        decade('sin-fecha').click();
+        expect(shown()).toEqual(['v3']);
+    });
+
+    test('al cerrar El Mapa no queda ningún filtro escondido', async () => {
+        await bootPage();
+        await openMap();
+        pin().click();
+        decade(1970).click();
+
+        $('#mapToggle').click();
+
+        expect(shown()).toHaveLength(3);
+        expect($('#archiveSummary').textContent).toBe('3 discos en El Archivo.');
+        expect(window.location.hash).toBe('');
+    });
+
+    test('si El Mapa no responde, lo dice, deja reintentar y la galería sigue en pie', async () => {
+        await bootPage();
+        api.obtenerMapa.mockRejectedValueOnce(new Error('No se pudo abrir El Mapa. Inténtalo de nuevo.'));
+        await openMap();
+
+        expect($('#mapMessage').textContent).toBe('No se pudo abrir El Mapa. Inténtalo de nuevo.');
+        expect($('#mapBody').hidden).toBe(true);
+        expect(shown()).toHaveLength(3);
+
+        $('#mapRetry').click();
+        await flush();
+        expect($('#mapState').hidden).toBe(true);
+        expect(pin()).not.toBeNull();
+    });
+
+    test('un disco nuevo del buscador vuelve a pedir El Mapa; uno conocido, no', async () => {
+        await bootPage();
+        await openMap();
+        const search = async (disco) => {
+            api.buscarArchivo.mockResolvedValue({ disco, created: true });
+            $('#archiveSearchInput').value = disco.title;
+            $('#archiveSearchForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            await flush();
+        };
+
+        chooseTerritory('cadiz');
+        await search(CATALOG.discos[0]);
+        expect(api.obtenerMapa).toHaveBeenCalledTimes(1);
+        expect(shown()).toEqual(['v1', 'v3']);
+
+        await search({ _id: 'v9', title: 'Tu mirá', artist: 'Lole y Manuel', genre: 'Flamenco', playable: false });
+        expect(api.obtenerMapa).toHaveBeenCalledTimes(2);
+        expect(shown()).toContain('v9');
+        expect(document.activeElement).toBe(card('v9').querySelector('.sleeve'));
+    });
+
+    test('los nombres de artistas y las fuentes entran como texto, nunca como HTML', async () => {
+        await bootPage();
+        const name = '<img src=x onerror=alert(1)>';
+        api.obtenerMapa.mockResolvedValue({
+            ...MAP,
+            territorios: [{ ...MAP.territorios[0], nombre: name, artistas: [{ ...MAP.territorios[0].artistas[0], nombre: name }] }]
+        });
+        await openMap();
+        pin().click();
+
+        expect(document.querySelector('#archiveMap img')).toBeNull();
+        expect($('.map-artists strong').textContent).toBe(name);
     });
 });
 
